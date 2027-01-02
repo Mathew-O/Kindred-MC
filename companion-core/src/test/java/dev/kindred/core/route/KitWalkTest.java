@@ -118,4 +118,14 @@ class KitWalkTest {
         assertNull(walk.why());
         assertEquals(second, walk.next(near, 111).orElseThrow());
     }
+
+    @Test void aLegThatBroughtItNoNearerIsToldTillOneDoes() {
+        var walk = new KitWalk(List.of(), new Cell(100, 64, 0), 0);
+        Cell hole = new Cell(0, 58, 0);
+        assertFalse(walk.missed());
+        walk.ended(walk.next(hole, 100).orElseThrow().to(), hole);
+        assertTrue(walk.missed());
+        walk.ended(walk.next(new Cell(1, 64, 0), 300).orElseThrow().to(), new Cell(40, 64, 0));
+        assertFalse(walk.missed());
+    }
 }

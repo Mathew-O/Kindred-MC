@@ -76,6 +76,9 @@ public final class KitWalk {
         given = null;
     }
 
+    /** Whether its last leg brought it no nearer: from down a hole the next one won't either, till it is out of it. */
+    public boolean missed() { return misses > 0; }
+
     public void over(String reason) { if (why == null) why = reason; }
 
     /** Why it is over, or null while it is not. */

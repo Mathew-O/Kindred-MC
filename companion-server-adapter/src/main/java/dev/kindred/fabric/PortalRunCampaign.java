@@ -5054,7 +5054,7 @@ final class PortalRunCampaign {
             progress = stageLabel(stage) + ": wait for daylight before going up for logs - " + steps.getLast().why();
             return Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
         }
-        Optional<Task> recover = recoverDrops(player, tick);
+        Optional<Task> recover = recoverDrops(body, player, tick);
         if (recover.isPresent() && distracted(player, "pickup")) {
             heldFor(recover.get());
             recover = Optional.empty();
@@ -7121,7 +7121,7 @@ final class PortalRunCampaign {
      * The next leg of its walk back to where it died, by the way it had gone in (F-25c4iq, {@link dev.kindred.core.route.KitWalk}): it reads no ground, no drop and no mob there. Not by night with
      * nothing to fight with: that waits for the day. Over, the place is let go for good.
      */
-    private Optional<Task> kitWalkStep(ServerPlayerEntity player, long tick) {
+    private Optional<Task> kitWalkStep(NativePlayerBody body, ServerPlayerEntity player, long tick) {
         var world = player.getServerWorld();
         if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || night(world) && !armed(player)) return Optional.empty();
         var step = kitWalk.next(cell(player.getBlockPos()), tick);
@@ -7139,6 +7139,11 @@ final class PortalRunCampaign {
                             : "no way of its own there", tick);
         }
         who = player.getName().getString();
+        // Down the hole it dug for stone no walk over the ground begins: three were tried in nine ticks from the bottom of one, and its armour given up for good. Out of it first.
+        if (!step.get().own() && kitWalk.missed() && (underground(player) || inPit(player) || climbHeld(player))) {
+            Optional<Task> out = wayUp(body, "Climb out to go back for its things").map(this::heldClimb);
+            if (out.isPresent()) return out;
+        }
         BlockPos to = pos(step.get().to());
         return Optional.of(go(to, step.get().own() ? 0.8 : 1.5, true, KIT_WAY + (step.get().own() ? "down the way it had gone in" : kitWalk.steps() > 0 ? "to where its way in began" : "to where it died")));
     }
@@ -7159,10 +7164,10 @@ final class PortalRunCampaign {
         return true;
     }
 
-    private Optional<Task> recoverDrops(ServerPlayerEntity player, long tick) {
+    private Optional<Task> recoverDrops(NativePlayerBody body, ServerPlayerEntity player, long tick) {
         if (dropSite == null) return Optional.empty();
         var world = player.getServerWorld();
-        if (kitWalk != null && !kitInSight(player)) return kitWalkStep(player, tick);
+        if (kitWalk != null && !kitInSight(player)) return kitWalkStep(body, player, tick);
         if (tick > dropSiteUntil || !world.isChunkLoaded(dropSite) || player.getBlockPos().getSquaredDistance(dropSite) > 140 * 140) {
             dropSite = null;
             return Optional.empty();
