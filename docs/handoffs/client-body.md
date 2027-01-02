@@ -6,7 +6,30 @@ Updated 2027-01-02 by Engineering → the `Client body` session · E-75 · enabl
 
 ## Resume prompt
 
-> Read AGENTS.md and this page. Do the first step below that isn't done, alone, and stop at its end. Change no game code in step 1. Report to Engineering.
+> Read [joining the project](onboarding.md) and everything it lists, then this page. Do the first step below that isn't done and isn't waiting, alone, and stop at its end. No game code before step 3. Report hourly on #1299 at :48, and to Engineering at each step's end.
+
+## What it is for
+
+A player that is one body among others: it knows what a player in its place would know, and moves, looks and acts within what a person's client can do. The same brain drives it, so what this work finds should make today's player more honest and more believable, whether or not a client is ever built. Four tests for every step:
+
+| It supports | Asked of each step |
+| --- | --- |
+| Embodiment | Does the player know and do only what someone in that body could? |
+| Natural interaction | Would people beside it on a server read its looks, moves and chat as a player's? |
+| Believable behavior | Does it look, hesitate, turn and take time as a hand and an eye do, without acted-out mistakes? |
+| Gameplay integrity | No hidden knowledge, no faster hands, no evasion, nothing that makes a count look better |
+
+## Who owns what beside it
+
+| Session | Owns | So this session |
+| --- | --- | --- |
+| Intelligence | Decisions: fight or hide, food, handing over, recovery | Lists what a decision reads; never edits it |
+| Simulation | Moving the fight-or-hide rule into `companion-core`, and `MobThreatObservation` there | Checks that shape against the port; builds no second one |
+| World & Social | Building, interaction with other players, speech, the choice record; `BuildRunner` | Hands it what a watcher would find odd; builds none of it |
+| Engineering | `PlayerRuntime`, `NativePlayerBody`, F-22c135l (mobs known through walls) | Asks first; changes neither |
+| Research Data | The recorder and what may be kept of other players | Asks before proposing any record of a server it joins |
+
+Steps that touch one of these are posted on the board before they start.
 
 ## Steps, in order
 
@@ -21,6 +44,7 @@ Updated 2027-01-02 by Engineering → the `Client body` session · E-75 · enabl
 
    For each group: how many places, examples with file and line, and whether a decision uses it or only a log, a test or the setup. Actions get the same: what a client would send, and what tells it that it worked. Result: one page, `docs/evidence/E-75-map.md`, with its script. Start from the two censuses in [F-22c135](../evidence/F-22c135.md) and its children.
 2. **The smallest port** between the brain and a body, from the map. A design page, no code.
+   **2b. What a watcher would see.** Reading only, no runner time. From the map's action table: where does today's player act in a way a person's client can't, or a person wouldn't? Turning at once, using a block it doesn't face, moving items or crafting with no screen open, two hands' work in one tick, answering in the tick it was spoken to. For each: file and line, what a client would have to do, how often recorded games show it where that can be counted, and the tracker row that already covers it (E-33, E-33b, E-55 and others). New ones go to the role that owns them, as a list ranked by what a player beside it would notice. Result: `docs/evidence/E-75-hands.md`. It counts against the idea that a client body is needed if most of these can be mended in the native body alone.
 3. **A proof in its own new module**, with no edit to `PlayerRuntime` or `NativePlayerBody`: a client that joins our own test server, walks, mines and places a block, opens its inventory and chats. It uses an existing client or protocol library whose license allows it, never an engine of our own.
 4. **Meanwhile,** when another role adds a new server-only shortcut, it goes on the map.
 
@@ -70,4 +94,4 @@ The design is on the same branch (`docs/evidence/E-75-port.md`), read and accept
 
 ## Next action
 
-Nothing until the owner has answered the rule wording above. Then the smallest proof, on our own test server. Before it: read Minecraft's terms and put the question to him, and Engineering's word on a way to run a client without a screen.
+Step 2b, which needs no rule change. Step 3 waits until the owner has answered the rule wording above: then the smallest proof, on our own test server. Before it: read Minecraft's terms and put the question to him, and Engineering's word on a way to run a client without a screen.
