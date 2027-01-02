@@ -134,6 +134,8 @@ final class BuildRunner {
     private int airWaits;
     private int failures;
     private String lastFailure = "";
+    /** The step to a sight of its storage (E-75a). */
+    private final SightWalk storageWalk = new SightWalk();
     /** A walk round to the ground beside what it cannot reach from where it is, and how many such walks in a row found no way. */
     private static final String OVER = "; over to it from ";
     private int overFailed;
@@ -851,7 +853,8 @@ final class BuildRunner {
         boolean near = false;
         if (supply.storage() != null && player.getServerWorld().isChunkLoaded(supply.storage())
                 && player.getServerWorld().getBlockEntity(supply.storage()) instanceof Inventory chest
-                && player.getBlockPos().getSquaredDistance(supply.storage()) <= 64 * 64) {
+                && player.getBlockPos().getSquaredDistance(supply.storage()) <= 64 * 64
+                && !storageWalk.aside(supply.storage(), player.getServerWorld().getTime())) { // Not one it can't see (E-75a).
             stored = contents(chest);
             near = player.getBlockPos().getSquaredDistance(supply.storage()) <= STORAGE_NEAR * STORAGE_NEAR;
         }
@@ -875,6 +878,18 @@ final class BuildRunner {
                 needsNote = t.why() + ": " + first.getValue() + " " + shortName(first.getKey());
                 Vec3d centre = Vec3d.ofCenter(supply.storage());
                 if (player.getEyePos().squaredDistanceTo(centre) > 4.2 * 4.2) return Optional.of(near(pos(supply.storage()), "To its storage for " + shortName(first.getKey())));
+                // In reach and out of sight (E-75a): a step to see it; with nowhere to, the storage is let be and what it wants
+                // is got another way.
+                if (!body.seesBlock(supply.storage())) {
+                    var stand = storageWalk.next(player, supply.storage(), player.getServerWorld().getTime());
+                    if (stand.isPresent()) {
+                        progress = blueprint.name() + ": to see its storage";
+                        return Optional.of(new PortalRunCampaign.Task("native_goto", SightWalk.to(stand.get()), "To see its storage"));
+                    }
+                    needsNote = "cannot see into its storage: " + storageWalk.why();
+                    return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), PAUSE));
+                }
+                storageWalk.seen(supply.storage());
                 return Optional.of(new PortalRunCampaign.Task("native_take", Map.of("item", first.getKey(), "count", str(first.getValue())),
                         "Take " + first.getValue() + " " + shortName(first.getKey()) + " from its storage"));
             }
@@ -1486,6 +1501,11 @@ final class BuildRunner {
     }
 
     /** Within a few blocks of {@code target}, wherever the navigator finds to stand. */
+    /** A walk ended, with these arguments: if it was the step to a sight of its storage, the next ask judges it (E-75a). */
+    void walkEnded(Map<String, String> args) {
+        storageWalk.ended(args);
+    }
+
     private PortalRunCampaign.Task near(Pos target, String reason) {
         progress = blueprint.name() + ": " + reason;
         return new PortalRunCampaign.Task("native_goto", Map.of("x", str(target.x()), "y", str(target.y()), "z", str(target.z()), "range", "2.5"), reason);

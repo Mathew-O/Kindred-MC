@@ -5543,10 +5543,25 @@ final class PlayerRuntime {
             if (world.isChunkLoaded(furnacePos) && world.getBlockState(furnacePos).isOf(Blocks.FURNACE)
                     && player.getEyePos().squaredDistanceTo(furnacePos.getX() + 0.5, furnacePos.getY() + 0.5, furnacePos.getZ() + 0.5) <= 20.25
                     && body.seesBlock(furnacePos)) {
+                entry.furnaceWalk.seen(furnacePos);
                 hasPlacedFurnace = true;
             } else {
                 entry.cachedFurnacePos = null;
                 furnacePos = null;
+            }
+        }
+
+        // One in reach and out of sight it can step to see counts as its own still, and the step comes first (E-75a).
+        entry.hiddenFurnace = null;
+        if (!hasPlacedFurnace) {
+            BlockPos hidden = workstationInReach(world, player.getEyePos(), Blocks.FURNACE, 4.5);
+            if (hidden != null && !body.seesBlock(hidden)) {
+                var stand = entry.furnaceWalk.next(player, hidden, server.getTicks());
+                if (stand.isPresent()) {
+                    entry.hiddenFurnace = furnacePos = hidden;
+                    entry.furnaceStand = stand.get();
+                    hasPlacedFurnace = true;
+                }
             }
         }
 
@@ -6275,6 +6290,12 @@ final class PlayerRuntime {
                 }
                 case "native_smelt" -> {
                     BlockPos furnacePos = entry.cachedFurnacePos;
+                    if (furnacePos == null && entry.hiddenFurnace != null) {
+                        UUID taskId = UUID.nameUUIDFromBytes(("see_furnace:" + entry.data.id() + ":" + entry.furnaceStand.asLong()).getBytes(StandardCharsets.UTF_8));
+                        var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, rec.priority(), rec.need(),
+                                rec.affinities(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                        candidates.add(new NativeTaskCandidate(candidate, "native_goto", SightWalk.to(entry.furnaceStand)));
+                    }
                     if (furnacePos != null) {
                         String action = rec.arguments().get("action");
                         UUID taskId = UUID.nameUUIDFromBytes((action + "_smelt:" + entry.data.id() + ":" + furnacePos.asLong()).getBytes(StandardCharsets.UTF_8));
@@ -8301,8 +8322,16 @@ final class PlayerRuntime {
         if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(storage)) > 4.2 * 4.2) {
             return java.util.Optional.of(PortalRunCampaign.go(storage, 2.5, false, "To its storage for " + name));
         }
-        // In reach and out of sight (E-75a): no take that would be refused again and again; it gets food another way.
-        if (!NativePlayerBody.seen(world, player.getEyePos(), storage, net.minecraft.block.ShapeContext.of(player))) return java.util.Optional.empty();
+        // In reach and out of sight (E-75a): a step to see it first; with nowhere to see it from, it gets food another way.
+        if (!NativePlayerBody.seen(world, player.getEyePos(), storage, net.minecraft.block.ShapeContext.of(player))) {
+            var stand = entry.storeWalk.next(player, storage, server.getTicks());
+            if (stand.isEmpty()) {
+                noteLife(entry, "I cannot see into my store: " + entry.storeWalk.why());
+                return java.util.Optional.empty();
+            }
+            return java.util.Optional.of(PortalRunCampaign.go(stand.get(), 0.5, false, "To see the " + name + " " + FROM_STORAGE));
+        }
+        entry.storeWalk.seen(storage);
         int each = best.get(DataComponentTypes.FOOD).nutrition(), held = 0;
         for (int slot = 0; slot < chest.size(); slot++) if (chest.getStack(slot).isOf(best.getItem())) held += chest.getStack(slot).getCount();
         int short_ = dev.kindred.core.survival.LifeFirst.FULL + dev.kindred.core.survival.LifeFirst.RESERVE - has;
@@ -10713,6 +10742,13 @@ final class PlayerRuntime {
             KindredMod.LOGGER.debug("{} {} lost authority: lifecycle={} stop={} intent={} task={} lease={}", entry.data.displayName(),
                     entry.skillId, snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
                     entry.runner.lease().map(l -> l.intentRevision() + "/" + l.taskRevision()).orElse("none"));
+        }
+        if ("native_goto".equals(entry.skillId) && entry.skillArgs != null) { // A step to a sight, ended (E-75a).
+            entry.storeWalk.ended(entry.skillArgs);
+            entry.furnaceWalk.ended(entry.skillArgs);
+            for (var build : new BuildRunner[] {entry.build, entry.baseBuild, entry.hallBuild}) {
+                if (build != null) build.walkEnded(entry.skillArgs);
+            }
         }
         // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
@@ -17165,7 +17201,19 @@ final class PlayerRuntime {
                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         var args = new HashMap<String, String>(Map.of("x", String.valueOf(target.getX()), "y", String.valueOf(target.getY()), "z", String.valueOf(target.getZ())));
         if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(target)) <= 4.5 * 4.5) {
-            if (skill.equals("native_take")) args.clear();
+            // A take from a store out of sight is a step to see it first (E-75a); with nowhere to, it is let be a while.
+            if (skill.equals("native_take") && !body.seesBlock(target)) {
+                var stand = entry.storeWalk.next(player, target, server.getTicks());
+                if (stand.isEmpty()) {
+                    entry.storeAt = now + 1200;
+                    return null;
+                }
+                return List.of(new NativeTaskCandidate(task, "native_goto", SightWalk.to(stand.get())));
+            }
+            if (skill.equals("native_take")) {
+                entry.storeWalk.seen(target);
+                args.clear();
+            }
             args.putAll(what);
             return List.of(new NativeTaskCandidate(task, skill, Map.copyOf(args)));
         }
@@ -17691,6 +17739,21 @@ final class PlayerRuntime {
             return new dev.kindred.core.TaskPreferences.Candidate(stepId, dev.kindred.core.TaskPreferences.Priority.PROJECT, 66.0,
                     dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         };
+        // In reach and out of sight (E-75a): a step to see it; with nowhere to, what is there cannot be had.
+        java.util.Optional<BlockPos> toSee = java.util.Optional.empty();
+        String unseen = "";
+        if (held < owed && stored > 0 && chest != null && player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) <= 4.0 * 4.0
+                && !body.seesBlock(chest)) {
+            toSee = entry.storeWalk.next(player, chest, server.getTicks());
+            if (toSee.isEmpty()) {
+                stored = 0;
+                unseen = " I cannot see into my store.";
+            }
+        }
+        if (chest != null && body.seesBlock(chest)) entry.storeWalk.seen(chest);
+        if (toSee.isPresent()) {
+            return List.of(new NativeTaskCandidate(step.apply("tosee" + toSee.get().asLong()), "native_goto", SightWalk.to(toSee.get())));
+        }
         if (held < owed && stored > 0 && chest != null) {
             if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) > 4.0 * 4.0) {
                 return List.of(new NativeTaskCandidate(step.apply("tostore"), "native_goto", Map.of("x", String.valueOf(chest.getX()),
@@ -17700,7 +17763,7 @@ final class PlayerRuntime {
                     "count", String.valueOf(Math.min(owed - held, stored)))));
         }
         if (held == 0) {
-            say(entry, "That is all the " + delivery.name() + " I could get: " + delivery.delivered + " of " + delivery.count + ".", "");
+            say(entry, "That is all the " + delivery.name() + " I could get: " + delivery.delivered + " of " + delivery.count + "." + unseen, "");
             entry.delivery = null;
             return null;
         }
@@ -23495,6 +23558,10 @@ final class PlayerRuntime {
         String homeBedWorld;
         /** Its home bed in reach tonight, as its night was last weighed. */
         boolean homeInReach;
+        /** The step to a sight of its store, and of a furnace of its own choosing (E-75a). */
+        final SightWalk storeWalk = new SightWalk(), furnaceWalk = new SightWalk();
+        /** A furnace in reach and out of sight that it will step to see. */
+        BlockPos hiddenFurnace, furnaceStand;
         UUID lifeTaskId;
         PortalRunCampaign.Task lifeTask;
         String lifeNote = "";
