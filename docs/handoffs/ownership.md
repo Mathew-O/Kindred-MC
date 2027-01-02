@@ -73,6 +73,8 @@ The owner's standing instruction of 2027-01-02: he is seldom available, Engineer
 
 - **Engineering decides:** test scenes and their counting, evaluation and CI tooling, batches and runner time, documentation, archive and dashboard work, the order of work, and whether a change is ready for review.
 - **The owner decides:** merging any change to what a player chooses or does in play (decision, survival, combat, navigation, social and mode rules), model training or training approval, spending, privacy, and anything irreversible. Engineering prepares these with the evidence, the bar written before the run, and a recommendation, and lists them under "Decisions waiting for the owner" on the [lead page](lead.md).
+- **Development does not stop.** Autonomous development continues around the clock in some form unless the owner says stop. A check-in picks up the next unblocked task on the [lead page](lead.md); it does not only report. When nothing can move, it says which wait is holding and why.
+- **Milestones go to the owner's Design session** as short notes for him to read (a merge that changes what the project can do, a baseline result, a decision waiting on him). They ask nothing of that session.
 - A default-off switch that changes no existing run is tooling. Turning it on by default is a behavior change.
 
 ## Rules
