@@ -10,7 +10,9 @@ Beside the walks stand the wakings after a death with no walk, and how many of e
 Counted against the rule, by its page, from ten walks on: DIED and AFTER together in one walk of five or more; armor had in fewer than half; two deaths going back for one kit; a place found empty
 walked to again. A place is the same within 8 blocks. A game with no walk says nothing of the rule: UNVERIFIED, not a pass. Every line printed is to be read in its console.
 F-25c4ir, a mob seen by its things with nothing to fight with: each such spell, and what came first after it, armor had, a death, or neither. Against it: a death in one spell of five or more, from
-ten on; armor had after fewer than half. By night the rule writes no line.
+ten on; armor had after fewer than half. By night: each night it was kept in for a hostile it saw, whether the old
+rule would have gone out later that night, and what came after. LOST BY IT is such a night with the armor not had before the next death or the end. Against the rule: LOST BY IT in more than one in four
+of all its moments, spells by day and nights together, from ten on.
 Not told apart: armor picked up on the way that is not its own. Ticks of a pickup are the last the console gave before it, so right to some hundred.
 """
 import collections
@@ -22,6 +24,7 @@ OUT = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) sets out from (-?\d+), 
 GO = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) lets go of what it dropped at .*?-?\d+, -?\d+, -?\d+: (.*) \(tick (\d+)\)')
 ARMOR = re.compile(r'(\w+) picked up \d+ minecraft:\w+_(?:helmet|chestplate|leggings|boots)\b')
 MOB = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4ir: (\w+) at .* sees an? (\w+) by what it dropped at .*\(tick (\d+)\)')
+STAYS = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4ir: (\w+) at .* stays in tonight, its kit at .*: (it saw a hostile|by the old rule it would go now)')
 WOKE = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) woke at .* \(tick (\d+)\)')
 TICK = re.compile(r'\bat tick (\d+)|\(tick (\d+)[),]')
 AFTER, AGAIN = 600, 3000
@@ -49,6 +52,14 @@ def read(name):
                         spell['end'] = number
             if m := MOB.search(line):
                 spells.append({'who': m[1], 'mob': m[2], 'line': number, 'then': None, 'end': None})
+            if m := STAYS.search(line):
+                if m[2].startswith('it saw'):
+                    spells.append({'who': m[1], 'mob': 'NIGHT', 'line': number, 'then': None, 'end': None, 'go': False})
+                else:
+                    for spell in reversed(spells):
+                        if spell['who'] == m[1] and spell['mob'] == 'NIGHT':
+                            spell['go'] = True
+                            break
             if m := WOKE.search(line):
                 lives.append({'who': m[1], 'tick': int(m[2]), 'walk': False, 'again': False})
             elif m := OUT.search(line):
@@ -97,11 +108,15 @@ def main(names):
             if w['how'].startswith('DIED') and any(o['how'].startswith('DIED') for o in same):
                 print('    AGAINST: a second death going back for one kit')
         for x in spells:
-            print(f"  F-25c4ir {x['who']}, line {x['line']} to {x['end']}: a {x['mob']} by its things; then {x['then'] or 'neither'}")
+            print(f"  F-25c4ir {x['who']}, line {x['line']} to {x['end']}: " + (f"kept in for the night{', the old rule would have gone out later' if x['go'] else ''}" if x['mob'] == 'NIGHT' else f"a {x['mob']} by its things") + f"; then {x['then'] or 'neither'}")
         every += walks
     for walk, what in ((True, 'with a walk'), (False, 'with none')):
         some = [life for life in every_life if life['walk'] == walk]
         print(f"wakings after a death {what}: {len(some)}; dead again within {AGAIN} ticks: {sum(life['again'] for life in some)}")
+    nights = [x for x in every_spell if x['mob'] == 'NIGHT']
+    lost = sum(x['go'] and x['then'] != 'armor had' for x in nights)
+    print(f"F-25c4ir by night: kept in {len(nights)} nights, the old rule would have gone out in {sum(x['go'] for x in nights)}, LOST BY IT {lost} of its {len(every_spell)} moments (against it: more than one in four, from ten on)")
+    every_spell = [x for x in every_spell if x['mob'] != 'NIGHT']
     then = collections.Counter(x['then'] or 'neither' for x in every_spell)
     print(f'F-25c4ir: {len(every_spell)} spells, ' + ', '.join(f'{v} {k}' for k, v in sorted(then.items())) if every_spell else f'F-25c4ir: UNVERIFIED, no such spell in {len(names)} games')
     if not every:

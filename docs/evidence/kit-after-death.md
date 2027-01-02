@@ -260,6 +260,10 @@ Run [53307424110](https://github.com/Mathew-O/Kindred-MC/actions/runs/5330742411
 
 **Against it in the reference games,** read by [`walks.py`](kit-after-death-scripts/walks.py): a death in one of five or more such spells, from ten on; armor had after fewer than half.
 
+**And by night, written before any game is read.** Kept in for a hostile it saw, a player can lose its kit though the mob walked off, which main would have known. I call the rule a loss if that happens in **more than one in four of all its moments,** spells by day and nights together, from ten on. Why one in four: in STANDS main died in 10 of 40, and each of those deaths cost the kit as well. A rule that loses kits more often than that takes more than it gives. I expect fewer than one in ten: this walk is asked only within 40 blocks of the kit.
+
+It is read from two lines, log only, which no rule reads: `F-25c4ir: ... stays in tonight, its kit at ...: it saw a hostile`, and, once a night, `...: by the old rule it would go now, no mob has it in sight`. The second asks what the server knows, for the count alone. Both were seen in a trial in which the husk was taken away; the player stayed in. What the reader can't say is whether main, having gone out, would have lived.
+
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.

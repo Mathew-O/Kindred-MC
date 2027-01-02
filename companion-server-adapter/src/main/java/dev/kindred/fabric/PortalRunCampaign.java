@@ -1944,7 +1944,7 @@ final class PortalRunCampaign {
         kitWalkTold = false;
         dropsGuarded = killedByMob;
         mobByKitSeen = Long.MIN_VALUE / 2;
-        hostileTonight = false;
+        hostileTonight = mainWouldGoSaid = false;
         unreachedDrops.clear();
         recoverMisses = 0;
         if (killedByMob) markDanger(pos, tick + DANGER_TICKS);
@@ -4988,7 +4988,7 @@ final class PortalRunCampaign {
         boolean night = night(here);
         if (!night) {
             nightShelterAt = null;
-            hostileTonight = false;
+            hostileTonight = mainWouldGoSaid = false;
             closeInOver();
             coveredLines.clear();
         }
@@ -7221,7 +7221,10 @@ final class PortalRunCampaign {
         if (dropSite == null || tick > dropSiteUntil) return Optional.empty();
         var world = player.getServerWorld();
         // Seen once, it is there for the night: down in its own hole the player no longer saw the husk, and walked out to its things with nothing in hand (F-25c4ir).
-        if (kitByEyes && hostileTonight || !world.isChunkLoaded(dropSite)) return Optional.empty();
+        if (!world.isChunkLoaded(dropSite)) return Optional.empty();
+        boolean keptIn = kitByEyes && hostileTonight;
+        if (keptIn && (mainWouldGoSaid || tick - mainAskedAt < 20)) return Optional.empty();
+        mainAskedAt = tick;
         var kit = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && !drop.isInLava() && !underBubbles(player, drop)
                 && !unreachedDrops.contains(drop.getBlockPos().asLong()) && kitPiece(drop.getStack()));
         if (kit.isEmpty()) return Optional.empty();
@@ -7230,7 +7233,16 @@ final class PortalRunCampaign {
         if (blocks > KIT_WALK_MOST) return Optional.empty();
         if ((DROP_LIFE - nearest.getItemAge()) < KIT_WALKS_LEFT * KIT_TICKS_A_BLOCK * Math.max(1, blocks)) return Optional.empty();
         Box round = player.getBoundingBox().union(nearest.getBoundingBox()).expand(KIT_HOSTILE_SIGHT, 8, KIT_HOSTILE_SIGHT);
+        if (keptIn) { // Log only, for what the rule costs: it stays in whatever this says (F-25c4ir).
+            if (Threats.in(world, round, mob -> mob.isAlive() && (player.canSee(mob) || mob.canSee(nearest))).isEmpty()) {
+                mainWouldGoSaid = true;
+                KindredMod.LOGGER.info("F-25c4ir: {} at {} stays in tonight, its kit at {}: by the old rule it would go now, no mob has it in sight (tick {})", player.getName().getString(), player.getBlockPos().toShortString(),
+                        nearest.getBlockPos().toShortString(), tick);
+            }
+            return Optional.empty();
+        }
         if (!Threats.in(world, round, mob -> mob.isAlive() && (player.canSee(mob) || !kitByEyes && mob.canSee(nearest)), player, "kit").isEmpty()) {
+            if (kitByEyes && !hostileTonight) KindredMod.LOGGER.info("F-25c4ir: {} at {} stays in tonight, its kit at {}: it saw a hostile (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), nearest.getBlockPos().toShortString(), tick);
             hostileTonight = true;
             return Optional.empty();
         }
@@ -7249,6 +7261,9 @@ final class PortalRunCampaign {
     private long mobByKitSeen = Long.MIN_VALUE / 2;
     /** Whether it has seen a hostile by its things or about itself since it woke tonight: no walk out to them before day. */
     private boolean hostileTonight;
+    /** For the line alone that says what the old rule would have done that night, once a night and asked once a second. */
+    private boolean mainWouldGoSaid;
+    private long mainAskedAt = Long.MIN_VALUE / 2;
 
     /**
      * After a mob kill, whether it leaves what it dropped there for now: nothing in its hotbar to fight with, and it saw a hostile mob by the place itself, now or in the last {@value #MOB_BY_KIT}
