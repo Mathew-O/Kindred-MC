@@ -104,6 +104,8 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 - The planner isn't given the way: it searches the loaded ground itself, seen or not. So these say that a way is found, not that it is remembered. What the player remembers of its way in is cleared at its death.
 - One walk may aim 160 blocks off at most. Of the twelve far kits, six lay farther (164 to 256). Those need more than one walk.
 
+**These scenes' own fault, found in the reference build's first count** (run [53309828780](https://github.com/Mathew-O/Kindred-MC/actions/runs/53309828780), `8ffc7a7ad`): BEYOND red in 1 of 40, given up at tick 6 with the player not yet off. A walk given takes a tick or so to begin, and the scene read "nothing running" as "the walk ended, no nearer". In 158 of that run's 160 plays the gap was one tick or none seen, in one two, and in the red one four, which is where the scene gives up. **Mended in the scene:** a walk is ended only once it had begun, or 40 ticks after it was given. Nothing of the player's is changed. Counted again from zero.
+
 ## F-25c4iq: back the way it came
 
 Engineering, 2027-01-02, after the four scenes. **The planner searching loaded ground the player has never seen is a server-only reading, in all walking and not only here. This repair doesn't change it.** It leans on it as little as it can.
@@ -267,6 +269,8 @@ It is read from two lines, log only, which no rule reads: `F-25c4ir: ... stays i
 **On the code it lands with,** #1331's head `8ffc7a7ad` with the rule and its two lines: run [53310159306](https://github.com/Mathew-O/Kindred-MC/actions/runs/53310159306), `780b49374`, 83 servers started and 83 judged. STANDS, TURNS and the three cases of `NativeKitBeforeNight` 40 of 40 each; `NativeArmFirst` and `NativeKitWay` all passed in three rounds. Rule on only; main's side stays as counted above.
 
 **Read by Engineering, 2027-01-02,** from the result files of both runs, one build in each. On `c16730406`: the rule on, 40 servers, 80 plays, none failed; the rule off, 40 servers, 10 failed, all of them STANDS; the night class 40 servers, 120 plays, none failed. On `780b49374`: 80 and 120 plays, none failed; the neighbors 42 plays in three rounds, none failed. **The side called main is the same build with `kitByEyes` off,** which by reading takes main's branches in `watched`, `recoverDrops` and `kitBeforeNight`; it was not played on main's own jar. The second log line reads `mob.canSee`, which only the server knows: it is reached only once the player is already kept in, and the method returns with no task whatever it finds, so no decision reads it.
+
+**"Main" in the tables of F-25c4iq and F-25c4ir** is the same build with the new rule turned off, `kitWalks` and `kitByEyes`, and not main's own jar.
 
 ## How it was read
 

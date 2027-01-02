@@ -24,7 +24,7 @@ import java.util.Map;
  * The stair is laid by the fixture. A death clears what the player remembers of its ways, and the planner is given none of it.
  */
 public final class NativeKitFarGameTests implements FabricGameTest {
-    static final int HALF = 54, EDGE = 52, DEEP = 34, AT = 3, NO_NEARER = 4, BRANCH = 24, WITHIN = 3000;
+    static final int HALF = 54, EDGE = 52, DEEP = 34, AT = 3, NO_NEARER = 4, BRANCH = 24, WITHIN = 3000, BEGINS = 40;
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "kitFarOpen", tickLimit = WITHIN + 600)
     public void overOpenGroundItGetsThere(TestContext context) { run(context, "Faropen", Mine.OPEN); }
@@ -48,7 +48,8 @@ public final class NativeKitFarGameTests implements FabricGameTest {
         BlockPos foot = o.add(kind == Mine.BEYOND || kind == Mine.BRANCH ? -EDGE + DEEP : -EDGE, mine ? -DEEP : 0, -EDGE);
         int along = kind == Mine.BEYOND || kind == Mine.BRANCH ? -1 : 1;
         BlockPos mouth = foot.add(along * DEEP, mine ? DEEP : 0, 0), kit = kind == Mine.BRANCH ? foot.add(0, 0, BRANCH) : foot;
-        int[] ticks = {0}, waited = {0}, walks = {0}, still = {0};
+        int[] ticks = {0}, waited = {0}, walks = {0}, still = {0}, givenAt = {0};
+        boolean[] begun = {false};
         double[] best = {1e9};
         String[] verdict = {null};
         StringBuilder trail = new StringBuilder();
@@ -84,14 +85,22 @@ public final class NativeKitFarGameTests implements FabricGameTest {
                     var player = f.player();
                     double off = Math.sqrt(player.getBlockPos().getSquaredDistance(kit));
                     if (verdict[0] == null && off > AT && now < WITHIN && still[0] < NO_NEARER) {
-                        if (f.runtime.runningSkillForTest(f.id).isEmpty()) {
+                        // A walk given takes some ticks to begin: till it has, nothing running is not a walk that ended. It was taken for one, four ticks running, and the play given up with the player not yet off.
+                        boolean running = !f.runtime.runningSkillForTest(f.id).isEmpty();
+                        if (running) begun[0] = true;
+                        if (walks[0] > 0 && !begun[0] && now - givenAt[0] <= BEGINS) throw new GameTestException("Its walk not yet begun: " + now);
+                        if (!running) {
                             if (walks[0] > 0) {
                                 still[0] = off < best[0] - 1 ? 0 : still[0] + 1;
                                 if (trail.length() < 600) trail.append(String.format(Locale.ROOT, " @%d %s %.0f off;", now, player.getBlockPos().subtract(kit).toShortString(), off));
                             }
                             best[0] = Math.min(best[0], off);
                             if (still[0] < NO_NEARER && f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", Map.of("x", String.valueOf(kit.getX()), "y", String.valueOf(kit.getY()),
-                                    "z", String.valueOf(kit.getZ()), "range", "1.5", "partial", "true")) == 1) walks[0]++;
+                                    "z", String.valueOf(kit.getZ()), "range", "1.5", "partial", "true")) == 1) {
+                                walks[0]++;
+                                begun[0] = false;
+                                givenAt[0] = now;
+                            }
                         }
                         throw new GameTestException("Watching: " + now);
                     }
