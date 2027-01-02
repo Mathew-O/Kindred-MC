@@ -35,7 +35,7 @@ public final class ExperienceValidator {
 
     private static final List<String> HEADER = List.of("type", "schema", "recorder", "episodeId", "shard", "worldSeed", "sourceWorld",
             "build", "policy", "runtime", "mode", "scenario", "provenance", "staged", "stagedFlags", "missing");
-    private static final Set<String> HEADER_MAY_MISS = Set.of("worldSeed", "sourceWorld", "build", "policy", "mode", "scenario");
+    private static final Set<String> HEADER_MAY_MISS = Set.of("worldSeed", "sourceWorld", "build", "policy", "mode", "scenario", "staged");
     private static final List<String> EVENT = List.of("type", "episodeId", "actorId", "sequence", "droppedBefore", "tick", "dimension",
             "kind", "observation", "goal", "goalOrigin", "candidates", "intention", "executed", "result", "nextObservation",
             "durationTicks", "skills", "failure", "recoveryOf", "outcomeOf", "truncation", "missing", "privileged");
@@ -188,7 +188,9 @@ public final class ExperienceValidator {
             if (fields.get("worldSeed") != null && !(fields.get("worldSeed") instanceof String seed && Tokens.isLabel(seed.startsWith("-") ? seed.substring(1) : seed))) throw wrong("worldSeed is no seed");
             for (String key : List.of("runtime", "mode", "scenario")) token(fields, key);
             oneOf(fields, "provenance", ExperienceEpisode.Provenance.values());
-            if (!(fields.get("staged") instanceof Boolean staged)) throw wrong("staged is neither true nor false");
+            Object told = fields.get("staged");
+            if (told != null && !(told instanceof Boolean)) throw wrong("staged is neither true nor false");
+            boolean staged = Boolean.TRUE.equals(told);
             tokens(fields.get("stagedFlags"), "stagedFlags", ExperienceEpisode.MAX_FLAGS);
             if (staged == ((List<?>) fields.get("stagedFlags")).isEmpty()) throw wrong("staged and stagedFlags disagree");
             if ("fixture".equals(fields.get("provenance")) && !staged) throw wrong("a fixture is staged");

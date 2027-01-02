@@ -1,5 +1,7 @@
 package dev.kindred.core.experience;
 
+import dev.kindred.core.VanillaIds;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -51,7 +53,7 @@ public final class Pseudonyms {
 
     /** Whether a code word holds a protected name, whole or between underscores, colons, dots or slashes. */
     boolean mentions(String token) {
-        if (token == null || token.startsWith("minecraft:")) return false;
+        if (token == null || token.startsWith(VanillaIds.NAMESPACE)) return false;
         for (String name : names) {
             for (int at = token.indexOf(name); at >= 0; at = token.indexOf(name, at + 1)) {
                 int end = at + name.length();

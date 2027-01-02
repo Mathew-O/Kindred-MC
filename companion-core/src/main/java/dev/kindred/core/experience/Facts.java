@@ -32,6 +32,9 @@ public final class Facts {
 
     public static Builder builder() { return new Builder(); }
 
+    /** A word from outside, such as a mod's id for a place, if it is a code word; null, for unknown, if it is not. */
+    public static String codeWord(String word) { return Tokens.isToken(word) ? word : null; }
+
     /** The facts by name: {@link Long}, {@link Double}, {@link Boolean}, {@link String}, {@link List}, {@link Facts} or null. */
     Map<String, Object> values() { return values; }
 
@@ -63,6 +66,9 @@ public final class Facts {
 
         /** A code word, such as {@code minecraft:stone_sword}; null is written as unknown. */
         public Builder token(String key, String value) { return add(key, Tokens.tokenOrNull("The fact " + key, value), 1, 0); }
+
+        /** A word from outside, such as a mod's id for a thing: taken if it is a code word, and unknown if it is not. */
+        public Builder tokenIfAny(String key, String value) { return token(key, codeWord(value)); }
 
         /** Looked for and not known. */
         public Builder unknown(String key) { return add(key, null, 1, 0); }

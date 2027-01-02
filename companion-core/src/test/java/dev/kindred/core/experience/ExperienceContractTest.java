@@ -58,6 +58,10 @@ class ExperienceContractTest {
                 ExperienceEpisode.Provenance.FIXTURE, false, List.of()));
         assertThrows(IllegalArgumentException.class, () -> new ExperienceEpisode("e", null, null, null, null, "java_native", null, null,
                 ExperienceEpisode.Provenance.NATIVE, true, List.of()));
+        // Nobody having checked is not the same as nothing having been staged.
+        var unknown = JsonReader.object(ExperienceLines.header(new ExperienceEpisode("e", null, null, null, null, "java_native", null, null,
+                ExperienceEpisode.Provenance.NATIVE, null, List.of()), 0));
+        assertTrue(unknown.get("staged") == null && ((List<?>) unknown.get("missing")).contains("staged"));
         assertDoesNotThrow(() -> new ExperienceEpisode("e", "1", "ab".repeat(32), "eb08e9dd6bcc4f3ba01d11ab0d5d8ba8f6b0a111", null, "java_native", null, null,
                 ExperienceEpisode.Provenance.NATIVE, false, List.of()));
     }
@@ -118,6 +122,7 @@ class ExperienceContractTest {
         refused("another schema", 0, "kindred.experience.v1", "kindred.experience.v2");
         refused("no provenance", 0, "\"provenance\":\"fixture\",", "");
         refused("a fixture passed off as earned", 0, "\"staged\":true", "\"staged\":false");
+        refused("staged unknown and yet said how", 0, "\"staged\":true", "\"staged\":null");
         refused("a field nobody knows", 1, "\"tick\":100", "\"tick\":100,\"thought\":\"hungry\"");
         refused("a null not named missing", 1, "\"missing\":[\"executed\",", "\"missing\":[");
         refused("something known named missing", 1, "\"missing\":[", "\"missing\":[\"goal\",");

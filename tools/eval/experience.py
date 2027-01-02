@@ -33,7 +33,7 @@ RESERVED = {"uuid", "name", "player_name", "display_name", "username", "chat", "
 
 HEADER = {"type", "schema", "recorder", "episodeId", "shard", "worldSeed", "sourceWorld", "build", "policy", "runtime", "mode",
           "scenario", "provenance", "staged", "stagedFlags", "missing"}
-HEADER_MAY_MISS = {"worldSeed", "sourceWorld", "build", "policy", "mode", "scenario"}
+HEADER_MAY_MISS = {"worldSeed", "sourceWorld", "build", "policy", "mode", "scenario", "staged"}
 EVENT_MAY_MISS = {"dimension", "observation", "goal", "candidates", "intention", "executed", "result", "nextObservation",
                   "durationTicks", "skills", "failure", "recoveryOf", "outcomeOf", "truncation"}
 EVENT = EVENT_MAY_MISS | {"type", "episodeId", "actorId", "sequence", "droppedBefore", "tick", "kind", "goalOrigin", "missing", "privileged"}
@@ -85,8 +85,19 @@ def parse(raw):
 
     def constant(_):
         raise Wrong("not JSON")
+
+    def whole(digits):
+        value = int(digits) if len(digits) < 21 else None
+        need(value is not None and -LONG_MAX - 1 <= value <= LONG_MAX, "a number out of range")
+        return value
+
+    def broken(digits):
+        value = float(digits)
+        need(math.isfinite(value), "a number out of range")
+        return value
     try:
-        value = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=constant)
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=constant,
+                           parse_int=whole, parse_float=broken)
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
         raise Wrong("not JSON") from None
     need(isinstance(value, dict), "not an object")
@@ -111,10 +122,6 @@ def facts(value, depth=1):
         size += 1
         if isinstance(item, str):
             need(is_token(item), "a fact is not a code word")
-        elif isinstance(item, float):
-            need(math.isfinite(item), "a fact is not a number")
-        elif isinstance(item, int) and not isinstance(item, bool):
-            need(-LONG_MAX - 1 <= item <= LONG_MAX, "a fact is not a number")
         elif isinstance(item, dict):
             size += facts(item, depth + 1)
         elif isinstance(item, list):
@@ -131,7 +138,7 @@ def candidate(value):
     score = value.get("score") if isinstance(value, dict) else None
     return (isinstance(value, dict) and set(value) == {"action", "priority", "score"} and is_token(value["action"])
             and (value["priority"] is None or is_token(value["priority"]))
-            and (score is None or type(score) in (int, float) and math.isfinite(score)))
+            and (score is None or type(score) in (int, float)))
 
 
 class Shard:
@@ -200,7 +207,8 @@ class Shard:
         for key in ("runtime", "mode", "scenario"):
             need(h[key] is None or is_token(h[key]), f"{key} is not a code word")
         need(is_one_of(h["provenance"], PROVENANCE), "an unknown provenance")
-        need(isinstance(h["staged"], bool) and tokens(h["stagedFlags"], MAX_FLAGS) and h["staged"] == bool(h["stagedFlags"]),
+        need(h["staged"] is None or isinstance(h["staged"], bool), "staged is neither true nor false")
+        need(tokens(h["stagedFlags"], MAX_FLAGS) and (h["staged"] is True) == bool(h["stagedFlags"]),
              "staged and stagedFlags disagree")
         need(h["provenance"] != "fixture" or h["staged"], "a fixture is staged")
 
@@ -250,6 +258,7 @@ class Shard:
         for actor, told in actors.items():
             need(ACTOR.fullmatch(actor) and isinstance(told, dict) and set(told) == {"first", "last", "events", "dropped"}
                  and is_count(told["events"]) and is_count(told["dropped"]), "the footer's count of an actor is malformed")
+            need(all(told[k] is None or is_count(told[k]) for k in ("first", "last")), "the footer's count of an actor is malformed")
             span = self.actors.get(actor, {"first": None, "last": None, "events": 0, "dropped": 0})
             need(all(told[k] == span[k] for k in ("first", "last", "events")) and told["dropped"] >= span["dropped"]
                  and (closed or told["dropped"] == span["dropped"]), f"the footer's count of {actor} is not what the shard holds")

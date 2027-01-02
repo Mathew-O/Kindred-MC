@@ -1,6 +1,7 @@
 package dev.kindred.core.experience;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * In plain terms: checks that what players go through is written down whole and in order, that the game never waits for
  * it, that anything left out is counted, and that a crash costs no more than the last moments.
  */
+@Timeout(value = 120, threadMode = Timeout.ThreadMode.SEPARATE_THREAD) // A writer that failed would be waited for for ever.
 class ExperienceRecorderTest {
     private static final UUID SOL = UUID.fromString("0f14d0ab-9605-4a62-a9e4-5ed26688389b"), ECHO = UUID.fromString("7c9e6679-7425-40de-944b-e07fc1f90ae7");
     private static final Duration LONG = Duration.ofSeconds(30);

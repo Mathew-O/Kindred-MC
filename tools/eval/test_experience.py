@@ -71,6 +71,8 @@ class ExperienceTest(unittest.TestCase):
                 ("an unknown kind", 2, "checkpoint", "thought"),
                 ("a repeated key", 1, '"tick":100', '"tick":100,"tick":100'),
                 ("true for a number", 1, '"tick":100', '"tick":true'),
+                ("true for a number in the footer", 5, '"a2":{"first":1', '"a2":{"first":true'),
+                ("a number past what Java holds", 1, '"score":60.250', '"score":9223372036854775808'),
                 ("a list for a word", 2, '"kind":"checkpoint"', '"kind":["checkpoint"]'),
                 ("a footer that counts wrongly", 5, '"events":4', '"events":5'),
                 ("a loss unexplained", 5, '"queueFull":0', '"queueFull":-1')):
