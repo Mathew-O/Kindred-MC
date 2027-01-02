@@ -11017,6 +11017,50 @@ final class PortalRunCampaign {
                 player.getName().getString(), player.getBlockPos().toShortString(), below);
     }
 
+    /** The world's day in whose night, held at its portal for food, it last climbed on for some (F-25c4ea5). */
+    private long foodClimbNight = -1;
+    /** Off for a fixture's control alone, in the same build. */
+    static volatile boolean heldNightClimb = true;
+
+    /**
+     * In plain terms: held at its portal with nothing to eat and nothing else to do, a player deep in the ground spends the night
+     * climbing toward where the animals are, and waits for day shut in near the top. Before, it stood at the bottom till morning and
+     * spent the day's light on the climb.
+     *
+     * Technical: F-25c4ea5, by F-25c6k16a's rule for logs: only the way up, only from more than {@value #NIGHT_NEAR_SKY} blocks under
+     * the open sky it knows, never out of tonight's shelter. Once up there, it shuts itself in. From nearer the sky, with none known, or
+     * by day it gives nothing, and the hold goes on as it did. Asked by the hold alone, for a step it has nothing else for.
+     */
+    Optional<Task> climbsForHeldFood(NativePlayerBody body) {
+        if (!heldNightClimb) return Optional.empty();
+        var player = body.entity();
+        if (!night(player.getServerWorld()) || !underground(player)) return Optional.empty();
+        long day = player.getServerWorld().getTimeOfDay() / 24_000;
+        boolean deep = deepBelowSky(player);
+        if (deep && !(nightShelterAt != null && inNightShelter(player))) {
+            climbingByNight = true;
+            Optional<Task> up;
+            try {
+                up = wayUp(body, "Climb out to look for animals");
+            } finally {
+                climbingByNight = false;
+            }
+            if (up.isPresent() && day != foodClimbNight) {
+                foodClimbNight = day;
+                var way = waysIn.get(player.getServerWorld().getRegistryKey());
+                KindredMod.LOGGER.info("F-25c4ea5: {} held for food climbs on by night from {}, {} below the open sky it knows, health {}, food {} (tick {})",
+                        player.getName().getString(), player.getBlockPos().toShortString(),
+                        way != null && !way.isEmpty() ? way.getFirst().y() - player.getBlockY() : depthSeen(player).depth(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getHungerManager().getFoodLevel(), lastTick);
+            }
+            return up;
+        }
+        // Up from the deep tonight: shut in till day, as the climb for logs is. Never where it has not climbed: near the sky the hold waits as before.
+        if (deep || day != foodClimbNight) return Optional.empty();
+        Optional<Task> seal = player.isOnGround() && !closingIn(player) ? seal(body) : Optional.empty();
+        return seal.isPresent() ? seal : closeIn(body);
+    }
+
     // ---- its own way back (F-25c6k16)
 
     /** What a leg of its own way back is called. */
