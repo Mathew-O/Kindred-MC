@@ -193,6 +193,9 @@ public final class SimRun {
         /** Wandering, while after no one: the way it is going and until when. */
         double heading;
         long headingUntil;
+        /** Ticks it is still alight, and when that last burned it; -1 for one daylight never burns. */
+        int fire;
+        long burnedAt = Long.MIN_VALUE / 2;
 
         Mob(String kind, double x, double y, double z, float health) {
             this.kind = kind;
@@ -217,6 +220,7 @@ public final class SimRun {
         this.name = config.name();
         this.world = world;
         this.random = new SplittableRandom(config.seed() * 31 + 7);
+        this.fires = new SplittableRandom(config.seed() * 31 + 11);
         this.atlas = new Atlas(priors);
         // What it sees of iron, diamonds, coal, lava, water and trees goes into its atlas the first time, as the campaign's.
         sight.onFirstSight((kind, c) -> {
@@ -484,8 +488,59 @@ public final class SimRun {
     }
 
     /** A staged scene's mob, where it stood with the health it had (F-35f's corpus scenes): a zombie, skeleton, creeper or spider. */
-    void mob(String kind, double mx, double my, double mz, float mobHealth) {
-        mobs.add(new Mob(kind, mx, my, mz, mobHealth));
+    void mob(String kind, double mx, double my, double mz, float mobHealth) { mob(kind, mx, my, mz, mobHealth, 0); }
+
+    /** As {@link #mob(String, double, double, double, float)}, {@code fire} ticks still alight; -1 for a husk, which daylight never burns. */
+    void mob(String kind, double mx, double my, double mz, float mobHealth, int fire) {
+        var mob = new Mob(kind, mx, my, mz, mobHealth);
+        mob.fire = fire;
+        mobs.add(mob);
+    }
+
+    /** The scene's weather: 0 clear, 1 rain, 2 thunder. */
+    private int weather;
+
+    void weather(int kind) { weather = kind; }
+
+    /** A chance of its own for the fires, so that they move no other roll of the run's. */
+    private final SplittableRandom fires;
+
+    /**
+     * How light it is under the open sky, 0 to 1, as {@code World.getBrightness} has it at the sky's light less the time's and weather's darkness
+     * ({@code World.calculateAmbientDarkness}).
+     */
+    static float daylight(long time, int weather) {
+        double part = Math.floorMod(time, 24_000L) / 24_000.0 - 0.25;
+        part -= Math.floor(part);
+        double angle = (part * 2 + 0.5 - Math.cos(part * Math.PI) / 2) / 3;
+        double bright = 0.5 + 2 * Math.clamp(Math.cos(angle * 2 * Math.PI), -0.25, 0.25);
+        int darkness = (int) ((1 - bright * (weather > 0 ? 11 / 16.0 : 1) * (weather > 1 ? 11 / 16.0 : 1)) * 11);
+        if (darkness >= 4) return 0; // Not day, as World.isDay has it.
+        float level = (15 - darkness) / 15f;
+        return level / (4 - 3 * level);
+    }
+
+    /**
+     * Five ticks of a zombie's or a skeleton's burning, as the game's ({@code MobEntity.isAffectedByDaylight}, {@code Entity.baseTick}): by day under the
+     * open sky and dry it catches by chance, for eight seconds each time; alight it loses one health at each twentieth tick left, not twice within ten;
+     * water puts it out. True once it is dead of it. Left out: a helmet, which none of the corpus's wears, and that a skeleton looks for shade.
+     */
+    private boolean burned(Mob mob, int mx, int my, int mz, boolean inWater) {
+        if (mob.fire < 0 || mob.kind.equals("creeper") || mob.kind.equals("spider")) return false;
+        boolean open = world.skyOpen(mx, my + 1, mz);
+        if (inWater || open && weather > 0) mob.fire = 0;
+        boolean dead = false;
+        if (mob.fire > 0) {
+            if (mob.fire % 20 < 5 && world.tick - mob.burnedAt >= 10) {
+                mob.health -= 1;
+                mob.burnedAt = world.tick;
+                dead = mob.health <= 0;
+            }
+            mob.fire = Math.max(0, mob.fire - 5);
+        }
+        float light = open && !inWater && weather == 0 ? daylight(world.tick, weather) : 0;
+        if (light > 0.5f && fires.nextDouble() < 1 - Math.pow(1 - (light - 0.4) * 2 / 30, 5)) mob.fire = 160;
+        return dead;
     }
 
     /** A staged scene's body as it was: its health, food and saturation (F-35f's corpus scenes). */
@@ -2463,6 +2518,16 @@ public final class SimRun {
         return Math.min(passed, ticks);
     }
 
+    /** Five ticks of the mobs alone, the clock with them (tests). */
+    void mobsForTest(long ticks) {
+        world.tick += ticks;
+        mobs(ticks);
+    }
+
+    boolean hasMobForTest(String kind, int mx, int mz) {
+        return mobs.stream().anyMatch(mob -> mob.kind.equals(kind) && (int) Math.floor(mob.x) == mx && (int) Math.floor(mob.z) == mz);
+    }
+
     private void mobs(long passed) {
         // Vanilla's cap is seventy hostiles to the ground a player loads, about sixteen to a map this size.
         if (world.tick / 5 % 4 == 0 && mobs.size() < 16 && !sheltered) spawn();
@@ -2470,10 +2535,8 @@ public final class SimRun {
             Mob mob = it.next();
             int mx = (int) Math.floor(mob.x), my = (int) Math.floor(mob.y), mz = (int) Math.floor(mob.z);
             boolean inWater = world.at(mx, my, mz) == Block.WATER || world.at(mx, my + 1, mz) == Block.WATER;
-            boolean burns = !world.night() && world.skyLit(mx, my, mz)
-                    && !inWater && !mob.kind.equals("creeper") && !mob.kind.equals("spider");
             // Gone as vanilla's go: at once past 128 blocks, and now and then past 32 (a chance in 800 a tick).
-            if (burns || distance(mob) > 128 || distance(mob) > 32 && random.nextInt(160) == 0) {
+            if (burned(mob, mx, my, mz, inWater) || distance(mob) > 128 || distance(mob) > 32 && random.nextInt(160) == 0) {
                 it.remove();
                 continue;
             }

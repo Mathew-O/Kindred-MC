@@ -24,7 +24,7 @@ pub fn join_shield(choice: Option<&str>) -> Result<i64, String> {
         other => Err(format!("{JOIN_SHIELD_SWITCH} is replay or none, not {other}")),
     }
 }
-pub const SCENE_FORMAT_VERSION: u32 = 14;
+pub const SCENE_FORMAT_VERSION: u32 = 15;
 /// The layers of stone the native replay stands an Overworld scene on, bedrock under them (`corpus_scenes.GROUND_LAYERS`).
 pub const GROUND_LAYERS: i32 = 4;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
@@ -385,6 +385,10 @@ struct SceneJson {
     #[serde(default = "default_difficulty")]
     difficulty: String,
     #[serde(default)]
+    raining: bool,
+    #[serde(default)]
+    thundering: bool,
+    #[serde(default)]
     kind: Option<String>,
     #[serde(default)]
     pass: Option<String>,
@@ -477,6 +481,8 @@ pub struct ParsedMob {
     pub y: String,
     pub z: String,
     pub health: String,
+    /// Ticks it is still alight; -1 for a husk, which daylight never burns.
+    pub burn: i32,
 }
 
 #[derive(Debug, Clone)]
@@ -600,15 +606,36 @@ pub fn parse_mobs(text: &str) -> Vec<ParsedMob> {
             continue;
         };
         let health = extract_health(nbt).unwrap_or("20").to_string();
+        let burn = if last_id == Some("husk") {
+            -1
+        } else {
+            extract_fire(nbt).unwrap_or(0).max(0)
+        };
         found.push(ParsedMob {
             kind,
             x: coords[0].to_string(),
             y: coords[1].to_string(),
             z: coords[2].to_string(),
             health,
+            burn,
         });
     }
     found
+}
+
+fn extract_fire(nbt: &str) -> Option<i32> {
+    for (i, _) in nbt.match_indices("Fire: ") {
+        if i > 0 && nbt.as_bytes()[i - 1].is_ascii_alphanumeric() {
+            continue;
+        }
+        let rest = &nbt[i + 6..];
+        if let Some(end) = rest.find('s') {
+            if let Ok(ticks) = rest[..end].parse() {
+                return Some(ticks);
+            }
+        }
+    }
+    None
 }
 
 fn extract_health(nbt: &str) -> Option<&str> {
@@ -743,6 +770,12 @@ fn format_scene(
     let _ = writeln!(out, "saturation {}", data.saturation);
     let _ = writeln!(out, "air {}", data.air);
     let _ = writeln!(out, "time {}", data.time_of_day);
+    let rain = match (data.raining, data.thundering) {
+        (true, true) => 2,
+        (true, false) => 1,
+        _ => 0,
+    };
+    let _ = writeln!(out, "rain {rain}");
     let _ = writeln!(out, "ticks {}", data.ticks);
     let _ = writeln!(out, "difficulty {}", data.difficulty);
     let mut dropped = 0usize;
@@ -755,7 +788,7 @@ fn format_scene(
     }
     let _ = writeln!(out, "dropped {dropped}");
     for m in mobs {
-        let _ = writeln!(out, "mob {} {} {} {} {}", m.kind, m.x, m.y, m.z, m.health);
+        let _ = writeln!(out, "mob {} {} {} {} {} {}", m.kind, m.x, m.y, m.z, m.health, m.burn);
     }
     for b in blocks {
         let _ = writeln!(out, "block {} {} {} {}", b.x, b.y, b.z, b.sim_name);
@@ -2045,6 +2078,11 @@ entities: [
         assert_eq!(mobs[0].kind, "zombie");
         assert_eq!(mobs[0].health, "14.5");
         assert_eq!(mobs[0].x, "1.5");
+        assert_eq!(mobs[0].burn, 0);
+        let alight = snbt.replace("Health: 14.5f", "Fire: 43s, Health: 14.5f");
+        assert_eq!(parse_mobs(&alight)[0].burn, 43);
+        let husk = snbt.replace("minecraft:zombie", "minecraft:husk");
+        assert_eq!(parse_mobs(&husk)[0].burn, -1);
     }
 
     #[test]

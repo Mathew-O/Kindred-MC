@@ -209,7 +209,10 @@ def mobs(text):
         if kind is None:
             continue
         health = re.search(r"\bHealth: ([\d.]+)f", nbt)
-        found.append("mob %s %s %s %s %s" % (kind, m.group(1), m.group(2), m.group(3), health.group(1) if health else "20"))
+        # How long it is still alight, in ticks; -1 for a husk, which daylight never burns.
+        fire = re.search(r"\bFire: (-?\d+)s", nbt)
+        burn = -1 if own[-1] == "husk" else max(0, int(fire.group(1))) if fire else 0
+        found.append("mob %s %s %s %s %s %d" % (kind, m.group(1), m.group(2), m.group(3), health.group(1) if health else "20", burn))
     return found
 
 
@@ -309,6 +312,7 @@ def convert(root, out, baseline_path=None, only=None):
             "saturation %r" % data["saturation"],
             "air %d" % data.get("air", 300),
             "time %d" % data["timeOfDay"],
+            "rain %d" % (2 if data.get("raining") and data.get("thundering") else 1 if data.get("raining") else 0),
             "ticks %d" % data.get("ticks", 1200),
             "difficulty " + data.get("difficulty", "easy"),
         ]

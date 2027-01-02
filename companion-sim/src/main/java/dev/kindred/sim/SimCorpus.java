@@ -284,8 +284,9 @@ public final class SimCorpus {
             run.joinShield(joinShield(System.getenv(JOIN_SHIELD_SWITCH)));
             if (fields.containsKey("air")) run.air(Integer.parseInt(fields.get("air")));
             run.difficulty(fields.getOrDefault("difficulty", "easy"));
+            run.weather(Integer.parseInt(fields.getOrDefault("rain", "0")));
             for (String[] mob : mobs) {
-                run.mob(mob[0], CORNER + Double.parseDouble(mob[1]), oy + Double.parseDouble(mob[2]), CORNER + Double.parseDouble(mob[3]), Float.parseFloat(mob[4]));
+                run.mob(mob[0], CORNER + Double.parseDouble(mob[1]), oy + Double.parseDouble(mob[2]), CORNER + Double.parseDouble(mob[3]), Float.parseFloat(mob[4]), Integer.parseInt(mob[5]));
             }
             String traceProp = System.getProperty("kindred.sim.trace");
             boolean tracing = traceProp != null && !traceProp.isBlank();

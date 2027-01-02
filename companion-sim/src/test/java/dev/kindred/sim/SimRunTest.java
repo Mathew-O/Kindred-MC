@@ -89,4 +89,47 @@ class SimRunTest {
         for (int h = y; h <= 60; h++) world.set(40, h, 40, SimWorld.Block.AIR);
         return new SimRun(new SimRun.Config("rim", 1, 100, SimRun.Start.FRESH, "Kindred"), Priors.standard(), world, new int[] {40, y, 40}, java.util.Map.of()).rimSides();
     }
+
+    /**
+     * Day ends and begins for the mobs as it does for the game's beds, known to open from 12542 to 23459 in clear weather and from 12010 to 23991 in rain.
+     * At dusk the formula is a tick earlier: the game works the darkness out a tick before it is asked for.
+     */
+    @Test
+    void dayIsTheGames() {
+        for (long time : new long[] {0, 6000, 12_540, 23_460}) assertTrue(SimRun.daylight(time, 0) > 0, "clear, day at " + time);
+        for (long time : new long[] {12_541, 18_000, 23_459}) assertEquals(0, SimRun.daylight(time, 0), "clear, no day at " + time);
+        for (long time : new long[] {6000, 12_008, 23_992}) assertTrue(SimRun.daylight(time, 1) > 0, "rain, day at " + time);
+        for (long time : new long[] {12_009, 23_991}) assertEquals(0, SimRun.daylight(time, 1), "rain, no day at " + time);
+        assertEquals(0, SimRun.daylight(6000, 2), "thunder, no day at noon");
+        assertEquals(1, SimRun.daylight(6000, 0));
+    }
+
+    /** A zombie in the sun lasts twenty seconds and more, not ten ticks; one under a roof, in the rain or a husk isn't touched. */
+    @Test
+    void aZombieInTheSunBurnsForManySeconds() {
+        long sun = burnedAfter(0, 0, false);
+        assertTrue(sun >= 200 && sun <= 600, "in the sun: " + sun);
+        assertEquals(-1, burnedAfter(0, 1, false), "in the rain");
+        assertEquals(-1, burnedAfter(-1, 0, false), "a husk");
+        assertEquals(-1, burnedAfter(0, 0, true), "under a roof");
+    }
+
+    /** The tick at which a zombie walled in ten blocks off is gone, or -1 within a thousand. */
+    private static long burnedAfter(int fire, int weather, boolean roofed) {
+        var world = SimWorld.staged(1);
+        world.tick = 3000;
+        for (int x = 0; x < SimWorld.SIZE; x++) for (int z = 0; z < SimWorld.SIZE; z++) for (int h = 50; h <= 60; h++) world.set(x, h, z, SimWorld.Block.STONE);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int h = 61; h <= 63; h++) {
+            if (dx != 0 || dz != 0) world.set(50 + dx, h, 40 + dz, SimWorld.Block.STONE);
+        }
+        if (roofed) world.set(50, 63, 40, SimWorld.Block.STONE);
+        var run = new SimRun(new SimRun.Config("sun", 1, 2000, SimRun.Start.FRESH, "Kindred"), Priors.standard(), world, new int[] {40, 61, 40}, java.util.Map.of());
+        run.mob("zombie", 50.5, 61, 40.5, 20, fire);
+        run.weather(weather);
+        for (long gone = 5; gone <= 1000; gone += 5) {
+            run.mobsForTest(5);
+            if (!run.hasMobForTest("zombie", 50, 40)) return gone;
+        }
+        return -1;
+    }
 }

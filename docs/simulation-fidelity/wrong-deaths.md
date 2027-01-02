@@ -2,6 +2,8 @@
 
 2027-01-02 · Simulation · the simulator at `c0a84fcf`'s rules, the 28 December labels, nothing new run natively
 
+**Since then:** cause 3 is mended ([mend-burning.md](mend-burning.md)). All five of its scenes turned, and one of cause 1's. The table below is as it was read before.
+
 **One cause leads: the simulator's player has no answer to a mob but to fight or to back away. 14 of the 53. Nine named causes cover 48; 5 aren't found.**
 
 These are the scenes the simulator is developed on. A gain here is a reason to capture fresh ones, not a result.
