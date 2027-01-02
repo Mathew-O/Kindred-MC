@@ -78,3 +78,20 @@ These replace the table above. Which block is mined off the site varies from run
 | 4 | `NativeBuildGameTests` and `NativeBaseGameTests`, 10 runs a side | no case fails more with the repair |
 
 Main's hollows are brought to 20 by ten further runs of a copy of the class holding only the two hollow cases.
+
+## Counted
+
+2027-01-02, [run 53281017113](https://github.com/Mathew-O/Kindred-MC/actions/runs/53281017113): main's code `f8ea7b37` (hollows also `9e4bc0c5`), the repair `2daf5065`.
+
+| # | Result | Met |
+| --- | --- | --- |
+| 1 | Main fails 10 of 10 on each of the twelve shafts, 120 of 120, never having begun the wall | yes |
+| 2 | The repair passes 20 of 20 on each, 240 of 240 | yes |
+| 3 | Hollows built 20 of 20 on both sides; middle ticks 252 against 235 (1.07) one deep, 272.5 against 300.5 (0.91) two deep | yes |
+| 3, cells | One deep: none outside main's. **Two deep: six cells dug that main never dug** in its 20 plays (`-4,-1,-1`, `-6,-1,-2`, `-6,-1,-3`, `-7,-1,-1`, `-7,-1,-2`, `-8,-1,-1`) | **not as written** |
+| 4 | Build and base classes, 10 runs a side: none failed, 120 of 120 each | yes |
+| 5 | Nothing taken under the wall in any play | yes |
+
+**The six cells:** stone of the ground's top course, four to eight blocks west of the build, like the ones main mines there. In the repair's 40 hollow plays the walk off the site never failed and the climb was never asked, so the new branch ran in none of them and the code path there was main's. The bar did not allow for which stone is mined varying from play to play; it is recorded as missed as written.
+
+**In the suite** only three shafts join (two deep to the west, three to the south, four to the east) with both hollows; the other nine are the evidence above.
