@@ -85,6 +85,31 @@ Every page and report calls these **authored choices**, never goals of the playe
 
 **Prediction:** two-viable moments are common before a bed and a sword and vanish after; returns exceed the score alone only within the margin; after bed and sword nearly all time is looking further. The 2,189 goal starts of the five worlds are steps of an authored plan, not wants.
 
+## After danger passes: one transition, read the same way before and after
+
+2027-01-02, defined before any slice 2 code, and shared with the respawn repair (#1319), whose five repaired worlds are the "before". **Read from consoles alone, record off.** A *step* is a player's `native_*` line ending `COMPLETED`, `BLOCKED`, `CANCELLED` or `refused`; its *label* is the words in brackets with numbers and places taken out. A *flight step* is one labelled `Back off from …`, `Run from creeper` or `Take cover …`.
+
+**The moment** (two kinds, counted apart):
+- **After a death:** the player's `respawned at` line.
+- **After a flight:** the first step that is not a flight step, following one that is.
+
+**The window:** the player's next **20 steps**, cut short by its death. Steps, not seconds, because these consoles carry the clock and not the tick, and a sprinting server's clock is not the game's. Twenty, because a gather and a craft take about ten to thirty steps, and twenty waits of two seconds are forty seconds of standing.
+
+**What it does next**, decided by the first step in the window that is not a `native_wait`, each counted apart:
+
+| Column | The first step that is not a wait |
+| --- | --- |
+| `fled` | is a flight step |
+| `took_up` | has the label family (its first three words) of the last step before the danger that was neither wait nor flight |
+| `began` | is any other |
+| `waited` | none: waits only, or no step |
+
+Beside them: the number of waits before it, and moments where no earlier commitment exists (so `took_up` is impossible) on their own line.
+
+**What changed in the world** in the window: `native_break` and `native_place` steps completed, `native_craft` steps completed, and items on `picked up` lines. A window with all four at nothing is told as **changed nothing**, whatever its column.
+
+**Limits:** "safety" is read from the player's own steps, not from where the mobs are; a player that stands beside a mob without fleeing reads as out of danger. A label family is a rough test of "the same thing".
+
 ## What I doubt
 
 Four hand-written wants with hand-written weights may go both ways in a staged pair and still be an authored table. This slice shows that a player can hold several things at once and take one for a reason it can state. It shows nothing about where wants come from.
