@@ -7356,7 +7356,7 @@ final class PortalRunCampaign {
             cookLit = tick;
         }
         // Set aside for want of a sight of it (E-75a): the cooking is let go, or it would stand by it asking nothing.
-        if (lastTick < furnaceAside.getOrDefault(cookAt.asLong(), 0L)) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "no sight of its furnace", tick);
+        if (furnaceWalk.aside(cookAt, lastTick)) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "no sight of its furnace", tick);
         if (!(world.getBlockEntity(cookAt) instanceof AbstractFurnaceBlockEntity furnace)) {
             if (player.getInventory().count(Items.FURNACE) > 0) {
                 if (cookIn > 0) return cookOver(dev.kindred.core.survival.CookFirst.End.COOKED, "", tick);
@@ -7668,7 +7668,7 @@ final class PortalRunCampaign {
         // after a walk beside it failed was not "nearby", so the plan sent it for logs to make another and the table was
         // picked straight back up, 113 times in one live run (B7's second pairs).
         return knowledge.nearest(player.getServerWorld(), kind, feet, p -> p.getSquaredDistance(feet) <= radius * radius
-                && ownWorkstations.contains(p.asLong()) && lastTick >= furnaceAside.getOrDefault(p.asLong(), 0L)
+                && ownWorkstations.contains(p.asLong()) && !furnaceWalk.aside(p, lastTick)
                 && (eyeDistance(player, p) <= 4.5 || !blocked(p) && !unreachable(p)));
     }
 
@@ -8657,64 +8657,21 @@ final class PortalRunCampaign {
         if (eyeDistance(player, station) > 4.0) return Optional.of(go(station, 2.5, false, "Walk to the workstation"));
         // A furnace is used only in sight (E-75a); what is mined, it looks at for itself.
         if (!use.skill().equals("native_smelt")) return Optional.of(use);
-        if (lastTick < furnaceAside.getOrDefault(station.asLong(), 0L)) return Optional.empty();
-        var world = player.getServerWorld();
-        if (NativePlayerBody.seen(world, player.getEyePos(), station, net.minecraft.block.ShapeContext.of(player))) {
-            if (station.equals(furnaceSought)) furnaceSought = null;
+        if (furnaceWalk.aside(station, lastTick)) return Optional.empty();
+        if (NativePlayerBody.seen(player.getServerWorld(), player.getEyePos(), station, net.minecraft.block.ShapeContext.of(player))) {
+            furnaceWalk.seen(station);
             return Optional.of(use);
         }
-        return toFurnaceStand(player, world, station);
-    }
-
-    /** The furnace it seeks a sight of, the cells walked to for it, and the walk last asked with how far it then was. */
-    private BlockPos furnaceSought, furnaceStand;
-    private final Set<Long> furnaceStandsFailed = new HashSet<>();
-    private int furnaceWalks;
-    private double furnaceStandFrom;
-    private final Map<Long, Long> furnaceAside = new HashMap<>();
-    private static final int FURNACE_WALK_TRIES = 6;
-    private static final long FURNACE_ASIDE = 2400;
-
-    /**
-     * To a cell it can stand in, within reach of its furnace and with the furnace seen from it, as {@link #toBedStand}
-     * goes to its bed (E-75a). A walk that brought it no nearer is not asked again. With no such cell, or after
-     * {@value #FURNACE_WALK_TRIES} walks, the furnace is set aside a while and what is done without one has the turn.
-     */
-    private Optional<Task> toFurnaceStand(ServerPlayerEntity player, ServerWorld world, BlockPos station) {
-        if (!station.equals(furnaceSought)) {
-            furnaceSought = station.toImmutable();
-            furnaceStand = null;
-            furnaceStandsFailed.clear();
-            furnaceWalks = 0;
-        }
-        if (furnaceStand != null && Math.sqrt(player.getBlockPos().getSquaredDistance(furnaceStand)) > furnaceStandFrom - 0.5) {
-            furnaceStandsFailed.add(furnaceStand.asLong());
-        }
-        BlockPos stand = null;
-        double best = Double.MAX_VALUE;
-        for (BlockPos cell : BlockPos.iterate(station.add(-3, -2, -3), station.add(3, 1, 3))) {
-            if (!world.isChunkLoaded(cell) || !standable(world, cell) || cell.equals(player.getBlockPos())
-                    || furnaceStandsFailed.contains(cell.asLong())) continue;
-            Vec3d eyes = Vec3d.ofBottomCenter(cell).add(0, 1.62, 0);
-            if (eyes.squaredDistanceTo(Vec3d.ofCenter(station)) > 4.0 * 4.0
-                    || !NativePlayerBody.seen(world, eyes, station, net.minecraft.block.ShapeContext.absent())) continue;
-            double d = cell.getSquaredDistance(player.getBlockPos());
-            if (d < best) {
-                best = d;
-                stand = cell.toImmutable();
-            }
-        }
-        if (stand == null || ++furnaceWalks > FURNACE_WALK_TRIES) {
-            String why = stand == null ? "nowhere in sight of it to stand" : "no sight of it after its walks";
-            furnaceAside.put(station.asLong(), lastTick + FURNACE_ASIDE);
-            furnaceSought = null;
-            event("its furnace at " + station.toShortString() + " set aside a while: " + why);
+        furnaceWalk.ended(); // Asked again only once what it asked has ended.
+        var stand = furnaceWalk.next(player, station, lastTick);
+        if (stand.isEmpty()) {
+            event("its furnace at " + station.toShortString() + " set aside a while: " + furnaceWalk.why());
             return Optional.empty();
         }
-        furnaceStand = stand;
-        furnaceStandFrom = Math.sqrt(player.getBlockPos().getSquaredDistance(stand));
-        return Optional.of(go(stand, 0.5, false, "Walk to where its furnace is in sight"));
+        return Optional.of(go(stand.get(), 0.5, false, "Walk to where its furnace is in sight"));
     }
+
+    private final SightWalk furnaceWalk = new SightWalk();
 
 
     /**
@@ -19283,7 +19240,7 @@ final class PortalRunCampaign {
     }
 
     /** Room for the player to stand: solid ground under two open cells, no liquid. */
-    private static boolean standable(ServerWorld world, BlockPos pos) {
+    static boolean standable(ServerWorld world, BlockPos pos) {
         return sturdy(world, pos.down()) && world.getBlockState(pos).isAir() && world.getBlockState(pos.up()).isAir();
     }
 

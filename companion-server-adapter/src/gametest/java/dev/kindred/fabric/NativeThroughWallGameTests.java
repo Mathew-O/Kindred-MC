@@ -185,6 +185,123 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
                 });
     }
 
+    /** A wall between it and the block, three wide, with the way open at either end. */
+    private static void corner(TestContext context) {
+        for (int z = 2; z <= 4; z++) for (int y = 2; y <= 5; y++) context.setBlockState(5, y, z, Blocks.STONE);
+    }
+
+    /** Stone on every side of the block but the floor. */
+    private static void walledIn(net.minecraft.server.world.ServerWorld world, BlockPos at) {
+        for (var side : net.minecraft.util.math.Direction.values()) {
+            if (side != net.minecraft.util.math.Direction.DOWN) world.setBlockState(at.offset(side), Blocks.STONE.getDefaultState());
+        }
+    }
+
+    /**
+     * Left to itself for 400 ticks: never refused for sight, and {@code done} by then. With nowhere to see the block from,
+     * {@code done} is that nothing came of it.
+     */
+    private void left(TestContext context, String name, boolean storage,
+                      BiConsumer<net.minecraft.server.world.ServerWorld, BlockPos> place,
+                      Consumer<NativePaidSkillsGameTests.Fixture> ask, java.util.function.Predicate<NativePaidSkillsGameTests.Fixture> done,
+                      boolean patient) {
+        int[] refused = {0};
+        String[] last = {""};
+        long[] from = {-1};
+        run(context, false, name, storage, place, ask, f -> {
+            String work = f.runtime.nativeActivityStatus(Actor.console(), f.id).work();
+            if (!work.equals(last[0]) && work.contains("out of sight")) refused[0]++;
+            last[0] = work;
+            if (from[0] < 0) from[0] = context.getTick();
+            String seen = work + " / " + f.runtime.lifeNote(f.id) + " / " + f.runtime.nativeLastResult(f.id)
+                    + " / " + f.runtime.buildStatus(f.id).orElse("") + " / at " + f.player().getPos().subtract(Vec3d.of(context.getAbsolutePos(BlockPos.ORIGIN)));
+            context.assertTrue(refused[0] == 0, "Refused for sight: " + seen);
+            context.assertTrue(!patient || context.getTick() - from[0] >= 400, "Watching: " + seen);
+            context.assertTrue(done.test(f), "Not done: " + seen);
+        });
+    }
+
+    private static ChestBlockEntity chestAt(TestContext context) {
+        return (ChestBlockEntity) context.getWorld().getBlockEntity(context.getAbsolutePos(TARGET));
+    }
+
+    private static void stockedChest(net.minecraft.server.world.ServerWorld world, BlockPos at, ItemStack stack) {
+        world.setBlockState(at, Blocks.CHEST.getDefaultState());
+        ((ChestBlockEntity) world.getBlockEntity(at)).setStack(0, stack);
+    }
+
+    private static void hungryPlayer(TestContext context, NativePaidSkillsGameTests.Fixture f) {
+        f.player().getHungerManager().setFoodLevel(8);
+        f.player().getHungerManager().setSaturationLevel(0);
+        context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id,
+                dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
+        context.assertTrue(f.runtime.setBases(f.source, true) == 1, "Bases on");
+    }
+
+    // Each asker (E-75a): the block round a corner, it walks and uses it; walled in, it gives up and is never refused.
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    public void itsOwnChoiceOfFurnaceRoundACorner(TestContext context) {
+        left(context, "OwnCorner", false, (world, at) -> {
+            furnaceWithIngot(world, at);
+            corner(context);
+        }, f -> { }, f -> f.player().getInventory().count(Items.IRON_INGOT) == 1, false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    public void itsOwnChoiceOfFurnaceWalledIn(TestContext context) {
+        left(context, "OwnShut", false, (world, at) -> {
+            furnaceWithIngot(world, at);
+            walledIn(world, at);
+        }, f -> { }, f -> f.player().getInventory().count(Items.IRON_INGOT) == 0, true);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    public void hungryItWalksRoundToItsBread(TestContext context) {
+        left(context, "OwnRound", true, (world, at) -> {
+            stockedChest(world, at, new ItemStack(Items.BREAD, 8));
+            corner(context);
+        }, f -> hungryPlayer(context, f), f -> chestAt(context).getStack(0).getCount() < 8, false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    public void hungryItsBreadWalledIn(TestContext context) {
+        left(context, "OwnStarve", true, (world, at) -> {
+            stockedChest(world, at, new ItemStack(Items.BREAD, 8));
+            walledIn(world, at);
+        }, f -> hungryPlayer(context, f),
+                f -> chestAt(context).getStack(0).getCount() == 8 && f.runtime.lifeNote(f.id).contains("cannot see into my store"), false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    public void aBuildWalksRoundToItsStorage(TestContext context) {
+        build(context, "OwnMason", () -> corner(context), false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    public void aBuildWithItsStorageWalledIn(TestContext context) {
+        build(context, "OwnBlind", () -> walledIn(context.getWorld(), context.getAbsolutePos(TARGET)), true);
+    }
+
+    /** A one-block build of cobblestone it has only in its storage. */
+    private void build(TestContext context, String name, Runnable walls, boolean shut) {
+        var pad = new dev.kindred.core.construction.Blueprint("sight pad", "E-75a fixture", "Kindred", "CC0-1.0",
+                java.util.List.of(new dev.kindred.core.construction.Blueprint.Block(new dev.kindred.core.construction.Pos(0, 0, 0),
+                        dev.kindred.core.construction.BlockSpec.of("minecraft:cobblestone"))));
+        BlockPos cell = context.getAbsolutePos(new BlockPos(2, 2, 6));
+        left(context, name, true, (world, at) -> {
+            stockedChest(world, at, new ItemStack(Items.COBBLESTONE, 4));
+            walls.run();
+        }, f -> context.assertTrue(f.runtime.startBuild(f.source, f.id, pad, cell, 0) == 1, "Build started"),
+                f -> shut ? chestAt(context).getStack(0).getCount() == 4
+                        : context.getWorld().getBlockState(cell).isOf(Blocks.COBBLESTONE), shut);
+    }
+
+    private static void furnaceWithIngot(net.minecraft.server.world.ServerWorld world, BlockPos at) {
+        world.setBlockState(at, Blocks.FURNACE.getDefaultState());
+        ((AbstractFurnaceBlockEntity) world.getBlockEntity(at)).setStack(2, new ItemStack(Items.IRON_INGOT, 1));
+    }
+
     /** A dig swings the arm and keeps the attack's charge down while it lasts; a placement swings it too. */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
     public void miningAndPlacingSwingTheArm(TestContext context) {
@@ -238,6 +355,7 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         var max = context.getAbsolutePos(new BlockPos(7, 5, 7));
         BlockPos at = context.getAbsolutePos(TARGET);
         boolean[] going = {false};
+        long[] askedAt = {-100}; // A task asked shows in its phase only some ticks on: none asked again at once.
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Runtime ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -257,11 +375,12 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var furnace = (AbstractFurnaceBlockEntity) context.getWorld().getBlockEntity(at);
-                    if (going[0] && !furnace.getStack(2).isEmpty()
+                    if (going[0] && !furnace.getStack(2).isEmpty() && context.getTick() - askedAt[0] >= 20
                             && java.util.Set.of("IDLE", "UNLOADED").contains(f.runtime.nativeActivityStatus(Actor.console(), f.id).phase())) {
                         var use = new PortalRunCampaign.Task("native_smelt", Map.of("x", String.valueOf(at.getX()),
                                 "y", String.valueOf(at.getY()), "z", String.valueOf(at.getZ()), "action", "extract"), "Take smelted iron");
                         campaign.atWorkstation(f.player(), at, use).ifPresent(task -> {
+                            askedAt[0] = context.getTick();
                             asked.add(task.skill() + " " + task.args());
                             f.runtime.nativeTaskForFixtures(f.source, f.id, task.skill(), task.args());
                         });

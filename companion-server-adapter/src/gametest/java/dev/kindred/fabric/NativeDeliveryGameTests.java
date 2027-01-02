@@ -30,6 +30,13 @@ public final class NativeDeliveryGameTests implements FabricGameTest {
     /** Hal and Wren on a stone floor, Wren eight blocks off; Hal's chest at (2, 2, 2) with what {@code stored} holds. */
     private static void delivery(TestContext context, int tickLimit, ItemStack[] held, ItemStack[] stored, String item, int count,
                                  java.util.function.BiConsumer<NativePaidSkillsGameTests.Fixture, ServerPlayerEntity> check, boolean interrupt) {
+        delivery(context, tickLimit, held, stored, item, count, check, interrupt, (world, o) -> { });
+    }
+
+    /** As above, with walls set about the chest before it is asked (E-75a). */
+    private static void delivery(TestContext context, int tickLimit, ItemStack[] held, ItemStack[] stored, String item, int count,
+                                 java.util.function.BiConsumer<NativePaidSkillsGameTests.Fixture, ServerPlayerEntity> check, boolean interrupt,
+                                 java.util.function.BiConsumer<net.minecraft.server.world.ServerWorld, BlockPos> walls) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, tickLimit - 200);
         UUID[] wren = new UUID[2];
         BlockPos chest = context.getAbsolutePos(new BlockPos(2, 2, 2));
@@ -60,6 +67,7 @@ public final class NativeDeliveryGameTests implements FabricGameTest {
                     world.setBlockState(chest, Blocks.CHEST.getDefaultState());
                     var box = (ChestBlockEntity) world.getBlockEntity(chest);
                     for (int i = 0; i < stored.length; i++) box.setStack(i, stored[i].copy());
+                    walls.accept(world, o);
                     var hal = f.player();
                     hal.getInventory().clear();
                     for (int i = 0; i < held.length; i++) hal.getInventory().setStack(i, held[i].copy());
@@ -146,5 +154,30 @@ public final class NativeDeliveryGameTests implements FabricGameTest {
                     context.assertTrue(wren.getInventory().count(Items.COOKED_BEEF) == 20, "Wren has twenty: " + wren.getInventory().main);
                     context.assertTrue(f.player().getInventory().count(Items.COOKED_BEEF) == 0, "Hal none: " + f.player().getInventory().main);
                 }, true);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "deliverCorner", tickLimit = 2400)
+    public void itsChestRoundACornerItStepsToSeeItAndBringsFromIt(TestContext context) {
+        delivery(context, 2400, new ItemStack[0], new ItemStack[]{new ItemStack(Items.IRON_INGOT, 8)}, "minecraft:iron_ingot", 5,
+                (f, wren) -> {
+                    context.assertTrue(wren.getInventory().count(Items.IRON_INGOT) == 5, "Wren has five: " + wren.getInventory().main);
+                    context.assertTrue(f.runtime.said(f.id).stream().anyMatch(line -> line.equals("I brought you 5 iron ingots.")), "Said: " + f.runtime.said(f.id));
+                }, false, (world, o) -> {
+                    for (int x = 1; x <= 3; x++) for (int y = 2; y <= 4; y++) world.setBlockState(o.add(x, y, 3), Blocks.STONE.getDefaultState());
+                });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "deliverShut", tickLimit = 2400)
+    public void itsChestWalledInItSaysItCannotSeeIntoIt(TestContext context) {
+        delivery(context, 2400, new ItemStack[0], new ItemStack[]{new ItemStack(Items.IRON_INGOT, 8)}, "minecraft:iron_ingot", 5,
+                (f, wren) -> {
+                    context.assertTrue(wren.getInventory().count(Items.IRON_INGOT) == 0, "Wren has none: " + wren.getInventory().main);
+                    context.assertTrue(f.runtime.said(f.id).stream().anyMatch(line -> line.contains("cannot see into my store")), "Said: " + f.runtime.said(f.id));
+                }, false, (world, o) -> {
+                    BlockPos chest = o.add(2, 2, 2);
+                    for (var side : net.minecraft.util.math.Direction.values()) {
+                        if (side != net.minecraft.util.math.Direction.DOWN) world.setBlockState(chest.offset(side), Blocks.STONE.getDefaultState());
+                    }
+                });
     }
 }
