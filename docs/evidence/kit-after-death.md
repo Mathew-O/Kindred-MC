@@ -1,6 +1,6 @@
 # After a death, the kit: go back for it, or make it again?
 
-2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. No code, nothing counted. Which candidate is built is Engineering's choice.
+2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ir and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ir first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). Nothing is built or counted.**
 
 **In short.** After a death far from home no player ever went back for its kit. It then went 30 to 92 game minutes without a chestplate, or never had one again. The kit lay 80 to 256 blocks off. Making armor again fails for want of iron, not because the goal comes first. **I would build the walk back, and not "armor before the goal".** But the walk reaches only 3 of the 24 unarmored deaths directly, and most of these kits lie deep in the mine the player died in.
 
@@ -33,11 +33,11 @@ Died in the Overworld in armor, 80 blocks or more from where it came back, and n
 | Where the last kit in armor was lost | These deaths | Could a walk from farther off have changed it? |
 |---|---|---|
 | Overworld, far off (202 Sol, 20261030 Sol, 404 Kindred) | 3 | yes |
-| Overworld, 71 and 72 blocks off: a walk was offered and failed (505 Sol, 8675309 Echo), and each died on and on after it | 10 | no; a walk that is carried through might, for Echo's |
+| Overworld, 71 and 72 blocks off: a walk was offered and failed (505 Sol, 8675309 Echo), and each died on and on after it | 10 | no: one lay under water with drowned by it, and one walk was broken off by a zombie at night |
 | The Nether (303 Kindred, 404 Sol, 505 Echo, 606 Kindred, 707 Echo, 707 Sol) | 10 | no: the kit is behind the portal |
 | It never had armor (202 Kindred) | 1 | no |
 
-- **The two near kits weigh most.** Echo's lay under water. Its walk there and "a weapon first", a climb for logs, took turns, and it went down and up again. It died six times after that. Sol's lay by lava, at night, with mobs at it; it died four times.
+- **Two nearer kits stand before ten of these deaths.** Echo died six times after its first loss, Sol four times. What lost those kits is in the correction below. From the second death on they had no armor to go back for.
 - **How long they lived:** 622 to 108,700 ticks. Fifteen of the 24 lives were longer than 17,000, about 14 minutes.
 - **Iron:** the pickups of each life add up to 8, a chestplate's worth, in **3 of the 24** (404 Sol, 505 Sol, 606 Kindred). Thirteen picked up none at all.
 - **What they did:** in the long lives most time went to food, waiting for daylight, and "the Nether trip's kit", which is already shield and chestplate first: up to 52% of a life. Flint for the End fight took 4 to 20% in eight of them.
@@ -60,17 +60,33 @@ They know where they died, what they carried, and that things left lying vanish 
 |---|---|---|
 | What it is | The place is kept in the player's own memory. By day, up to some 260 blocks, it walks there first, by its own known ways. Empty, or not reached: let go for good | After a death in later life, iron for a chestplate and shield before any other step of the goal |
 | Of the 12 far kits | All 12 would be walked to, the four of the night in the morning | It would shorten the 30 to 92 minutes by the time now spent on other steps, not by the search for iron |
-| Of the 24 deaths | 3 directly. The 10 after near kits only if a walk begun is also finished | Few. Three of the 24 ever held the iron. The goal's own order already puts shield and chestplate first |
+| Of the 24 deaths | 3 directly | Few. Three of the 24 ever held the iron. The goal's own order already puts shield and chestplate first |
 | What it costs | One or two minutes unarmored, toward what killed it | A longer stay unarmored underground, where the iron is |
 | What would count against it, ten full games | Deaths on the walk, 2 or more in ten walks; kits reached in fewer than half; a second walk to a place already found empty, 1 or more | Chestplates again no sooner than now: the middle of those who got one is 45,000 ticks |
 
-**My choice: A, in two steps,** each with its own case and count.
-1. **A walk begun is finished.** While the walk back is on, "a weapon first" and the night's shelter don't take turns with it: they come before it or after it. It is the smaller change and stands behind more of the 24 deaths.
-2. **From farther off,** as above. This one answers the 667 minutes.
+## Correction: what lost the four nearer kits
+
+I had written that the walk back takes turns with "a weapon first", and that finishing a walk once begun stands behind ten of the 24 deaths. **The first half is so, the second is not.** Read line by line, each of the four walks ended for another reason:
+
+| Player | Off | How it ended |
+|---|---|---|
+| 404 Sol, 37213 | 42 | It got to 12 blocks over the kit, at night. **No walkable route** down to it |
+| 8675309 Kindred, 75727 | 95 | A weapon and a pickaxe first, then **no walkable route** to the kit at Y 2 |
+| 8675309 Echo, 225842 | 72 | It went down to the water. The kit lay under it, a drowned attacked, and its breath was too short for the way |
+| 505 Sol, 150273 | 71 | A zombie attacked it on the surface, at night, by where it woke. Dead 1,658 ticks after waking |
+
+- **The turns are real, and come from something only the server knows.** `recoverDrops` leaves the walk off while a hostile mob by the kit has a piece of it in its sight (`watched`), however far off the player is. STAGED, on main: a zombie by the kit in the open and behind a wall by turns. The player went off and on its walk at each turn, 62 blocks away. **But it still had its chestplate after 299 and 471 ticks,** two plays of two (a play before them broke the chestplate by its own staged blow and tells nothing). So the turns cost time and lost nothing there. **That is a third place where a player used what only the server knows.** It has to go in any case.
+- **Two of four ended for want of a walkable way down, and eight of the twelve far kits lie at Y 31 or lower.** So a walk from farther off may end over the kit as well. That is now the main doubt about F-25c4iq, and the consoles can't settle it: they don't say whether the mine's own way was still open.
+
+**So what first?** Not a walk that is finished. Before either is built, one thing has to be known: **from where it wakes, does the player know a way to where it died?** A line in the log at each waking would say it in real games: how far, by day or night, and whether its own walk planner finds a whole way, part of one, or none. It changes nothing a player does.
+
+**How narrow the base is.** The nearer kits are four walks of four players, and the ten deaths after two of them are two players dying on and on. The far ones are twelve lives in six games.
+
+**What holds for whichever is built** (Engineering): a second death by the kit ends it for good; so does a place found empty, or not reached in a bounded number of tries; by night and unarmed it shelters first; it looks before it goes in; no rule reads whether ground is loaded, how old a drop is, or what a mob can see.
 
 **What I don't know.** Whether a player with its kit back would have lived: 16 of the 68 died in the Overworld in armor. Whether the way down to the eight deep kits is still open. And these were games of three; a player alone has nobody to ask for iron, and nobody to take its kit either.
 
-**Not looked at: a second set.** A person with iron to spare keeps a spare chestplate at home. It would answer the Nether's ten as well. Whether a first life has eight iron to spare by then can be read from the same consoles, if wanted.
+**Not looked at: a second set.** A person with iron to spare keeps a spare chestplate at home. It would answer the Nether's ten as well. Left for later, at Engineering's word.
 
 ## How it was read
 
@@ -78,6 +94,16 @@ They know where they died, what they carried, and that things left lying vanish 
 
 ## Engineering's choice
 
-2027-01-02: **A, in the two steps above and in that order.** F-25c4ip is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
+**2027-01-02, after the correction.** The first choice, below, rested on the reading that was wrong and is withdrawn.
+
+1. **The log line goes in,** with the next combined pull request, and so into the one-player reference games. It asks only what the player itself knows: its own known ways, no ground loaded for it. It is bounded, once a waking after a death, and leaves no trace in the planner. Shown by the same steps in the same order with the line in and out.
+2. **Two scenes on main first, no repair:** open ground with the kit 150 blocks off, by day; and the player's own mine, a stair it dug down to about Y 20, dead at the bottom, waking 150 blocks away. Does its planner find the way back down its own stair? A person remembers a tunnel they dug. Red for want of a way: that is mended first, "a player knows the way it dug". Green: F-25c4iq as chosen.
+3. **F-25c4ir becomes the server-only reading, alone.** `watched` goes. Whether to go in is decided by what the player sees when it gets there: it looks first; armed it may fight; unarmed it waits or leaves; a second death within sight of the kit ends it for good. Bar, before any play: the kit back in at least as many of 40 plays as on main, and no death in 40 with the zombie by it. It is a fairness change, so its cost is reported whatever it is.
+
+Not now: digging a new way down to a kit, and the spare set.
+
+### Withdrawn: the first choice
+
+2027-01-02: **A, in the two steps above and in that order.** F-25c4ir is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
 
 The walk gets an end, in the rule and in its bar: it looks before it goes in; a second death within sight of the kit ends it for good; a place it can't get to, or finds empty, is let go and never walked to again; by night and unarmed it shelters first. No rule reads whether ground is loaded or how old a drop is. The spare set is left for the open-play work, as a want and not a rule.

@@ -83,6 +83,11 @@ final class RanchRunner {
     /** How it ended, in words, once done. */
     String outcome() { return outcome; }
 
+    /** How it ended, for the record (F-26e1): {@code done}, why it was given up, or null where that cannot be told. */
+    String ending() { return ending; }
+
+    private String ending;
+
     /** The wood the player has most of, as planks or logs: what the pen is made of. Null if it has none. */
     static String woodOf(ServerPlayerEntity player) {
         Map<String, Integer> wood = new java.util.HashMap<>();
@@ -133,6 +138,7 @@ final class RanchRunner {
             else if (openFailures >= 6) {
                 done = true;
                 outcome = "The doorway could not be opened";
+                ending = "doorway_not_opened";
                 progress = outcome;
                 return Optional.empty();
             } else {
@@ -325,6 +331,7 @@ final class RanchRunner {
         if (build != null && build.done()) {
             done = true;
             outcome = "The pen could not be built: " + build.progress();
+            ending = "pen_not_built";
             progress = outcome;
             return Optional.empty();
         }
@@ -390,6 +397,7 @@ final class RanchRunner {
             if (inventory.count(log) == 0) {
                 done = true;
                 outcome = "Short of " + wood + " wood for the pen";
+                ending = "no_wood";
                 progress = outcome;
                 return Optional.empty();
             }
@@ -404,6 +412,7 @@ final class RanchRunner {
             if (inventory.count(log) == 0) {
                 done = true;
                 outcome = "Short of " + wood + " wood for a crafting table";
+                ending = "no_wood";
                 progress = outcome;
                 return Optional.empty();
             }

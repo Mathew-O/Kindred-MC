@@ -1,8 +1,87 @@
 # F-26f — One build played twice: how far the score moves by itself
 
-**Status:** plan, 2027-01-02, written before any run. Engineering runs it. No result yet.
+**Status:** plan, written before any run. **Changed 2027-01-02: one player a game, not three**, decided by Engineering after the owner set the direction, one player first and teamwork later. Engineering runs it. No result yet.
 
 **Why.** e40c22's median is 6.5 deaths a game, interval 5 to 9. A target inside that can be met by luck, and a real gain of that size can be missed.
+
+## The plan: one player a game
+
+Decided 2027-01-02 by Engineering. The question is now what one player does alone, and three-player games can't say ([why](#one-player-or-three)). The three-player plan is kept below as replaced.
+
+| Setting | Value |
+| --- | --- |
+| Games | 60, or 120 if the pilot says so: ten worlds × Kindred, Sol and Echo × two (or four) |
+| Worlds | 101, 202, 303, 404, 505, 606, 707, 8675309, 20261030, 31102026 |
+| Scenario | e40c22's line with one starter in place of three: `goal=dragon`, 288,000 ticks, no model |
+| Build | One commit, one jar for all: #1324, #1305, the respawn repair (#1319; no effect on a player with a goal), F-25c4ij if it passes, and E-75a's two fairness repairs. Its SHA is written here before the first counted game |
+| When | Nights and quiet hours, in jobs that leave at least six runners free for a suite. Merges come first. They wait for E-75a's repairs, which change goal play, and not for #1319 |
+| Halves | Two, each with every world and every name equally often. Neither is read before both are complete |
+| Unit | The world. Its plays in a half are averaged, so the result is ten differences |
+| First measure | Deaths a game, one player |
+| Shown, with no claim | Minutes stuck, and how far the player gets: first iron pickaxe, portal, the Nether, dragon |
+| Left out | Nothing. An unfinished game is run again under its own name and reported; if it fails again it is listed as missing |
+
+**These figures are not comparable with e40c22 or any earlier batch.** Those had three players who told each other places and used each other's portals. Three-player games are played again when the owner takes up teamwork.
+
+## The pilot: six games, fixed before the first
+
+It answers two things only: how long a one-player game takes, and how widely deaths scatter. **Its games are never reused, and never quoted as a result.** It runs on main once #1324 is merged, when no suite waits for runners.
+
+| Label | Seed | Player |
+| --- | --- | --- |
+| `kindred-f26f-solo-pilot-1` | 2040792052 | Kindred |
+| `kindred-f26f-solo-pilot-2` | 924775638 | Sol |
+| `kindred-f26f-solo-pilot-3` | 1361310506 | Echo |
+| `kindred-f26f-solo-pilot-4` | 177962935 | Kindred |
+| `kindred-f26f-solo-pilot-5` | 1615710408 | Sol |
+| `kindred-f26f-solo-pilot-6` | 1514628296 | Echo |
+
+Each seed is the first four bytes of its label's SHA-256, big-endian, the top bit cleared, as for E-73. None was drawn again. None is one of the ten worlds, an E-40 reserved seed or an E-73 seed.
+
+**Started 2027-01-02, 11:18 UTC, on `89050884e`**: Kindred [53289921454](https://github.com/Mathew-O/Kindred-MC/actions/runs/53289921454), Sol [53289923146](https://github.com/Mathew-O/Kindred-MC/actions/runs/53289923146), Echo [53289924853](https://github.com/Mathew-O/Kindred-MC/actions/runs/53289924853), two games each. Three departures from the plan, written down while they ran and before any result was read:
+- The scenario was sent without e40c22's `cap=24`, by mistake. The allowance is charged in real time and is two hours unless set, so it can touch only a game that takes longer than that. Each batch's host note says how long its games took; one over two hours is not used and is run again with `cap=24`. The counted games carry `cap=24`.
+- Each batch built its own jar from that commit, where one jar for all was meant. The jars' hashes are given with the result.
+- The batches are named `f26f-pilot-<player>-89050884`, not by the labels above. Seeds and players are as in the table.
+
+**The number of games, worked out once from the pilot:** N = (3.15 × √2 × *s* ÷ (0.3 × *m*))², where *m* is the pilot's mean deaths a game and *s* its standard deviation. That is the earlier formula, for a change of 3 in 10.
+
+| N | What is done |
+| --- | --- |
+| Up to 60 | 60 games |
+| Over 60, up to 240 | 120 games. Over 120 they show less than asked, and the page says how much: at 240, a change of about 4 in 10 |
+| Over 240 | Deaths a game is not the first measure. It becomes each game's log(1 + deaths), at 60 or 120 games by the same rule |
+| Over 240 for that as well | No counted game is played. That is reported, and another measure is sought |
+
+- **Expected: about 120.** In the fifty three-player games a player had 2.2 deaths with a variance 1.27 times that, which gives N = 125. So 60 is the hopeful case.
+- **Why the limit is 240 and not 120:** six games fix *s* only to within about 0.6 to 2.5 times itself. A limit at 120 would throw deaths out about half the time by chance alone.
+- **What "not shown" then means:** with a computed 240, the 120 games show only a fall of about 4 in 10 deaths or more. A smaller gain can be real and go unseen, so "not shown" is never read as "no change". Engineering agreed to the limit on this footing, 2027-01-02, before the pilot.
+- The six are six different worlds, so *s* holds the difference between worlds too. That errs towards more games.
+- For log(1 + deaths), *s* is taken over the six logs, and 0.3 × *m* becomes the mean fall of the six logs when each game's deaths are cut by 3 in 10.
+- **Why log(1 + deaths):** one player dying again and again in one place then counts as one bad game, not as the whole batch. It still falls when deaths fall. It says "fewer in a typical game", not "fewer in all".
+- Later builds are compared at the same number of games, with one look, and claimed only if the 95% interval over the ten worlds lies wholly below zero.
+
+### The pilot's answer, 2027-01-02
+
+All six ran their 288,000 ticks. None was run again.
+
+| | Real minutes | Deaths |
+| --- | --- | --- |
+| The six games | 14.9, 19.2, 23.0, 23.8, 23.9, 27.0; mean 22.0 | 1, 2, 2, 4, 4, 5; *m* 3.0, *s* 1.55 |
+
+- **N = 58.8, so by the rule: 60 games.** (For log(1 + deaths) it is 60.3; that is not asked, as the first is under 240.)
+- **It is a close call, and six games settle it poorly.** The fifty three-player games gave N = 125. If that is nearer the truth, 60 games show a fall of 3 in 10 about half the time, and reliably only one of about 4 in 10.
+- Sixty games are about 22 runner hours, 120 about 44. The number may be raised only before the first counted game.
+- **The missing `cap=24` touched nothing:** the longest game took 27 minutes of the two hours.
+- The jars, in the order Kindred, Sol, Echo: sha256 `37c10191…`, `39c4cde3…`, `3d677c4f…`. The same commit, built three times.
+- These six deaths are for the scatter alone. They say nothing of how the players do, and are not used again.
+
+**Engineering's decision, 2027-01-02 11:52 UTC, before any counted game: 120 games.** This departs from the rule above, which gives 60, and it is said here as a departure.
+
+- The rule's answer turns on *s* from six games, which the page itself says is known only to within 0.6 to 2.5 times. N = 58.8 against a limit of 60 is decided by chance as much as by the players.
+- The other estimate we have, fifty three-player games, gives N = 125. If it is nearer the truth, 60 games would miss a real fall of 3 in 10 about half the time, and every later build would be compared at that number.
+- Raising the number before any counted game cannot favour an answer. It is never changed again: later builds are compared at 120.
+- The cost is about 22 more runner hours on the repository's own runners, once for the reference and again for each build compared. That is why builds are compared rarely, and several repairs at a time.
+- One jar for all 120: the pilot built the same commit three times and got three different files. The counted games use the first batch's jar for every game, and its hash is recorded.
 
 ## What earlier pairs already say
 
@@ -15,7 +94,9 @@ Twelve times, two batches of one build were played on the same ten worlds (two g
 
 The four-hour dragon games have four times the deaths, so their spread is wider. It has not been measured; the run below does.
 
-## The run
+## Replaced 2027-01-02: the three-player run
+
+Not played. Kept as it was written; its rules for the spread and for claims carry over, its numbers don't.
 
 | Setting | Value |
 | --- | --- |
@@ -27,7 +108,9 @@ The four-hour dragon games have four times the deaths, so their spread is wider.
 
 **First measure:** the team's deaths a game. **Second:** the team's minutes stuck. The others on the board are shown, with no claim.
 
-## How the spread is stated, fixed now
+## How the spread is stated
+
+Written for the three-player run. For one player, read "batch" as "half".
 
 For each measure, over the ten worlds' differences (second batch minus first):
 
@@ -36,6 +119,57 @@ For each measure, over the ten worlds' differences (second batch minus first):
 3. **The smallest change a batch can show:** 2.8 × that difference ÷ √(worlds), for 80% power at 5%, two-sided. It is given for 10, 20 and 30 worlds.
 
 The two batches' 20 games together become the new reference.
+
+## Replaced 2027-01-02: fixed before the first of the twenty games
+
+Asked for by ChatGPT and Engineering, 2027-01-02. The repeat compares nothing, so its own size is fixed at 20 games and is never extended. What follows binds every later comparison with its reference.
+
+| | Fixed at |
+| --- | --- |
+| **Statistic** | The mean, over the ten worlds, of the new build's deaths a game minus the reference's in the same world. Each world's plays are averaged first |
+| **Smallest change that matters** | **2 deaths a game**, about 3 in 10 of today's 6.8 |
+| **Games with each build** | **30:** three batches of the ten worlds. By the estimate that shows a change of 1.9 to 2.5; exactly 2 would take 27 to 49 |
+| **If the repeat measures another spread** | (3.15 × the measured typical difference ÷ 2)², rounded up to a full batch: never under 20, never over 40. Worked out once, from the repeat alone, before any new build is played |
+| **Claim** | Fewer deaths only if the 95% interval of the statistic lies wholly below zero. Otherwise "not shown", and never "no change" |
+| **Looks** | One, when every game is in. No stopping early, no batch added after looking |
+
+- 3.15 and not the 2.8 of the table below: the interval rests on ten worlds' means, so it is a *t* interval on 9 degrees of freedom. The table below is that much too hopeful.
+- The reference has 20 games, so a first comparison at 30 also plays its build once more, in the same days as the new one.
+- Over 40 games needed means that deaths a game can't judge a change of 2, and that is then what is reported.
+- **Minutes stuck carry no claim.** A fall of 3 in 10 would take about 90 games with each build. They are shown, as *all four columns* or *the official clock alone*, always named.
+- Why 2: one death costs too many games (84 to 154), and a change of 3 or more would leave most repairs that add up unseen. It is a choice, not a finding.
+- **The unit is the world, and there are ten.** Each world's three plays of a build are averaged, the two averages are subtracted, and the test is on those ten differences. The 1.9 to 2.5 is worked out on that footing. More plays make each difference steadier; they never add a world.
+- It supposes that a build helps every world alike. If it helps in proportion to the deaths a world has, the ten differences spread more and the range is 2.0 to 2.6. The test itself needs no change, as it takes the spread from the differences.
+- So the result speaks for these ten worlds and no others.
+
+## One player or three?
+
+Asked by Engineering, 2027-01-02, after the owner's decision: one player first, teamwork later. **Decided the same day: one-player games,** on the same ten worlds. A new reference has to be played now anyway, so changing costs least today.
+
+**Do the three lives in a game go together?** No sign of it. In the 50 games of e40c18 to e40c22 (same ten worlds, 2.2 deaths a player) the correlation between the players of one game is 0.02 (95%: -0.14 to 0.20). So one three-player game tells about as much on deaths as three games with one player. `python3 docs/evidence/eval/same-build/players.py` prints it.
+
+| For a change of 3 in 10 deaths | Three players a game | One player a game |
+| --- | --- | --- |
+| Games with each build | 30 | 90 |
+| Lives with each build | 90 | 90 |
+| Smallest change shown, deaths a player | 0.6 to 0.8 | the same, if one player alone scatters as much |
+| Machine time with each build | about 27 hours (53 minutes a game, e40c22) | about 18 hours, if as quick as the free-play games (12 minutes). Not measured with a goal |
+
+| | What it hides |
+| --- | --- |
+| **Three players** | What one can do alone. Every world of e40c22 had a portal lit, yet only 18 of the 30 players have one to their name, and 22 entered the Nether, so some went through a teammate's. First iron pickaxe: 21 minutes for the first of three, 31 for the middle player. Players also tell each other places and take from the same ground |
+| **One player** | Anything done together. It also can't be compared with e40c22, the twelve pairs or any earlier batch |
+
+**Why not just divide by three?** For deaths and minutes stuck that works. For how far a player gets it doesn't: a player whose teammate lit the portal had no need to light one, so neither 10 of 10 nor 18 of 30 says what it would do alone.
+
+**What was advised and not taken:** ten three-player games beside them, as a bridge to the older batches. Nine machine hours would have shown only a difference of about 1.2 deaths a player, half of today's.
+
+- E-40 itself doesn't change. Its gate stays three players on its own reserved seeds.
+- The 90 games in the table come from the scatter of players in a team. The pilot puts a measured number in its place.
+
+**The risk.** One player alone may scatter more than one in a team. The pilot is played to find out.
+
+*Corrected the same day.* This page first pointed to the five free-play games, with 4 to 266 deaths, and said the build must hold the respawn repair. That was the wrong warning. Those players had no goal, and the repair (#1319) acts only with no goal, so it changes nothing here. In the forty goal games of e40c18 to e40c21, 11 of 266 deaths came within two minutes of the last.
 
 ## How many games show one death a game
 
@@ -77,6 +211,8 @@ Asked by Engineering, 2027-01-02; answered from the same twelve pairs, no new ru
 The four-hour column comes from e40c22's ten worlds, and for deaths from the pairs too; the repeat replaces it.
 
 ## What follows for targets
+
+The January targets for deaths and minutes stuck were retired as pass marks on 2027-01-02. The scoreboard keeps them as history.
 
 - By the estimate, a mean of about 3 deaths a game is the first target one ten-world batch could show. That stays an estimate until the repeat is in.
 

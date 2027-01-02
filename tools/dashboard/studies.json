@@ -1,6 +1,17 @@
 [
   {
     "runs": {
+      "53289921454": "89050884e",
+      "53289923146": "89050884e",
+      "53289924853": "89050884e"
+    },
+    "report": "F-26f-same-build.md",
+    "purpose": "Pilot: six games to size the comparison. Not a result.",
+    "result": "Two games of one player in each of three batches. They set how many games the one-player comparison needs and are not used again.",
+    "verdict": "Pilot"
+  },
+  {
+    "runs": {
       "52673553423": "7ce3e54df"
     },
     "purpose": "Verify View Mode recording and scoring on a GitHub runner",
