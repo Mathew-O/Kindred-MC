@@ -4055,7 +4055,14 @@ final class PlayerRuntime {
      */
     private static boolean canGetAt(net.minecraft.entity.mob.MobEntity mob, ServerPlayerEntity player) {
         if (Threats.ranged(mob) && !(mob instanceof net.minecraft.entity.mob.DrownedEntity && !mob.isHolding(net.minecraft.item.Items.TRIDENT))) return true;
-        var path = mob.getNavigation().findPathTo(player, 1);
+        // A search of its own, by the mob's own rules of walking. Its navigation isn't asked: once asked, it gives the path the mob is on,
+        // a stroll past the window too, as the way to the player, and the mob itself then takes it for one.
+        float range = (float) mob.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE);
+        int round = (int) range + 16;
+        BlockPos at = mob.getBlockPos();
+        var path = new net.minecraft.entity.ai.pathing.PathNodeNavigator(mob.getNavigation().getNodeMaker(), net.minecraft.util.math.MathHelper.floor(range * 16))
+                .findPathToAny(new net.minecraft.world.chunk.ChunkCache(player.getServerWorld(), at.add(-round, -round, -round), at.add(round, round, round)),
+                        mob, java.util.Set.of(player.getBlockPos()), range, 1, 1);
         if (path == null || !path.reachesTarget()) return false;
         for (int i = 0; i < path.getLength(); i++) {
             var state = player.getServerWorld().getBlockState(path.getNode(i).getBlockPos());
@@ -4079,8 +4086,7 @@ final class PlayerRuntime {
         var hunters = huntersSeen(entry, body.entity());
         if (hunters.isEmpty()) return java.util.Optional.empty();
         if (hunters.stream().noneMatch(mob -> canGetAt(mob, body.entity()))) {
-            // One in the air has no path to ask for: again at once, when it is down.
-            if (hunters.stream().allMatch(mob -> mob.isOnGround() || mob.isTouchingWater())) entry.wayOffHeldUntil = server.getTicks() + WAY_IN_ASKED;
+            entry.wayOffHeldUntil = server.getTicks() + WAY_IN_ASKED;
             return java.util.Optional.empty();
         }
         if (entry.wayOff == null) entry.wayOff = new PortalRunCampaign();

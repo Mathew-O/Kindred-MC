@@ -92,7 +92,13 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         run(context, Scene.HOUSE_BREAKER, 0, false);
     }
 
-    /** {@code kindred.respawnCount}: {@code SCENE:PLAYS} or {@code SCENE:PLAYS:FROM}, the plays numbered from there (a start comes round after eighty), several parted by commas, played in that order. Nothing when not asked. */
+    /** The same, the zombie walking to and fro outside: a path it is on past the window is no way in to the player. */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "respawnShutInStroll", tickLimit = TICKS + 600)
+    public void shutInItsHouseItStaysInFromAZombieStrollingBy(TestContext context) {
+        run(context, Scene.HOUSE_STROLL, 0, false);
+    }
+
+    /** {@code kindred.respawnCount}: {@code SCENE:PLAYS} or {@code SCENE:PLAYS:FROM}, the plays numbered from there (a start comes round after two hundred and forty), several parted by commas, played in that order. Nothing when not asked. */
     @CustomTestProvider
     public Collection<TestFunction> counts() {
         var out = new ArrayList<TestFunction>();
@@ -116,12 +122,12 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(Difficulty.EASY, true);
         // Each play of a count begins elsewhere, the mobs a little nearer or farther and later: the same each time that play is asked for.
-        int round = play / 20 % 4;
+        int round = play / 20 % 12;
         double sx = play % 5 * 0.7 + round * 0.17, sz = play / 5 % 4 * 0.6 + round * 0.11, off = OFF + play % 4 * 0.5 + round * 0.12;
         int later = play * 7 % 20 + round;
         int floor = scene == Scene.LEDGE ? 2 + LEDGE_UP : 2;
         // Shut in, its start stays within its walls.
-        double inX = scene.house() ? (play % 5 - 2) * 0.5 + round * 0.12 : 0, inZ = scene.house() ? (play / 5 % 4 - 1.5) * 0.6 : 0;
+        double inX = scene.house() ? (play % 5 - 2) * 0.5 + round % 4 * 0.12 : 0, inZ = scene.house() ? (play / 5 % 4 - 1.5) * 0.6 + round / 4 * 0.1 : 0;
         boolean standsMid = scene == Scene.LEDGE || scene.shut();
         ServerPlayerEntity[] body = {null};
         List<MobEntity> mobs = new ArrayList<>();
@@ -172,7 +178,7 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                         case QUIET, UNTOUCHED -> { }
                         case HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER, HOUSE_STROLL -> {
                             var side = SIDES[play % 4];
-                            double far = (scene.house() ? 5 : 3) + play / 4 % 5 * 0.8 + round * 0.3, aside = round % 2;
+                            double far = (scene.house() ? 5 : 3) + play / 4 % 5 * 0.8 + round % 4 * 0.3 + round / 4 * 0.15, aside = round % 2;
                             var zombie = after(context, player, EntityType.ZOMBIE, new Vec3d(MID + 0.5 + side.getOffsetX() * far + side.getOffsetZ() * aside, 2,
                                     MID + 0.5 + side.getOffsetZ() * far + side.getOffsetX() * aside));
                             zombie.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));

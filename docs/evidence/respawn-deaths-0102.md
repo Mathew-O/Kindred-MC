@@ -147,6 +147,10 @@ RETURN: does it go back to what it was doing? Hungry with food in hand, its hunt
 Bars as they stood: NORTH at least 38 of 40; every guard all of its plays. Starts come round after 80 plays. Those of the first two rounds came round after 20, so NORTH's 40 there were 20 starts twice.
 The two cases that join the suite, `withNothingInHandAndNoGoalItOutlivesOneHusk` (NORTH) and `shutInItsHouseItStaysInFromAZombieOutside` (HOUSE_BREAKER), need 40 of 40 each on Actions.
 
+**The fourth round, on `1b13ebd0d`: stopped by one red guard, not added to any other.** 459 of 460 passed: every guard at its bar but HOUSE_OPEN, 39 of 40, out at 650 ticks. `EntityNavigation.findPathTo` gives back the path a mob is already on if the place last asked about is the one asked about now. So from its second asking on, a zombie's stroll past the window was read as a way in. Staged as HOUSE_STROLL, the player went out **10 of 10**. Mended: a search of its own, by the mob's rules of walking, that leaves the mob's navigation alone. It also works for a mob in the air. The same trap stands in `mobReachingToEat`, on main, which this doesn't touch.
+
+**Fifth round, written before its plays.** As the fourth, all from zero on the code so mended, with HOUSE_STROLL 40 added, and from starts no mend was made from: plays numbered from 80, which no round has played. Starts now come round after 240 plays. LEDGE differs only in the husk's distance and the moment, as it has from the first. A third case joins the suite, `shutInItsHouseItStaysInFromAZombieStrollingBy` (HOUSE_STROLL), 40 of 40 on Actions as the others.
+
 ### What the counts showed
 
 Alive at 900 ticks, of all plays. A, C and D are not in the change; they stand at `e42676a2d`.
