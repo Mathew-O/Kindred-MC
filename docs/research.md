@@ -39,6 +39,20 @@ The [experiential learning and hosted-player feasibility proposal](proposals/exp
 
 Follow up with abundance, loss of a home, a restart, repeated travel and encounters with consenting players. Change one condition at a time where feasible. A solo run cannot establish cooperation. Keep scenario names, expected solutions and evaluator-only world knowledge out of player inputs.
 
+## Kindred-50
+
+**Can 50 independent players share one Minecraft server for a full day without losing responsiveness or changing how they play?** E-74 is an open engineering goal supporting social interaction and long-term continuity. E-40 and E-73 keep their own criteria.
+
+Start with 8 players, then test 12, 20, 32 and 50. The current server limit is 12. Record the highest population that passes and the first failure. Test both a shared settlement and players exploring separate regions. Report each workload separately so shared terrain cannot mask the cost of exploration.
+
+For qualification, run each workload on one live Fabric server for **24 real hours** at normal speed with 50 active players. Use survival rules, no external model calls and no human intervention. Keep every player's capabilities equal and their observations, goals, memories and decisions independent. Count natural deaths and recovery. Never fill slots with parked players or disable skills to meet the timing target.
+
+- **Server health.** Sustain 20 ticks per second. In each game day, at least 99% of ticks must finish within 50 ms. Record elapsed time, tick counts, stalls, memory and partial windows. Include chunk loading and saves.
+- **Behavior.** Before scaling, set and publish acceptable variation using repeated eight-player runs. Compare individual activity, time stuck, progress, survival, recovery and social interactions per player-hour. Report the worst affected players. Reject improvements that depend on missed threats, leaked knowledge or degraded behavior.
+- **Evidence.** Pin hardware, build, world seeds, settings, start conditions and measurement windows. Publish results for every attempt, including early stops and interventions. Separate native server results from simulated replays.
+
+See the [runtime handoff](handoffs/compute.md) for the first experiment.
+
 ## How to choose work
 
 For each substantial proposal and handoff, name the pillar or enabling dependency, the reusable capability, the comparison and a result that would weaken the claim. A navigation repair can be valuable on its own. Explain which other situations benefit and test for regressions there.
