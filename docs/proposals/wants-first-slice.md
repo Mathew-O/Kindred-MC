@@ -1,6 +1,6 @@
-# Slice 2, first design: every want on the table at once
+# Slice 2, second design: every want on the table at once
 
-2027-01-02, World & Social, for Engineering. A design, nothing built. For [choosing without a goal](choosing-without-a-goal.md). Lines are `PlayerRuntime.java` at `e198b0a7`.
+2027-01-02, World & Social, for Engineering, second version with its five changes. A design, nothing built; it waits for the unarmed-player repair (#1319) and F-25c4il on main. For [choosing without a goal](choosing-without-a-goal.md). Lines are `PlayerRuntime.java` at `e198b0a7`.
 
 ## What has to change first
 
@@ -10,31 +10,45 @@ Offering them all is not free. A producer does things as it is asked: it scans, 
 
 ## The design
 
-A **want** is a pure offer: asking for it changes nothing.
+A **want** is named by its reason, not by a thing to fetch. It is a pure offer: asking for it changes nothing.
 
-| Field | Meaning | Example |
+| Want | `need`, 0 to 1, from the player's own state | Ways to meet it (what is in sight and in the pack) |
 | --- | --- | --- |
-| kind | what it is | `want:wool`, `want:logs` |
-| because | what the player knows that raises it | no bed in the pack; sheep seen 12 blocks off |
-| matters | why, as a number from its own state | night in 3,000 ticks and nowhere to sleep |
-| cost | from what it knows | blocks to walk; a tool it lacks |
-| means | the skill to begin, only if chosen | `gather`, `huntFood`, `lookFor` |
+| Food | Hurt and food under 18, too hungry to heal: 0.5 + 0.5 x health lost / 20. Else (14 - food) / 14, not below 0 | Hunt an animal seen; take a ripe crop; eat what it holds |
+| A safe night | 0 with a bed held or its own near; else rises from 0 at 6,000 ticks before dusk to 1 at dusk | A bed (wool from sheep, planks from trees); or dig in |
+| Something to defend itself with | 0 with a sword or axe; else 0.3, and 0.7 for a day after a mob has hurt it | A wooden or stone sword; logs and stone are fetched for it |
+| What lies past what it has seen | 0.1, rising to 0.3 over a day in which nothing new was seen | Walk past the edge of what it knows |
 
-- **All at once.** When on, after the chain's safety producers (duel to night, lines 5747 to 5767), every want is asked and all reach `TaskDirector` together.
-- **The first set, small:** food when hungry, wool for a bed, logs when it holds none, and a look past the edge of what it has seen. Needs and opportunities only.
-- **Scores come from `matters` and `cost`, never a constant per kind.** Side by side with constants is the same fixed order: armour at 75 beat the goal's step at 70 every time.
-- **Off by default** (a server setting). Off, the code path is today's, line for line. The first slice is for a player with no goal.
-- **Later reasons** (a teammate needing food) would be one more line under `because`. Nothing is built for that now.
-- **The record:** each want offered is written with its `because`, so a pair going both ways can be read against what differed.
+- **Score** = 100 x `need` x `reach`, where `reach` = 1 / (1 + d / 32) and d is the blocks to the nearest way it knows. No way known: the want is not offered. There is no constant per kind.
+- **Keeping to it.** A want begun is kept until it is met, dropped for a recorded reason, or another scores at least **15 higher**. A threat breaks in as today; afterwards the want is taken up again, or the record says why not.
+- **All at once.** Every want is offered to `TaskDirector` together.
+- **When asked.** Only for a player with no goal and no open project, where today's chain ends with nothing. The two orders never mix in this slice.
+- **Off by default** (a server setting). Off, the code path is today's, line for line.
+- **Later reasons** (a teammate needing food) would be one more line under a want. Nothing is built for that now.
+- **The record:** each want offered is written with its `need`, its d and its score.
+
+### Five worked cases
+
+| # | State | Scores | Taken |
+| --- | --- | --- | --- |
+| 1 | Morning, well, nothing held; sheep 12 blocks, oaks 20 | defence 0.3 x 0.62 = 18; past 0.1 x 0.50 = 5; night 0; food 0 | defence |
+| 2 | 3,000 ticks to dusk, same places | night 0.5 x 0.73 = 36; defence 18 | night |
+| 3 | As 2, health 10, food 12, a cow 24 blocks | food 0.75 x 0.57 = 43; night 36 | food if choosing afresh; **night if already begun** (7 is under the margin) |
+| 4 | As 3, the cow 60 blocks | night 36; food 0.75 x 0.35 = 26 | night |
+| 5 | Well, bed and sword held, nothing new for half a day | past 0.2 x 0.50 = 10 | past |
 
 ## How it is judged
 
 | Measure | Bar |
 | --- | --- |
-| Off | the same steps as main on one seed |
-| Staged pairs (sheep and oaks, bed or no bed) | each pair goes both ways on what is known: 16 of 20 each way |
+| Off | the same steps as main, a shut-in player, recorder as in F-26e1 |
+| **State pairs**, distances the same on both sides: health 10 against 20 with a cow and sheep; dusk near against morning with sheep and oaks | each goes both ways on the state: 16 of 20 each way |
+| The same state pairs played by the two controls, fixed order and nearest first | both fail them. A pair that either control passes is thrown out |
+| Staying: two wants within 5 of each other, 2,000 ticks | at most 1 change of mind, and none without a recorded reason |
 | Every start | has an ending, or `unknown`, at least 9 in 10 |
-| Against it | the choice follows distance alone; or one want always wins; or the player starves beside food it has seen |
+| Against it | the choice follows distance alone; one want always wins; or the player starves beside food it has seen |
+
+A pair that differs only in distance is not used: nearest first would pass it.
 
 ## What I doubt
 
