@@ -30,6 +30,7 @@
       "dev.kindred.fabric.NativePlayerRuntimeGameTests",
       "dev.kindred.fabric.NativeVoiceGameTests",
       "dev.kindred.fabric.NativeAskGameTests",
+      "dev.kindred.fabric.NativeExperienceGameTests",
       "dev.kindred.fabric.NativeExpressionGameTests",
       "dev.kindred.fabric.NativeEvalPresetsGameTests",
       "dev.kindred.fabric.NativePeerLedgerGameTests",
