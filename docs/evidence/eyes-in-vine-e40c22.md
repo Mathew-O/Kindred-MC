@@ -52,6 +52,17 @@ Both arms from one commit, `KINDRED_TEST_OWN_PLANT=off` for main's rule. **Forty
 | Hanging on a vine over a drop, 40 asks with a vine in the line it could cut | - | cuts none in 40 of 40 |
 | On its way up a vine, 20 such asks, a dig and a walk | - | cuts none in 20 of 20, in every run |
 
+## The count, 2027-01-02, commit `d2c84a1b6`, two servers
+
+| Case | Rule off | Rule on |
+|---|---|---|
+| As kept | out in **0 of 20** (95%: 0 to 17%), each 0.0 blocks off | out in **40 of 40** (95%: 91 to 100%), 24.3 to 25.1 blocks at the farthest |
+| Control, no vines | 20 of 20 out | 40 of 40 out |
+| Hanging, 40 asks | 20 of 20 cut none | cut none in **40 of 40** |
+| On its way up, 20 asks | 20 of 20 cut none | cut none in **40 of 40** |
+
+Every bar is met, none moved. No play was left out or run again. Health at the end is the kept 11.93 in all sixty as-kept plays: no fall, no harm. In each run the hanging player's plan cut one vine of its own accord, with the rule on and off alike: the line below.
+
 **What would count against it:** any fall from a vine it cut; in the next ten full games a hold of more than 1,200 ticks with a dig refused for a plant in its own cells. It is one ground and one plant: forty plays are forty starts in one pocket.
 
 **Seen beside it, on both arms, not touched:** hanging on a vine, its plan cuts it to mine a stone behind it ("Clear the way to stone").
