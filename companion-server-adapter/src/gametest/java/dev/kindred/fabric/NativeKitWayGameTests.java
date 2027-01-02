@@ -21,10 +21,11 @@ import java.util.Locale;
 /**
  * In plain terms: a player that died far from where it wakes goes back for its armour the way it had gone in, and lets it be for good when it can't get there.
  *
- * STAGED (F-25c4iq): a flat field of grass {@value #HALF} each way, by day, no mob and no tree, the Dragon goal. The player stands in an iron chestplate in one corner, or at the foot of a stair {@value #DEEP} down
+ * STAGED (F-25c4iq): a flat field of grass {@value #HALF} each way, by day, no mob, the Dragon goal. Four bare trunks stand by the place it wakes, as trees would by a home: with none on the field main went all over it for
+ * logs and came by its things by chance. The player stands in an iron chestplate in one corner, or at the foot of a stair {@value #DEEP} down
  * there, is killed by the fixture, and wakes in the other corner. Its way in down the stair is put into its memory by the fixture, as its plan would have noted it.
  * <ul>
- *   <li><b>FAR</b>: dead on the grass. Good: the chestplate on it or in its pack within {@value #FAR_IN} ticks of waking, alive. Main looks for logs over the whole field and can come by it by chance, later than that.</li>
+ *   <li><b>FAR</b>: dead on the grass. Good: the chestplate on it or in its pack within {@value #FAR_IN} ticks of waking, alive.</li>
  *   <li><b>MINE</b>: dead at the stair's foot. Good: the same, within {@value #MINE_IN}.</li>
  *   <li><b>BLOCKED</b>, a guard: the stair filled with rock partway after its death. Good: it says it lets go, after three tries at most, and sets out no more in the {@value #AFTER} ticks after; alive.</li>
  *   <li><b>EMPTY</b>, a guard: the pieces gone as it wakes. Good: it goes, lets go, and sets out no more; alive.</li>
@@ -83,10 +84,11 @@ public final class NativeKitWayGameTests implements FabricGameTest {
                     FixtureGround.keep(context, o.add(-HALF, -4, -HALF), o.add(HALF, 3, HALF));
                     FixtureGround.simulated(context, o.add(-HALF, 0, -HALF), o.add(HALF, 0, HALF));
                     for (int x = -HALF; x <= HALF; x++) for (int z = -HALF; z <= HALF; z++) {
-                        for (int y = -4; y < 0; y++) world.setBlockState(o.add(x, y, z), y == -1 ? Blocks.GRASS_BLOCK.getDefaultState() : Blocks.STONE.getDefaultState());
+                        for (int y = -4; y < 0; y++) world.setBlockState(o.add(x, y, z), y == -1 ? Blocks.GRASS_BLOCK.getDefaultState() : y == -4 ? Blocks.BEDROCK.getDefaultState() : Blocks.STONE.getDefaultState());
                         // Walled: a death throws its pieces some blocks, and they fell over the edge.
                         for (int y = 0; y <= 3; y++) world.setBlockState(o.add(x, y, z), Math.max(Math.abs(x), Math.abs(z)) == HALF ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState());
                     }
+                    for (int trunk = 0; trunk < 4; trunk++) for (int y = 0; y < 4; y++) world.setBlockState(wake.add(-sx * (5 + trunk % 2 * 3), y, -sz * (5 + trunk / 2 * 3)), Blocks.OAK_LOG.getDefaultState());
                     if (mine) {
                         BlockPos mouth = stair.getFirst(), low = new BlockPos(Math.min(dies.getX(), mouth.getX()) - 2, dies.getY() - 1, dies.getZ() - 2), high = new BlockPos(Math.max(dies.getX(), mouth.getX()) + 2, o.getY() - 5, dies.getZ() + 2);
                         FixtureGround.keep(context, low, high);
