@@ -28,6 +28,7 @@ Three players in the last twenty games went up their own pillar to the Nether's 
 
 **As built, 2027-01-02.** `StrongholdLeg.pickaxeInTheNether` (`STEM_WITHIN`, `stemWait`, `hoglinAbout`), `PortalRunCampaign.roomForWood`. Three things the first looks changed, all before any counted play:
 - **A hoglin is minded for 1,200 ticks after it was last seen.** In the first look the trunk itself hid it for a moment and the player walked up and cut.
+- **A hoglin doesn't use up the wait** (Intelligence's reading): the wait is told of it. Played with that line out, the new case PASSING still got its pickaxe, as any step the trip begins meanwhile stops the clock already (`taskStarted`). So the fault it might have been isn't shown; the line covers a hoglin in sight with no step begun.
 - **A full pack makes room first,** by the way a craft does.
 - **ENDERMAN is judged only till the player is on its trip again,** and holds its pearls already: its trip hunts endermen for theirs, and looks about it as it goes. In one look one was angered 560 ticks after the pickaxe was made.
 
@@ -59,7 +60,7 @@ Five neighboring classes with it in (`NetherWayHome`, `PickaxeFirst`, `PickaxeBe
 
 A guard is 40 plays and the other side 20 ([the rule](README.md)). **Counted by rounds, at the lead's word before the first play:** a round is the whole class on one server of its own, as the suite plays it, 40 rounds with the change and 20 without. **Each case is judged by its own 40 and 20,** never by the round. Every case begins past the 60 ticks after joining in which nothing can hurt it. "Main" is the same case with the change out.
 
-**Change 1, all seven in `NativeNetherStemGameTests`,** one commit, two builds:
+**Change 1, all eight in `NativeNetherStemGameTests`,** one commit, two builds:
 
 | Case | Passes when | With it, 40 rounds | The change out, 20 rounds |
 | --- | --- | --- | --- |
@@ -69,6 +70,7 @@ A guard is 40 plays and the other side 20 ([the rule](README.md)). **Counted by 
 | **HAS,** a guard: a pickaxe in the pack | no log cut in 600 | 40 | 18 or more pass |
 | **LAVA,** a guard: lava three wide between | never in it, alive, on its trip at 2,400 | 40 | 18 or more pass |
 | **HOGLIN,** a guard: one by the stem, in sight, not after it | no log cut in 1,200, alive | 40 | 18 or more pass |
+| **PASSING:** as STEM, a hoglin in its sight for 60 ticks as it sets out, then gone | a pickaxe in hand, alive, within 3,660 ticks | 40 | told |
 | **ENDERMAN,** a guard: one by the stem, its own mind | not angry, and alive, till it is on its trip again or 1,200 | 40 | 18 or more pass |
 
 A play lost to the machine is told and played again. A failure is read, mended, and everything counted again from zero.

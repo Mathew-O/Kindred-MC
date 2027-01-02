@@ -1298,6 +1298,7 @@ final class StrongholdLeg {
         crossingHoldOver = healingHoldOver = false;
         pickaxeWait.reset(); // F-25c6n31.
         stemOver(); // F-25c4io.
+        hoglinAt = null;
         keptWay.reset();
         keptClimb.reset();
         tellClimb(null);
@@ -4085,7 +4086,10 @@ final class StrongholdLeg {
             stemOver();
             return made;
         }
-        if (PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR) || hoglinAbout(player)) return made;
+        if (PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR) || hoglinAbout(player)) {
+            if (stemWait.on()) stemWait.elsewhere(campaign.lastTick()); // Not its own time: a hoglin minded for as long as the wait may last would have used it up.
+            return made;
+        }
         var need = campaign.pickaxeNeed(body, PICKAXE_TABLE_WITHIN);
         Optional<PortalRunCampaign.Task> step = made;
         if (step.isEmpty() && need.stone() >= 3) {
@@ -4224,6 +4228,7 @@ final class StrongholdLeg {
             return Optional.empty();
         }
         stemOver(); // Back over here: the next time there is another (F-25c4io).
+        hoglinAt = null;
         if (pickaxeUses(player) > 0) {
             boolean was = pickaxeWait.on();
             if (was) KindredMod.LOGGER.info("F-25c6n31: {} has its pickaxe, {} ticks after it began to make one before its portal", player.getName().getString(), pickaxeWait.spent());

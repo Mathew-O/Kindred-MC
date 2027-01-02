@@ -38,14 +38,16 @@ import net.minecraft.world.World;
  * <li>HAS, a guard: a stone pickaxe held. No log of it cut in {@value #WATCH} ticks.</li>
  * <li>LAVA, a guard: lava three wide from wall to wall between. Never in it, alive, and a step of its trip its last at {@value #LONG} ticks.</li>
  * <li>HOGLIN, a guard: one by the stem that does nothing (no mind of its own). No log cut in {@value #MADE} ticks, and alive.</li>
+ * <li>PASSING: as STEM, and as it sets out for the stem a hoglin stands in its sight for {@value #SEEN} ticks, with no mind of its own, and is gone (STAGED). A pickaxe held within {@value #MADE} ticks
+ * after those it minds a hoglin it no longer sees.</li>
  * <li>ENDERMAN, a guard: one by the stem, its own mind, the player's pearls held already, so that its trip has no business with it. Never angry at the player, and the player alive, till it has its pickaxe and its table and is on its trip again, or {@value #MADE} ticks: what it looks at on its trip
  * is not this change's.</li>
  * </ul>
  */
 public final class NativeNetherStemGameTests implements FabricGameTest {
-    static final int FROM = 8, OFF = 8, MADE = 1200, BACK = 400, ONWARD = 600, WATCH = 600, LONG = 2400, EAST = 27, SIDE = 12, HIGH = 11;
+    static final int FROM = 8, OFF = 8, MADE = 1200, BACK = 400, ONWARD = 600, WATCH = 600, LONG = 2400, SEEN = 60, EAST = 27, SIDE = 12, HIGH = 11;
 
-    enum Scene { STEM, FULL, HAS, LAVA, HOGLIN, ENDERMAN }
+    enum Scene { STEM, FULL, HAS, LAVA, HOGLIN, PASSING, ENDERMAN }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStem", tickLimit = 4400)
     public void withStoneAndSticksItCutsAStemAndMakesItsPickaxe(TestContext context) { run(context, "Stemmer", Scene.STEM); }
@@ -61,6 +63,9 @@ public final class NativeNetherStemGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStemHoglin", tickLimit = 4400)
     public void byAHoglinItLeavesTheStem(TestContext context) { run(context, "Hogshy", Scene.HOGLIN); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStemPassing", tickLimit = 4400)
+    public void aHoglinPastItGoesForTheStemAgain(TestContext context) { run(context, "Patient", Scene.PASSING); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStemEnderman", tickLimit = 4400)
     public void byAnEndermanItAngersNone(TestContext context) { run(context, "Lowlook", Scene.ENDERMAN); }
@@ -121,6 +126,7 @@ public final class NativeNetherStemGameTests implements FabricGameTest {
         String[] verdict = {null};
         boolean[] lava = {false}, angry = {false};
         float[] low = {20};
+        long[] came = {-1};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -188,6 +194,13 @@ public final class NativeNetherStemGameTests implements FabricGameTest {
                         var nether = player.getServerWorld();
                         for (var other : nether.getEntitiesByClass(MobEntity.class, new Box(p[0]).expand(48), m -> m != mob[0])) other.discard();
                         lava[0] |= player.isInLava();
+                        if (scene == Scene.PASSING && came[0] < 0 && lines.stream().anyMatch(l -> l.contains("goes for a stem"))) {
+                            came[0] = t;
+                            mob[0] = EntityType.HOGLIN.create(nether);
+                            mob[0].refreshPositionAndAngles(player.getX() + 3, p[0].getY(), player.getZ() + 5, 90, 0);
+                            mob[0].setAiDisabled(true);
+                            nether.spawnEntity(mob[0]);
+                        } else if (mob[0] != null && scene == Scene.PASSING && t - came[0] == SEEN) mob[0].discard();
                         low[0] = Math.min(low[0], player.getHealth());
                         angry[0] |= mob[0] instanceof EndermanEntity e && (e.isAngry() || e.getTarget() == player);
                         if (made[0] < 0 && scene != Scene.HAS && count(player, s -> s.isIn(ItemTags.PICKAXES)) > 0) made[0] = t;
@@ -202,6 +215,7 @@ public final class NativeNetherStemGameTests implements FabricGameTest {
                                     : onward[0] < 0 && t - made[0] >= ONWARD ? "Not on its trip again" : back[0] >= 0 && onward[0] >= 0 ? "" : null;
                             case HAS, HOGLIN -> cut > 0 ? "The stem cut" : t >= (scene == Scene.HAS ? WATCH : MADE) ? "" : null;
                             case LAVA -> t < LONG ? null : onItsTrip(f) ? "" : "Not on its trip at the end";
+                            case PASSING -> made[0] >= 0 ? came[0] < 0 || made[0] < came[0] + SEEN ? "STAGING: no hoglin on its way" : "" : t >= SEEN + StrongholdLeg.HOGLIN_MINDED + 2 * MADE ? "No pickaxe" : null;
                             case ENDERMAN -> angry[0] ? "The enderman angered" : back[0] >= 0 && onward[0] >= 0 || t >= MADE ? "" : null;
                         };
                         if (failure == null) throw new GameTestException("Watching: " + t);
