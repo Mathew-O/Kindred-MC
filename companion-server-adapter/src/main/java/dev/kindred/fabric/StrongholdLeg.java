@@ -1108,6 +1108,11 @@ final class StrongholdLeg {
         // Seen, or remembered where it lost sight of one (F-25c6p2 (i), the lead's ruling): an onward step given the moment a
         // piglin drops out of sight walked it off the ledge toward the piglin it had just seen. The memory's own bounds end it.
         PiglinSight.Nearest piglin = nether(player) ? PiglinSight.nearestWithinReach(player) : null;
+        Optional<PortalRunCampaign.Task> along = tableAlong(body);
+        if (along.isPresent()) {
+            progress = "End: " + label(stage) + ": take its table along - " + along.get().label();
+            return along;
+        }
         for (var step : steps) {
             if (piglin != null && ONWARD.contains(step.action())) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin ")
@@ -4108,6 +4113,32 @@ final class StrongholdLeg {
         pickaxeStep = step.get();
         return step;
     }
+
+    /**
+     * In the Nether its own table, its craft made, back in its pack before its trip goes on (F-25c6n49): in reach of where it stands, never walked back for. Not with a mob
+     * after it, a hoglin about, or lava by the table or on the way to it. Only after a pickaxe did it ask for it before: of 37 tables set down there for gold in forty games
+     * 26 were left standing, and of 25 players whose lack of a pickaxe there ended badly 17 wanted a table alone.
+     */
+    private Optional<PortalRunCampaign.Task> tableAlong(NativePlayerBody body) {
+        var player = body.entity();
+        if (!nether(player) || !player.isOnGround()) return Optional.empty();
+        Optional<PortalRunCampaign.Task> back = campaign.tableBack(body);
+        if (back.isEmpty() || PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR) || hoglinAbout(player)) return Optional.empty();
+        BlockPos table = PortalRunCampaign.position(back.get().args()), feet = player.getBlockPos();
+        if (table == null) return Optional.empty();
+        var world = player.getServerWorld();
+        for (BlockPos cell : BlockPos.iterate(Math.min(table.getX(), feet.getX()) - 1, Math.min(table.getY(), feet.getY()) - 2, Math.min(table.getZ(), feet.getZ()) - 1,
+                Math.max(table.getX(), feet.getX()) + 1, Math.max(table.getY(), feet.getY()) + 1, Math.max(table.getZ(), feet.getZ()) + 1))
+            if (world.getFluidState(cell).isIn(net.minecraft.registry.tag.FluidTags.LAVA)) return Optional.empty();
+        if (!table.equals(tableAlongSaid)) {
+            tableAlongSaid = table;
+            KindredMod.LOGGER.info("F-25c6n49: {} takes its table at {} along, its craft made, from {} (tick {})", player.getName().getString(), table.toShortString(), feet.toShortString(), campaign.lastTick());
+        }
+        return back;
+    }
+
+    /** The table its line was last said for (F-25c6n49). */
+    private BlockPos tableAlongSaid;
 
     /** How far off a stem may be for its pickaxe in the Nether (F-25c4io). */
     static final int STEM_WITHIN = 16;
