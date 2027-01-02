@@ -1,6 +1,6 @@
 # After a death, the kit: go back for it, or make it again?
 
-2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ir and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ir first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). The walk back (F-25c4iq) is built, its scenes and bar are below, and it is not counted yet; F-25c4ir is not built.**
+2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ir and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ir first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). The walk back (F-25c4iq) is built, its scenes and bar are below, and it is counted, every bar met; F-25c4ir is not built.**
 
 **In short.** After a death far from home no player ever went back for its kit. It then went 30 to 92 game minutes without a chestplate, or never had one again. The kit lay 80 to 256 blocks off. Making armor again fails for want of iron, not because the goal comes first. **I would build the walk back, and not "armor before the goal".** But the walk reaches only 3 of the 24 unarmored deaths directly, and most of these kits lie deep in the mine the player died in.
 
@@ -163,6 +163,29 @@ The neighbors passed in all three rounds, 16 cases each.
 - Main: start 43, no scene ended; start 50 after all but AGAIN, which was cut. EMPTY, MINE, FAR and BLOCKED had failed there and NIGHT held.
 
 **The new count plays starts 40 to 79 again.** With the rule the stopped one had no red among them, and the mend came from a play of another case, so nothing was shaped on these starts. If a scene or a start is changed after this for any reason, fresh ones from 80 up.
+
+### The count, from zero: every bar met
+
+Run [53301947096](https://github.com/Mathew-O/Kindred-MC/actions/runs/53301947096), `a1bbf92dc`, main `a6f234fbe` and the two log lines of #1329 in it, one build, 103 servers started and 103 judged, read from the result files.
+
+| Case | Main, 20 | With it, 40 | Ticks with it: least, middle, most |
+|---|---|---|---|
+| FAR | **0** | **40** | 404, 429, 458 |
+| MINE | **0** | **40** | 632, 656, 675 |
+| HOLE | **0** | **40** | 681, 760, 959 |
+| MORNING | **2**, as many as the bar allows | **40** | 1,650, 1,676, 2,057, of which 1,200 are night |
+| BLOCKED, EMPTY | never lets go, 0 and 0 | 40 and 40 | |
+| AGAIN, NIGHT | 20 and 20 | 40 and 40 | |
+| **BARE, told:** no tree, 3,000 ticks | **20 of 20**, after 681, 771, 2,073 | 20 of 20, after 409, 426, 443 | |
+
+- **No death on the walk** but the one AGAIN stages.
+- **The bare field says something about main that a reader must have.** Where nothing holds it at home, main has its armor back every time, and in twice the ticks: looking for logs it goes over the whole walled field and comes within 140 blocks of the place, which its old rule still goes back to. I had called that chance, from two trials. In this field it is no chance. In a game the land isn't walled and the player has work where it wakes; there main never went back from so far, in 12 of 12.
+- **Main's two in MORNING,** starts 72 and 73, lie 141 blocks off. Its night's hole brought it under 140, and its old rule did the rest.
+- **Neighbors,** `NativeKitBeforeNight`, `NativeArmFirst`, `NativeHandOverCorner`, `NativeTeamShare` and `NativeFoodStock`: all passed in all three rounds.
+
+**What it doesn't show.** Flat ground, no mob, one straight stair, and no kit more than 151 blocks off. Real mines have drops, water and caves, and six of the twelve far kits lay farther.
+
+**Who reads what would count against it:** [`walks.py`](kit-after-death-scripts/walks.py), over the consoles of the one-player reference games. On this run's own logs it finds 280 walks: 160 had, 80 let go, 40 killed by AGAIN, as staged. On main's, and on e40c22's, none.
 
 ## How it was read
 
