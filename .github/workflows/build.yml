@@ -1,7 +1,9 @@
-# Dashboard-only changes skip mod validation. Other PRs and main pushes run all tests (unit
-# tests, the self-check demo and every GameTest in a real Minecraft test world), and keeps the mod jar
-# as a download on the run's page. A push to any other branch runs nothing on its own: its pull request
-# runs the suite once a push, where before the push and the pull request each ran it, an hour a run.
+# Dashboard-only changes skip mod validation. A pull request that changes only documentation (docs/ and the Markdown
+# files at the root, with or without dashboard files) runs `support` but not the JUnit or native jobs: none of them reads
+# those files. Other PRs and all main pushes run all tests (unit tests, the self-check demo and every GameTest in a real
+# Minecraft test world), and keep the mod jar as a download on the run's page. A push to any other branch runs nothing
+# on its own: its pull request runs the suite once a push, where before the push and the pull request each ran it, an
+# hour a run.
 name: Build and test
 on:
   push:
@@ -21,6 +23,7 @@ jobs:
     outputs:
       dashboard: ${{ steps.paths.outputs.dashboard }}
       check_ui: ${{ steps.paths.outputs.check_ui }}
+      skip_native: ${{ steps.paths.outputs.skip_native }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +39,12 @@ jobs:
           fi
           if ! grep -qvE '^(dashboard/|tools/dashboard/|[.]github/workflows/dashboard-deploy[.]yml$)' "$RUNNER_TEMP/files"; then
             echo dashboard=true >> "$GITHUB_OUTPUT"
+          fi
+          # Pull requests only, so every main commit still gets a whole run. A path belongs on this list only if the
+          # build, the JUnit tests, the demo and the GameTests never read it (docs/evidence/ci/).
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ -s "$RUNNER_TEMP/files" ] &&
+             ! grep -qvE '^(docs/|[^/]+[.]md$|dashboard/|tools/dashboard/|[.]github/workflows/dashboard-deploy[.]yml$)' "$RUNNER_TEMP/files"; then
+            echo skip_native=true >> "$GITHUB_OUTPUT"
           fi
   dashboard:
     needs: changes
@@ -102,7 +111,7 @@ jobs:
   # 20 December the one-job build took 89 minutes, 71 of them the GameTests run one after another in one server.
   junit:
     needs: changes
-    if: needs.changes.outputs.dashboard != 'true'
+    if: needs.changes.outputs.dashboard != 'true' && needs.changes.outputs.skip_native != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -140,7 +149,7 @@ jobs:
           if-no-files-found: error
   gametests:
     needs: changes
-    if: needs.changes.outputs.dashboard != 'true'
+    if: needs.changes.outputs.dashboard != 'true' && needs.changes.outputs.skip_native != 'true'
     runs-on: ubuntu-latest
     # This is the job's wall-clock limit, not a game-side timeout: a shard takes about a sixth of the suite (about 33
     # minutes of tests), so a hung shard fails in an hour rather than two.
@@ -185,8 +194,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Say what this pull request's run skipped
+        if: needs.changes.outputs.skip_native == 'true'
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          JUNIT_RESULT: ${{ needs.junit.result }}
+          NATIVE_RESULT: ${{ needs.gametests.result }}
+        run: |
+          { echo "### Native validation not run"; echo
+            echo "Every file this pull request changes is documentation or dashboard code, which the build and tests do not read."
+            echo "Skipped: the mod build, the JUnit tests, the contract demonstration and all six GameTest shards."
+            echo "This check passing says nothing about the mod: main's own run does."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "changes: $CHANGES_RESULT; junit: $JUNIT_RESULT; gametests: $NATIVE_RESULT"
+          [ "$CHANGES_RESULT" = success ] && [ "$JUNIT_RESULT" = skipped ] && [ "$NATIVE_RESULT" = skipped ]
       - uses: actions/checkout@v4
+        if: needs.changes.outputs.skip_native != 'true'
       - uses: actions/setup-python@v5
+        if: needs.changes.outputs.skip_native != 'true'
         with:
           python-version: '3.11'
       # F-22c140: every attempt's artifacts, then each job's latest. After a re-run of failed jobs only those jobs upload
@@ -194,25 +219,29 @@ jobs:
       # never go green. A shard that failed and then passed is read from its re-run, never from the attempt it failed in;
       # one with no artifact in any attempt stays missing, and the checks below fail it.
       - uses: actions/download-artifact@v4
+        if: needs.changes.outputs.skip_native != 'true'
         with:
           pattern: junit-reports-${{ github.run_id }}-*
           path: build/attempts/junit
         continue-on-error: true
       - uses: actions/download-artifact@v4
+        if: needs.changes.outputs.skip_native != 'true'
         with:
           pattern: gametest-shard-*-${{ github.run_id }}-*
           path: build/attempts/gametest
         continue-on-error: true
       - name: Take each job's latest attempt, and put each shard's results under its number
+        if: needs.changes.outputs.skip_native != 'true'
         run: |
           python3 tools/support-batch-01/support.py latest-attempts build/attempts/junit junit-reports ${{ github.run_id }} .
           python3 tools/support-batch-01/support.py latest-attempts build/attempts/gametest gametest-shard ${{ github.run_id }} build/gametest-shards --by-shard
           ls -R build/gametest-shards || true
       - name: Check every GameTest class ran in exactly one shard
+        if: needs.changes.outputs.skip_native != 'true'
         id: shards
         run: python3 tools/support-batch-01/support.py shards-check 6 build/gametest-shards
       - name: Summarize this run, including missing or failed tests
-        if: always()
+        if: always() && needs.changes.outputs.skip_native != 'true'
         env:
           NATIVE_RESULT: ${{ needs.gametests.result }}
         run: |
@@ -226,7 +255,7 @@ jobs:
             --build-outcome "$build" --testkit-outcome "$testkit" --native-outcome "$native" \
             $(for i in 1 2 3 4 5 6; do printf -- '--native-report build/gametest-shards/%s/gametest-results.xml ' "$i"; done)
       - name: List the fixtures' outside-the-plot lines from every shard
-        if: always()
+        if: always() && needs.changes.outputs.skip_native != 'true'
         run: |
           mkdir -p build/ci-evidence
           out=build/ci-evidence/outside-plot.txt; : > "$out"
@@ -240,7 +269,7 @@ jobs:
             if [ "$warn" -gt 0 ]; then echo; echo '```'; grep '/WARN\]' "$out" | head -50; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Every job and shard succeeded
-        if: always()
+        if: always() && needs.changes.outputs.skip_native != 'true'
         env:
           JUNIT_RESULT: ${{ needs.junit.result }}
           NATIVE_RESULT: ${{ needs.gametests.result }}
@@ -248,7 +277,7 @@ jobs:
           echo "junit: $JUNIT_RESULT; gametests: $NATIVE_RESULT"
           [ "$JUNIT_RESULT" = success ] && [ "$NATIVE_RESULT" = success ]
       - name: Retain test evidence even when validation fails
-        if: always()
+        if: always() && needs.changes.outputs.skip_native != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: kindred-validation-${{ github.run_id }}-${{ github.run_attempt }}
