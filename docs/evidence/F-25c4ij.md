@@ -124,15 +124,29 @@ Two faults found by Engineering in reading it, not mended here, as that would vo
 
 Run [53292872165](https://github.com/Mathew-O/Kindred-MC/actions/runs/53292872165), `56182cefa`, 40 rounds (a run before it, 53291757126, failed at the build: I had pushed the case without compiling it). On the rule before the mend the longer case is red 3 of 3: **that fault was there every time.** With the mend FULL 39 of 40, all else 40 of 40. And in the three plays on the old rule TEAM was red once, at start 0.
 
-**Both reds are one fault, and it is main's own.** The toss ended and was never booked; the giver went on to make the piece again, and waited a minute for a table. A hand-over step's end was booked only if the step *last offered* still had its ID, and that ID holds the slot the gift lies in. These givers' only sword is the gift: taken to hand as it is given, it has another slot by the time the toss ends. Shown by TEAM at start 0, again and again in one server: not booked in 2 of 24 with F-25c4ih's rule on and 5 of 30 with it off. So F-25c4ih has no part in it.
+**Both reds are one fault, and it is main's own: [F-25c4ij1](#f-25c4ij1-a-toss-that-ended-and-was-never-booked).** Everything is counted again from zero with it mended.
 
-**Mended:** the step that is sent out is remembered as it is sent, and its end is booked by that. The same start with it: **booked in 60 of 60,** against 47 of 54 without.
-
-### Counted a third time, from zero
-
-40 rounds on Actions, the bar unchanged, and beside them start 0 of TEAM thirty times over in one server, twice: 60 of 60 asked.
+(A run, [53295979590](https://github.com/Mathew-O/Kindred-MC/actions/runs/53295979590), was started before the bar for F-25c4ij1 below was written and before this count had its place. It was cancelled within two minutes; no play in it had ended.)
 
 COUNTRESULT
+
+## F-25c4ij1: a toss that ended and was never booked
+
+A fault of its own, in main before this row and before F-25c4ih.
+
+**What happens.** The toss ends, nobody books it, and the giver goes on to make the piece again; with no table by it, it waits a minute first. **About one hand-over in eight at such a start:** TEAM at start 0, again and again in one server, was not booked in 7 of 54: 2 of 24 with F-25c4ih's rule on, 5 of 30 with it off. So main has it without that rule. Whether that rule makes it rarer or commoner, those numbers don't say.
+
+**Why.** A hand-over step's end was booked only if the step *last offered* still had its ID, and that ID holds the slot the gift lies in. These givers' only sword is the gift: taken to hand to be given, it can have another slot by the time the toss ends.
+
+**Mended:** the step that is sent out is remembered as it is sent, and its end is booked by that. Tried at the same start: booked in 60 of 60. Those plays were for mending and don't judge.
+
+**The bar, written 2027-01-02 before the first counted play.** A new check: TEAM at start 0 thirty times in one server, a fresh server for each thirty. A play is red if the toss ended and no hand-over was recorded, or the piece was made again.
+
+| Arm | Plays | Bar |
+|---|---|---|
+| Before the mend, `56182cefa` | 60 | red in 3 or more. At 7 in 54 that comes about 99 times in 100; with fewer the check doesn't show the fault and judges nothing |
+| With the mend | 60 | red in none. Without a repair that would come about once in 4,000 |
+| With the mend, F-25c4ih's rule on and off | 40 a side | told, not judged: the half of the question left open above |
 
 ## Joined with F-25c4ih
 
