@@ -54,6 +54,7 @@
       "dev.kindred.fabric.NativeSmeltGameTests",
       "dev.kindred.fabric.NativeThroughWallGameTests",
       "dev.kindred.fabric.NativeClosedPenStandsGameTests",
+      "dev.kindred.fabric.NativeOwnBuiltGameTests",
       "dev.kindred.fabric.NativeItemSourceGameTests",
       "dev.kindred.fabric.NativeSurvivalGameTests",
       "dev.kindred.fabric.NativeDefensivePrerequisitesGameTests",
