@@ -1301,7 +1301,7 @@ final class PortalRunCampaign {
         waterWalkEnded(task, completed, why, tick); // F-25c4ey3
         if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
         if (task != null && completed && "native_craft".equals(task.skill()) && tableFor != null && tableFor.equals(task.args().get("recipe"))) tableForMade = true; // F-25c6k24d
-        if (task != null && completed && task.label().equals("Place a crafting table")) {
+        if (task != null && completed && task.label().equals(TABLE_LABEL)) {
             tableUsed = false;
             tableSetAt = tick;
         }
@@ -7747,7 +7747,7 @@ final class PortalRunCampaign {
 
     /** As {@link #placeTable(NativePlayerBody)}, never at a spot {@code keepOff} names (its own wheat plot, M-01a1). */
     Optional<Task> placeTable(NativePlayerBody body, Predicate<BlockPos> keepOff) {
-        return placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table", keepOff);
+        return placeItem(body, Items.CRAFTING_TABLE, TABLE_LABEL, keepOff);
     }
 
     private Optional<BlockPos> nearestWorkstation(ServerPlayerEntity player, net.minecraft.block.Block block, int radius) {
@@ -7834,8 +7834,8 @@ final class PortalRunCampaign {
             // Not while a mob attacks, as the inventory-full drop (F-25c4bk).
             case MAKE_ROOM -> threats(player).isEmpty() && creeperAfter(player) == null && !distracted(player, "drop") ? makeRoomFor(player, step.item()) : Optional.empty();
             // Not on the stairs it is to go back up, while there is another place for it (F-25c6k24d).
-            case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table", stronghold::onItsStairs)
-                    .or(() -> placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table"));
+            case PLACE_TABLE -> placeItem(body, Items.CRAFTING_TABLE, TABLE_LABEL, stronghold::onItsStairs)
+                    .or(() -> placeItem(body, Items.CRAFTING_TABLE, TABLE_LABEL));
             case PLACE_FURNACE -> placeItem(body, Items.FURNACE, "Place a furnace");
             case SMELT -> "log".equals(step.item()) ? charcoal(body) : smelt(body);
             // Looking at the furnace as it waits (E-33a).
@@ -12579,7 +12579,7 @@ final class PortalRunCampaign {
                 || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent();
         int carried = player.getInventory().count(Items.CRAFTING_TABLE);
         if (!dev.kindred.core.survival.CarriedTable.placeIt(task.isPresent(), inReach, carried)) return task;
-        Optional<Task> place = placeItem(body, Items.CRAFTING_TABLE, "Place a crafting table");
+        Optional<Task> place = placeItem(body, Items.CRAFTING_TABLE, TABLE_LABEL);
         long now = player.getServerWorld().getTime();
         if (place.isPresent() && now - carriedTableSaid >= 20) {
             carriedTableSaid = now;

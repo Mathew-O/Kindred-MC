@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: Claude (Simulation), `claude/f25c4io-nether-table-0102`, at the Engineering lead's word
-Status: **change 1 missed a bar in its first count (PASSING, 37 of 40) and two in its second (CORNER and FULL, 39 of 40 each), is mended after each, and is counted a third time from zero. Change 2 is built on its own page, F-25c4ip.** The design was read by Intelligence on 2027-01-02 and changed at its word and the lead's. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
+Status: **change 1 is counted, every bar met in its third count,** after two that missed (PASSING 37 of 40; then CORNER and FULL 39 of 40 each). Change 2 is built on its own page, F-25c4ip. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
 
 ## What it is for
 
@@ -86,6 +86,42 @@ Both new cases pass with the mends and fail with them out, one play each. Fiftee
 ## The third count, its bars set before its first play
 
 From zero, on the twice mended code: eleven cases, 40 rounds with it and 20 with the change out, as in the table above. **And the mends' own control,** as CORNER, FAR and STOOD IN were each written to meet what had failed: 20 rounds with all three mends out and the change in. Each of the three is red in 14 or more. The other cases are told there.
+
+**What the claim rests on,** at the Engineering lead's word: the eight cases of the first count and CORNER, all written before the plays that failed the second. FAR and STOOD IN are the causes' own cases, with their control, and add nothing to the claim.
+
+**The limit, set before the third count was read:** if it misses a bar, nothing is mended and no fourth count is played. The failures go to the Engineering lead side by side. The question is then whether one refused step ends the trip for good in too many places, and one rule is wanted ("a refusal here is never final while the need stands").
+
+### Its outcome: every bar met
+
+[Run 53302071566](https://github.com/Mathew-O/Kindred-MC/actions/runs/53302071566) on `9f618df96`, 80 rounds, no play lost, one build on each side.
+
+| Case | With it, 40 | The change out, 20 | The three mends out, 20 |
+| --- | --- | --- | --- |
+| ECHO | **40,** no death | 0 | 20 |
+| STEM, FULL | **40, 40** | 0, 0 | 20, 20 |
+| PASSING | **40** | 0 | 19 |
+| HAS, LAVA, HOGLIN | **40, 40, 40** | 20, 20, 20 | 20, 20, 20 |
+| ENDERMAN | **40** | 17 (told) | 20 |
+| CORNER | **40** | 0 | **0** |
+| FAR | **40** | 0 | **0** |
+| STOOD IN | **40** | 20 | **0** |
+
+- **The mends' control holds:** each of the three is red in 20 of 20 with the mends out. PASSING's one red there is the first count's fault again.
+- **The table's mend met nothing by itself:** in the 40 rounds with it, no table was refused for the player's own body. STOOD IN alone shows it at work.
+- **Three counts were played, and only this one is claimed.** The cases that had failed are 40 of 40 in it, but they were mended for, one after the other.
+
+## The table's cell: a change to every crafting table
+
+- **What it changes:** a cell refused for a crafting table because the player's own body was in it is passed over for 20 ticks instead of 2,400. In the Overworld as in the Nether, for any goal. A refusal for any other reason, and every other block, is as before.
+- **Classes that set a table down and stayed green with it,** once each: `CarriedTable`, `CastTable`, `NetherWayHome` (seven cases), `PickaxeBeforePortal` (two), `PickaxeFirst`, `RodFirst` (two), `ShieldWood` (three), `TableAlong` (two), `TableLoop` (three), and in the Nether `NetherStem` and `NetherTable`. Each set a table down in those plays.
+- **None of them met the refusal:** not one table was refused in those plays. **So STOOD IN is this change's only cover there.** In the second count's 60 rounds, before the change, a table was refused so 4 times, and one of the four failed its case.
+- **Not a loop, as Intelligence reads it:** the search for a place already passes over a cell with anything living in it, the player too. The refusal comes only when it moves in after the choice.
+
+## To watch in the next games
+
+- **A wait for the pickaxe still on 6,000 ticks after it began counts against the change** (Intelligence). While the player is stranded the clock stands still, up to 1,200 ticks each time, so one stranded again and again never reaches the wait's own 3,600. Its way goes on meanwhile, so it isn't held.
+- **The same cell refused for its own body three times or more in a minute counts against the table's change.**
+- **Since the count, log and naming only:** the line at the wait's end says how long its clock stood still, and the table's label is one constant.
 
 ## Change 2: a climb with an end
 
