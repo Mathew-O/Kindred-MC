@@ -1,0 +1,60 @@
+# Lead engineering state · Claude → next lead
+
+Updated 2027-01-02 by Claude (lead) · F-22c277, E-74, F-26-index · experimental validity for every [research pillar](../research.md)
+
+Short on purpose. Long notes stay in the topic handoffs and evidence pages linked here. Verify every line against GitHub before acting: this is a dated snapshot.
+
+## Resume prompt
+
+> Read AGENTS.md, docs/research.md and this page. Fetch main and list open PRs. Re-run `python3 tools/support-batch-01/fixture_ledger.py` before judging any red fixture or comparing two native runs. Continue from "Next actions" in order. Keep one dashboard and training-data specialist on its own branch, give it the experience-recorder and archive handoffs, and review its PRs yourself. E-73 stays untouched until Mathew authorizes it. Update this page in the same PR as the work.
+
+## State
+
+| Item | State on 2027-01-02 |
+| --- | --- |
+| main | `eb08e9dd` (#1287). Its run 53220040295: 2,289 of 2,290 native fixtures; the one red is a pre-existing staging miss ([F-22c277](../evidence/F-22c277.md)), not re-run |
+| #1288 private archive (Codex, `feat/private-training-archive`) | Reviewed by the lead at `7b0fa45e`: 129 eval tests pass locally; 337 retained artifacts (773 MB, none expired) are eligible. Merge when its checks finish. The first authenticated backfill starts on the merge push; the second pass proves idempotency. The `kindred-archive` environment and token cannot be read from a Claude session: the workflow's own configuration step is the check |
+| #1279 Kindred-50 / E-74 (docs) | Reviewed; branch updated onto main; merge on green. Its earlier red was `ReplayGameTests echo-73670_1`, one failure in 76 executions |
+| #1283 adaptive pacing | Hold stays. The comparison has to be by rate, not by exact match ([F-22c277](../evidence/F-22c277.md#consequence-for-the-pacing-comparison-1283)). Remove its probe workflow before any merge |
+| Experience recorder (specialist, `claude/experience-recorder-0102`) | In progress: contract, validator, bounded writer and tests first; the adapter hook stays off by default. See [experiential learning](experiential-learning.md) |
+| Parked, not to be revived without new code | #996 (blaze fire counted: fortress batch p 0.39), #930 (climb kept in the air: corpus gate p 0.026), #501, #254 (corpus gates), #1020 (stuck-minutes page, clean, tools only, undecided) |
+| E-40 | In progress under its own ladder ([evidence](../evidence/E-40.md)); reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture |
+| E-73 | Open, unclaimed, untouched. No baseline recorded |
+
+## Verified evidence
+
+- **Suite variation** ([F-22c277](../evidence/F-22c277.md)): 44 of 71 complete first attempts green over five days, 9 of 18 main pushes; 28 fixtures failed at least once, 18 both passed and failed inside one run, all on behavioral assertions.
+- **Simulator** ([phase 5](phase5-simulation-fidelity.md)): Rust–Java replay parity 417/417; against native, survival agreement 199/284 (70.1%) where always answering "pass" scores 81.0%; balanced accuracy 0.617, native failures caught 48.1%. The 85-scene validation split has been looked at and is no longer held out. These measure a simulator, not a player.
+- **Eight players** ([M-06k](../evidence/M-06k.md), main `241d9567`, 2026-12-26): mean 21–30 ms a tick, day p99 42–58 ms, over the 50 ms bar on 4 of 8 game days. Not repeated on current main.
+- **Training evidence** ([experiential learning](experiential-learning.md)): about 630 historical episodes over 20 seed values, nearly all dragon progression. Nothing is approved for training. No model has been trained.
+
+## Hypotheses in hand
+
+1. The same staged scene ends differently because action admission and durable-write completion are asynchronous to the server tick (from #1283's diagnosis); remaining mob randomness adds to it. Unproven. Test: per-tick trace of admission against write completion on one fixture, repeated at unchanged pacing.
+2. Red main pushes rose from 2026-12-31 (3 of 10 before, 6 of 8 after; p ≈ 0.07). Unproven. Test: the ledger again after another ten main pushes, and counted repetitions of the top fixtures on `4f8f7c9a`-era and current main.
+3. Sight and atlas work is the largest share of eight-player server time and overlapping terrain reads can be reused within a tick without sharing knowledge (E-74's first experiment). Unmeasured on current main.
+
+## Rejected or reverted (do not repeat without new evidence)
+
+Simulator: unconditional swim-up (four new false passes), depth-6 breathe search (five false passes under overhangs), daylight undead burning twice (nine passing scenes lost; needs kiting first), horizontal escape. Native: the 2 ms pacing floor as an exact-match comparison (#1283). Behavior: #996 and #930 as above. E-46's live comparison showed no clear effect despite passing fixtures.
+
+## Decisions
+
+- Native Minecraft is the authority; the simulator advises. A fresh, frozen native cohort comes before more simulator calibration ([spec](../simulation-fidelity/phase4-fresh-cohort-spec.json)); its capture workflow stays in dry-run until Mathew approves the runner time (about 3.5–5 runner-hours).
+- A native comparison is judged by rates over counted repetitions with the bar written first. One differing fixture in one paired run is expected by chance.
+- A red fixture is read (XML, log, ledger) before any re-run, and the reading is recorded.
+- Recording is off by default until recorder-on against recorder-off is measured on matched seeds.
+- Archived is not approved: every archived row carries `trainingApproved: false` until a separate review and split assignment.
+
+## Next actions
+
+1. Merge #1288 on green; read the first archive run's summary (archived, already archived, expired, failed, bytes); dispatch it a second time and require zero new sources. Record the counts in the experiential-learning handoff.
+2. Merge #1279 on green; claim E-74's first slice; repeat the eight-player baseline on current main exactly as [compute.md](compute.md) states before changing anything.
+3. Counted repetitions of the five most variable fixtures at unchanged pacing, then the admission trace (hypothesis 1).
+4. Review the specialist's recorder PR: no behavior change, no tick-path IO, privileged world data kept apart from observations.
+5. Ask Mathew: runner time for the fresh cohort capture; whether E-73's baseline may start.
+
+## Blockers
+
+- Environment secrets and the private dataset are not readable from a Claude session; archive health is read from workflow summaries.
+- Full native suites run only in CI (about 35 minutes a shard, six shards).

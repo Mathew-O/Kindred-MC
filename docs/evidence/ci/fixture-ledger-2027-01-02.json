@@ -1,0 +1,1667 @@
+{
+  "completeFirstAttempts": 71,
+  "distinctFixturesFailed": 28,
+  "failing": [
+    {
+      "examples": [
+        {
+          "attempt": 2,
+          "message": "(-11127907, -60, 6996525) Over 40 ticks in the blaze's sight, not unseen (its last spell in sight began 7.3 off, after 111 ticks out of it): 177 ticks after the blaze was set (it 106 ticks in, the player at 0.6, 4.3), killed by nothing; in sight 67 ticks, the longest 41, 0 shot(s); nearest 2.7; moved 4.97, first after 5; no block of its own on the line; steps: End: Blaze rods: Withdraw out of the ",
+          "run": 52294809838,
+          "sha": "5831054a6a7c8f1fad28a65bfdc5e9618aad873c",
+          "shard": 3,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(401368, -60, -4935849) Over 40 ticks in the blaze's sight, not unseen (its last spell in sight began 7.2 off, after 76 ticks out of it): 138 ticks after the blaze was set (it 102 ticks in, the player at 0.5, 4.3), killed by nothing; in sight 63 ticks, the longest 41, 0 shot(s); nearest 2.8; moved 3.98, first after 5; no block of its own on the line; steps: End: Blaze rods: Withdraw out of the bla",
+          "run": 52882021582,
+          "sha": "006e3062a638ec1b1278deaf16a488f0615ba6d4",
+          "shard": 1,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(-860083, -60, 10603239) Over 40 ticks in the blaze's sight, not unseen (its last spell in sight began 6.9 off, after 117 ticks out of it): 180 ticks after the blaze was set (it 107 ticks in, the player at 0.5, 4.3), killed by nothing; in sight 64 ticks, the longest 41, 0 shot(s); nearest 2.8; moved 5.19, first after 5; no block of its own on the line; steps: End: Blaze rods: Withdraw out of the b",
+          "run": 53132205459,
+          "sha": "d906e6960ffe1b31ef90ce14428ab56d27008069",
+          "shard": 1,
+          "staging": false
+        }
+      ],
+      "executions": 74,
+      "failures": 4,
+      "fixture": "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives",
+      "provenNondeterministicInRuns": [
+        52294809838,
+        53132205459
+      ],
+      "rate": 0.0541,
+      "runsFailed": [
+        52294809838,
+        52882021582,
+        53132205459,
+        53152024558
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0212,
+        0.1309
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-1143992, -60, 4477163) Still in the blaze's sight: Blazewall, 600 ticks in: died false; health 5.0; in the blaze's sight true, 8.0 off; the line stopped by nothing; waiting 494 ticks; first out of its sight at 19 (End: Blaze rods: Withdraw out of the blaze's sight); in the_nether; the blaze alive; End: Blaze rods: Withdraw out of the blaze's sight; End: Blaze rods: Out of the blaze's sight: a mo",
+          "run": 52294809838,
+          "sha": "5831054a6a7c8f1fad28a65bfdc5e9618aad873c",
+          "shard": 3,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(-8281339, -60, -3397420) Still in the blaze's sight: Blazewall, 600 ticks in: died false; health 5.0; in the blaze's sight true, 18.0 off; the line stopped by nothing; waiting 534 ticks; first out of its sight at 20 (End: Blaze rods: Withdraw out of the blaze's sight); in the_nether; the blaze alive; End: Blaze rods: Withdraw out of the blaze's sight; End: Blaze rods: Out of the blaze's sight: a ",
+          "run": 52673472820,
+          "sha": "7ce3e54df9bb9e4a60fac11d6e1144b5c3551aa3",
+          "shard": 3,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(3967375, -60, -3097497) Still in the blaze's sight: Blazewall, 600 ticks in: died false; health 5.0; in the blaze's sight true, 4.2 off; the line stopped by nothing; waiting 490 ticks; first out of its sight at 20 (End: Blaze rods: Withdraw out of the blaze's sight); in the_nether; the blaze alive; End: Blaze rods: Withdraw out of the blaze's sight; End: Blaze rods: Out of the blaze's sight: a mo",
+          "run": 52908053176,
+          "sha": "09d2d2b98177c88518b935777eecc8b631e5dffd",
+          "shard": 3,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 4,
+      "fixture": "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress",
+      "provenNondeterministicInRuns": [
+        52294809838,
+        52908053176
+      ],
+      "rate": 0.0526,
+      "runsFailed": [
+        52294809838,
+        52673472820,
+        52908053176,
+        53036457539
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0207,
+        0.1277
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-11988872, -60, -7630513) Staircut: Not through; 0 @0,0,4 End: Nether: Through the portal to the Nether - Walk to the portal; 23 @1,0,0 End: Nether: waiting for a feasible step; 24 @1,0,0 End: Nether: Through the portal to the Nether - Walk to the portal; 28 @1,0,0 End: Nether: Through the portal to the Nether - Down its own way to the portal: to where it begins; 35 @2,1,0 End: Nether: waiting fo",
+          "run": 52882021582,
+          "sha": "006e3062a638ec1b1278deaf16a488f0615ba6d4",
+          "shard": 4,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(-14855370, -60, 7607991) Staircut: Not through; 0 @0,0,4 End: Nether: Through the portal to the Nether - Walk to the portal; 23 @1,0,0 End: Nether: waiting for a feasible step; 24 @1,0,0 End: Nether: Through the portal to the Nether - Walk to the portal; 27 @1,0,0 End: Nether: Through the portal to the Nether - Down its own way to the portal: to where it begins; 35 @2,1,0 End: Nether: waiting for",
+          "run": 52917304882,
+          "sha": "c967a8ce3c163ee2d44f69d505b4862c0ce0da68",
+          "shard": 4,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(-13296036, -60, -13055619) Staircut: Not through; 0 @0,0,4 End: Nether: Through the portal to the Nether - Walk into the portal; 1 @0,0,4 End: Nether: Through the portal to the Nether - Walk to the portal; 25 @1,0,0 End: Nether: waiting for a feasible step; 26 @1,0,0 End: Nether: Through the portal to the Nether - Walk to the portal; 29 @1,0,0 End: Nether: Through the portal to the Nether - Down ",
+          "run": 53075152903,
+          "sha": "c555fa33f5b4b0771e34ea02c87ae23baace88d4",
+          "shard": 4,
+          "staging": false
+        }
+      ],
+      "executions": 60,
+      "failures": 4,
+      "fixture": "nativeknownwaygametests.cutsinceitgivesthestairsupanddigs",
+      "provenNondeterministicInRuns": [
+        53075152903,
+        53132205459
+      ],
+      "rate": 0.0667,
+      "runsFailed": [
+        52882021582,
+        52917304882,
+        53075152903,
+        53132205459
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0262,
+        0.1593
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-7382222, -60, 13429410) Taken up again at 2998; Done: The Nether portal is built and lit; F-25c4hp takes up again: FrameFarRound at -7382194, -52, 13429457 its frame at -7382193, -52, 13429450, 8 obsidian in it, let go from - for put in by a fixture; it had no other",
+          "run": 52847242043,
+          "sha": "64737147543af8e39ccbb7242a3d5b1c19e179e0",
+          "shard": 4,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(9853812, -60, 11167293) Taken up again at 2998; Done: The Nether portal is built and lit; F-25c4hp takes up again: FrameFarRound at 9853840, -52, 11167340 its frame at 9853841, -52, 11167333, 8 obsidian in it, let go from - for put in by a fixture; it had no other",
+          "run": 53047040921,
+          "sha": "12241ce1818a052c327394bbab6ce02fd8ae8fcf",
+          "shard": 4,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(3154928, -60, 3508111) Taken up again at 2997; Done: The Nether portal is built and lit; F-25c4hp takes up again: FrameFarRound at 3154956, -52, 3508158 its frame at 3154957, -52, 3508151, 8 obsidian in it, let go from - for put in by a fixture; it had no other",
+          "run": 53210734515,
+          "sha": "6d700377c86c54a2e10be1560a4c790b19979ab6",
+          "shard": 4,
+          "staging": false
+        }
+      ],
+      "executions": 75,
+      "failures": 3,
+      "fixture": "nativeframeagaingametests.aframefarroundisnotgonebackto",
+      "provenNondeterministicInRuns": [
+        53210734515
+      ],
+      "rate": 0.04,
+      "runsFailed": [
+        52847242043,
+        53047040921,
+        53210734515
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0137,
+        0.1111
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-3540219, -60, -3828560) Seer: STAGING: opened at 2416, one in sight for 20 ticks",
+          "run": 52354917779,
+          "sha": "4f8f7c9a204d2f9cddd5ac7cf84d9da80d1be538",
+          "shard": 1,
+          "staging": true
+        },
+        {
+          "attempt": 1,
+          "message": "(1499444, -60, -5944842) Seer: STAGING: opened at 2415, one in sight for 11 ticks",
+          "run": 53102531342,
+          "sha": "f8767e17597d9292a6c738682a9eb6f12dd1f94a",
+          "shard": 1,
+          "staging": true
+        },
+        {
+          "attempt": 1,
+          "message": "(-2557212, -60, -12129636) Seer: STAGING: opened at 2418, one in sight for 20 ticks",
+          "run": 53220040295,
+          "sha": "eb08e9dd394e8dfc46e6ef39c9f774d864c2a51b",
+          "shard": 1,
+          "staging": true
+        }
+      ],
+      "executions": 69,
+      "failures": 3,
+      "fixture": "nativeshutingametests.withoneoftheminsightitsplanwaits",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0435,
+      "runsFailed": [
+        52354917779,
+        53102531342,
+        53220040295
+      ],
+      "stagingFailures": 3,
+      "wilson95": [
+        0.0149,
+        0.1202
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 2,
+          "message": "(9569635, -60, -12174005) Died: Blazestarve, 588 ticks in: died true; health 0.0; blaze fights started 0, broken off \"Badly hurt\" 0; stuck spells 0, rescues asked 0; the blaze alive; End: Nether: Take cover from blaze; End: Nether: Out of the blaze's sight: a moment, to look on; End: Nether: Out of the blaze's sight: a moment; End: Nether: Keep behind cover from blaze",
+          "run": 52420547580,
+          "sha": "99a24835acbbff66f86accb6761bd3d27872d51c",
+          "shard": 3,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(9606251, -60, -5096137) Died: Blazestarve, 388 ticks in: died true; health 0.0; blaze fights started 0, broken off \"Badly hurt\" 0; stuck spells 0, rescues asked 0; the blaze alive; End: Nether: Take cover from blaze; End: Nether: Out of the blaze's sight: a moment, to look on; End: Nether: Out of the blaze's sight: a moment; End: Nether: Keep behind cover from blaze",
+          "run": 53152024558,
+          "sha": "7a570c8e064ffeb19455b3a96ece3f5768165242",
+          "shard": 3,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 2,
+      "fixture": "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain",
+      "provenNondeterministicInRuns": [
+        52420547580
+      ],
+      "rate": 0.0263,
+      "runsFailed": [
+        52420547580,
+        53152024558
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0072,
+        0.091
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 2,
+          "message": "(-11128211, -60, 6998916) Not back within 1000 ticks: crossed at 338, back at 1049, food 12, 0 food kind(s) held; 11 hold line(s) Gatelimit crossing held: nothing to eat (food 12, saturation 0.0): Look for food before going through (F-25c6j1); lowest while held 2147483647; step lines [Gatelimit steps through the portal from overworld: food 12, saturation 0.0, food held none (F-25c6j), health 20.0,",
+          "run": 52294809838,
+          "sha": "5831054a6a7c8f1fad28a65bfdc5e9618aad873c",
+          "shard": 3,
+          "staging": false
+        },
+        {
+          "attempt": 1,
+          "message": "(558480, -60, 10220417) Not back within 1000 ticks: crossed at 332, back at 1064, food 12, 0 food kind(s) held; 11 hold line(s) Gatelimit crossing held: nothing to eat (food 12, saturation 0.0): Look for food before going through (F-25c6j1); lowest while held 2147483647; step lines [Gatelimit steps through the portal from overworld: food 12, saturation 0.0, food held none (F-25c6j), health 20.0, a",
+          "run": 53107978173,
+          "sha": "2212ba7f61a76ff39d4ddf437a852e98bb47e47e",
+          "shard": 3,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 2,
+      "fixture": "nativehungrycrossinggametests.afterawholedayhelditisletthroughandstays",
+      "provenNondeterministicInRuns": [
+        52294809838
+      ],
+      "rate": 0.0263,
+      "runsFailed": [
+        52294809838,
+        53107978173
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0072,
+        0.091
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(5480668, -60, -7018441) The blaze alive: 900 ticks; killed 0; health lost 9.0; shield up 27 ticks; fights 2; waited out 1; shots that hit 1, 0 with the shield up; shield up with all alive 0 ticks; out of its sight 0; lost sight 1; from the wall on fighting 214 ticks with it in sight and 70 without, else 235 and 362; in the end the player 7.3 from where it stood, the blaze 3.5 off, 0.0 up, 10.0 fr",
+          "run": 52295551698,
+          "sha": "3028a2559a751f8fbee11559bb2587413bbe3c8c",
+          "shard": 5,
+          "staging": false
+        }
+      ],
+      "executions": 77,
+      "failures": 1,
+      "fixture": "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.013,
+      "runsFailed": [
+        52295551698
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.07
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-14853817, -60, 7602466) The librarian kept out of its front until the job block is in: at (1.6509497072547674, 1.0, 5.240521941334009), 1511 ticks after its front's rail came up",
+          "run": 52917304882,
+          "sha": "c967a8ce3c163ee2d44f69d505b4862c0ce0da68",
+          "shard": 4,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativebringgametests.alibrarianthatstrollsisheldinaboatwhilethelineislaid",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0132,
+      "runsFailed": [
+        52917304882
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-13264484, -60, 3030447) Staged: the librarian's boat set off the line as the cart rolled; no push was ever reached: given up 'No rail line with room for the librarian in its boat from where it sits.' / door, then 'No rail line with room for the librarian in its boat from where it sits.' / door",
+          "run": 52327994949,
+          "sha": "9e0c0f4d4774cee0b517700ebade50f84bfe6a2e",
+          "shard": 4,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativebringgametests.givenupwiththecartdownhalstillputsitshallsdoorback",
+      "provenNondeterministicInRuns": [
+        52327994949
+      ],
+      "rate": 0.0132,
+      "runsFailed": [
+        52327994949
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-3035828, -60, -2461168) Not met: COMES after 2401 ticks: 13.0 health, bar 11, 0 raw, 0 cooked, furnace down, first down at 10, lit at 22, begun 1 done 0 let go 1; Iron: Mine iron ore (0/18) - Branch mine for iron: clear -3035819, -55, -2461157",
+          "run": 52420547580,
+          "sha": "99a24835acbbff66f86accb6761bd3d27872d51c",
+          "shard": 3,
+          "staging": false
+        }
+      ],
+      "executions": 75,
+      "failures": 1,
+      "fixture": "nativecookfirstgametests.azombiecomesasitcooksandithasitsfurnaceandmeatafter",
+      "provenNondeterministicInRuns": [
+        52420547580
+      ],
+      "rate": 0.0133,
+      "runsFailed": [
+        52420547580
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0024,
+        0.0717
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(8457592, -60, 11395188) Shot: 1: Starting: Build a Nether portal @ 0, 0, 0 health 20; 61: Iron: fight back - Fight skeleton @ 3, 0, -2 health 20; 121: Iron: fight back - Fight skeleton @ 3, 1, -3 health 20; 181: Iron: fight back - Fight skeleton @ 4, 1, -8 health 20; 241: Iron: fight back - Fight skeleton @ 7, 1, -12 health 20; 301: Iron: fight back - Fight skeleton @ 11, 1, -13 health 20; 361: I",
+          "run": 52294809838,
+          "sha": "5831054a6a7c8f1fad28a65bfdc5e9618aad873c",
+          "shard": 6,
+          "staging": false
+        }
+      ],
+      "executions": 74,
+      "failures": 1,
+      "fixture": "nativecovegametests.afloatbyashorewithaskeletononititlives",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0135,
+      "runsFailed": [
+        52294809838
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0024,
+        0.0727
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-3259277, -60, 941641) Died: Coverclose, 5 ticks in: died true; health 0.0; first cover step at 3, first cover -1 ticks after; cover refused 0, cells passed over 0; its own box in the first cover cell true; the blaze alive; its steps: End: Nether: Take cover from blaze: to the middle",
+          "run": 52890387146,
+          "sha": "a3b87c3293c3b3b1e76e86c5a0571de743796d29",
+          "shard": 5,
+          "staging": false
+        }
+      ],
+      "executions": 77,
+      "failures": 1,
+      "fixture": "nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover",
+      "provenNondeterministicInRuns": [
+        52890387146
+      ],
+      "rate": 0.013,
+      "runsFailed": [
+        52890387146
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.07
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(6430738, -60, -334945) Died: Offmiddle, 95 ticks in: died true; health 0.0; cover begun at 0, up or out of sight 16 ticks after; placed 4, refused 0 []; said 1; 1 arrows struck it; its steps: @0 Starting: Build a Nether portal; @1 Wood: fight back - Take cover from skeleton: to the middle; @10 Wood: fight back - Take cover from skeleton; @23 Wood: fight back - Back off from skeleton; @30 Wood: fi",
+          "run": 52341460391,
+          "sha": "0aa6ee9ef7bf3239004acac71f3560296788ba45",
+          "shard": 6,
+          "staging": false
+        }
+      ],
+      "executions": 74,
+      "failures": 1,
+      "fixture": "nativecovermiddlegametests.nearitsblocksedgeunderarrowsitscovergoesup",
+      "provenNondeterministicInRuns": [
+        52341460391
+      ],
+      "rate": 0.0135,
+      "runsFailed": [
+        52341460391
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0024,
+        0.0727
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(9854901, -60, 11160691) NOT TESTED: no flame set: 102 ticks; fights 1; health lost 0.0, to fire 0.0; most cuts in a spell 0; flames at its feet 0, longest in one 0; nearest 4.2; the foe dead; flame false",
+          "run": 53047040921,
+          "sha": "12241ce1818a052c327394bbab6ce02fd8ae8fcf",
+          "shard": 4,
+          "staging": true
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativeflamebetweengametests.aflameatitsfeetisleftandthefightgoeson",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0132,
+      "runsFailed": [
+        53047040921
+      ],
+      "stagingFailures": 1,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(632955, -60, 1034733) The tenth not cast at 1198; Iron: waiting for a feasible step; F-25c4hq: PlaceBat [Cast: corner at 632984, -52, 1034773] of its frame at 632984, -52, 1034773 refused (in the way: bat); tries it again in a second",
+          "run": 53107978173,
+          "sha": "2212ba7f61a76ff39d4ddf437a852e98bb47e47e",
+          "shard": 5,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativeframeplacetakengametests.abatinitscornersplaceiswaitedfor",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0132,
+      "runsFailed": [
+        53107978173
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(5381375, -60, 2898157) Rests on in its sight at ten health or more: Cornered, ghast, DEAD_END: 532 ticks in, first out of its sight at 15, in its sight 204 ticks, resting there 35 (21 at ten health or more), in its box 0 and in its sight there 0, 0 walk(s) out of it, alive, health 14.4; End: Nether: heal before going on; End: Blaze rods: Look for blazes about the fortress - Walk along the fortres",
+          "run": 52836222439,
+          "sha": "8c558b15264985bc33437bd7db9b70aeb1575133",
+          "shard": 4,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativeghastrestgametests.hurtatatunnelsendwithnoblocksitdoesnotrestonintheghastssight",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0132,
+      "runsFailed": [
+        52836222439
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(8813949, -60, -10441211) No flip: at most one fight broken off: died at tick 140; hoglin 13 of 40; 3 hoglin fight(s) started, 2 broken off badly hurt; steps [Wood: fight back - Out of the hoglin's reach: pillar up, Wood: fight back - Fight hoglin, Wood: fight back - Out of the hoglin's reach: pillar up, Wood: fight back - Fight hoglin, Wood: fight back - Out of the hoglin's reach: pillar up, Wood",
+          "run": 52327994949,
+          "sha": "9e0c0f4d4774cee0b517700ebade50f84bfe6a2e",
+          "shard": 5,
+          "staging": false
+        }
+      ],
+      "executions": 77,
+      "failures": 1,
+      "fixture": "nativehoglinflipgametests.badlyhurtjuststruckbyahoglinsixoffitgoesupratherthanflip",
+      "provenNondeterministicInRuns": [
+        52327994949
+      ],
+      "rate": 0.013,
+      "runsFailed": [
+        52327994949
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.07
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(3742249, -60, 4710884) Interrupted: passed false, lava false, ended true, 6 ticks, 0 rises, 0 at a wall, at -3.43, 0.00, -1.53 from its start",
+          "run": 52294809838,
+          "sha": "5831054a6a7c8f1fad28a65bfdc5e9618aad873c",
+          "shard": 1,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativelavasidewalkgametests.cutoffasitlinesupandaskedagainitgoesthrough",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0132,
+      "runsFailed": [
+        52294809838
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(4249790, -60, -5245030) Went exploring with its obsidian left in the water: ... for logs: step up; Climb toward the surface for logs: back the way it came; Jump down from the ledge; Obsidian: waiting for a feasible step; try elsewhere, toward 4249773, -56, -5245028; Climb toward the surface for logs: to the wall; Climb toward the surface for logs: back the way it came; Climb toward the surface fo",
+          "run": 53036457539,
+          "sha": "171c6f509a66ddcfe9745dd56d18f3b5e00acca3",
+          "shard": 4,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativeobsidianpickupgametests.thewatertakenbackitslastflowstilldrainingtheobsidianispickedupfirst",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0132,
+      "runsFailed": [
+        53036457539
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(10701304, -60, 14313723) The pair and two calves penned: 1 and 2; cows about [cow 05580459 at 10701345, -53, 14313792 OUT, cow a6e26902 at 10701367, -53, 14313792 in, calf 1bc2b5c9 at 10701369, -53, 14313794 in, calf 6148de1b at 10701369, -53, 14313793 in]",
+          "run": 52893145938,
+          "sha": "79aeed20ba1168eb992fd40d599dc63383f4fa11",
+          "shard": 5,
+          "staging": false
+        }
+      ],
+      "executions": 77,
+      "failures": 1,
+      "fixture": "nativeownranchgametests.acalfinthegatewayisbroughtinfirstandthecowbehinditafter",
+      "provenNondeterministicInRuns": [
+        52893145938
+      ],
+      "rate": 0.013,
+      "runsFailed": [
+        52893145938
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.07
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-8367858, -60, 6809952) Shut: FEW_BLOCKS after 349 ticks at 16, 11, 16, 0.3 off, farthest 7.7, up and back 1 time(s), under water 199 ticks, asked to shut it 1 time(s), health 20.0: Iron: Get out of the water: shut the opening at -8363843, -34, 6809968",
+          "run": 53047082991,
+          "sha": "2a29da61cd6d92f9407745d7f36f43ca10a57231",
+          "shard": 5,
+          "staging": false
+        }
+      ],
+      "executions": 57,
+      "failures": 1,
+      "fixture": "nativeshutopeninggametests.withfewblocksitswimsasever",
+      "provenNondeterministicInRuns": [
+        53047082991
+      ],
+      "rate": 0.0175,
+      "runsFailed": [
+        53047082991
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0031,
+        0.0929
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-13296148, -60, -13060602) Struck from behind by a zombie that kept pace, it broke off its back-off and fought: Struck back-off (Struckpace): lived, health 7.74, all three dead; its back-off ended CANCELLED: Struck backing off; fight back [Back off from zombie] @100; fought within 15 ticks false, walked on false; the zombie off by tick after the blow: 0:1.1 1:1.1 2:1.1 3:1.1 4:1.1 5:1.1 6:1.1 7:1",
+          "run": 53075152903,
+          "sha": "c555fa33f5b4b0771e34ea02c87ae23baace88d4",
+          "shard": 4,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativestruckbackoffgametests.struckfrombehindbyonethatkeepspaceitturnsandfights",
+      "provenNondeterministicInRuns": [
+        53075152903
+      ],
+      "rate": 0.0132,
+      "runsFailed": [
+        53075152903
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(11040092, -60, 14290132) F-25c4gz NONE: off for its iron with its table, and no step for logs after: NONE: first step toward iron at 58, its table not carried then; a step for logs after it at 2182 (End: Prepare: The Nether trip's kit: iron chestplate - Climb toward the surface for logs: clear 11040105, -52, 14290171); a chestplate at -1; its lines [@4 F-25c4gz: Tablenone at 11040132, -44, 142901",
+          "run": 52303628722,
+          "sha": "a185266852c714ea118a07833289287c08ddf13e",
+          "shard": 6,
+          "staging": false
+        }
+      ],
+      "executions": 74,
+      "failures": 1,
+      "fixture": "nativetablealonggametests.withnotreeanywhereittakesitstablealong",
+      "provenNondeterministicInRuns": [
+        52303628722
+      ],
+      "rate": 0.0135,
+      "runsFailed": [
+        52303628722
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0024,
+        0.0727
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-807626, -60, 10683771) Flint dug from the gravel at hand in 6000 ticks: 0: 0, 0, 0 Starting: Find the End portal; 300: 4, 0, -6 Iron: on the way, for what comes later - Set down gravel to dig for flint; 600: 4, 0, -14 Iron: on the way, for what comes later - Dig gravel for flint; 900: 10, 0, -16 Iron: Craft spare sticks for later pickaxes - Craft stick; 1200: 11, -2, -16 Iron: Mine cobblestone f",
+          "run": 52303628722,
+          "sha": "a185266852c714ea118a07833289287c08ddf13e",
+          "shard": 5,
+          "staging": false
+        }
+      ],
+      "executions": 77,
+      "failures": 1,
+      "fixture": "nativetoolsfirstgametests.withapickaxeitstilltakesflintfromthegravelathand",
+      "provenNondeterministicInRuns": [
+        52303628722
+      ],
+      "rate": 0.013,
+      "runsFailed": [
+        52303628722
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.07
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(13145853, -60, 628044) Into the lava: in lava true, died false, hoglin killed false; 80 ticks, 1 blows taken, 4 landed, health 15.8; came down nearest -2.70 from the lava, carried furthest 7.13; 1 lines of E-07e4's: Hogcost fought a heavy hitter with lava 5.1 behind it: stayed, no better ground, jumps as before; 5 looks, 0 steps, stayed 5; of CPU time the longest look 0.90 ms, 0 over 2 ms, by the",
+          "run": 52889055010,
+          "sha": "52520ac9c5cf1bf9c6485fad8be5915a4dabe6e5",
+          "shard": 3,
+          "staging": false
+        }
+      ],
+      "executions": 76,
+      "failures": 1,
+      "fixture": "nativetosslengthgametests.betweentwolavaswithnobettergrounditfightsahoglinnoworse",
+      "provenNondeterministicInRuns": [
+        52889055010
+      ],
+      "rate": 0.0132,
+      "runsFailed": [
+        52889055010
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0023,
+        0.0708
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-1373090, -60, 4208137) Not fought in 551 ticks, the creeper gone",
+          "run": 53047082991,
+          "sha": "2a29da61cd6d92f9407745d7f36f43ca10a57231",
+          "shard": 2,
+          "staging": false
+        }
+      ],
+      "executions": 73,
+      "failures": 1,
+      "fixture": "nativeunreachedfoegametests.oncethecreepercancomeitisfought",
+      "provenNondeterministicInRuns": [
+        53047082991
+      ],
+      "rate": 0.0137,
+      "runsFailed": [
+        53047082991
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0024,
+        0.0736
+      ]
+    },
+    {
+      "examples": [
+        {
+          "attempt": 1,
+          "message": "(-11985580, -60, -14369529) Replay 1: Raa79b8b_1 was slain by Zombie Villager; died again, as it did (Echo was slain by Zombie)",
+          "run": 53108033266,
+          "sha": "9da19766bf3d4fa23f00c7c93e4545fe6cd0d552",
+          "shard": 1,
+          "staging": false
+        }
+      ],
+      "executions": 74,
+      "failures": 1,
+      "fixture": "replaygametests.echo-73670_1",
+      "provenNondeterministicInRuns": [],
+      "rate": 0.0135,
+      "runsFailed": [
+        53108033266
+      ],
+      "stagingFailures": 0,
+      "wilson95": [
+        0.0024,
+        0.0727
+      ]
+    }
+  ],
+  "firstAttempts": [
+    {
+      "branch": "claude/f25c6p24-baby-said-1228",
+      "cases": 2225,
+      "created": "2026-12-28T12:27:13Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress",
+        "nativecovegametests.afloatbyashorewithaskeletononititlives",
+        "nativelavasidewalkgametests.cutoffasitlinesupandaskedagainitgoesthrough"
+      ],
+      "run": 52294809838,
+      "sha": "5831054a6a7c8f1fad28a65bfdc5e9618aad873c",
+      "suiteSeconds": 12365.0
+    },
+    {
+      "branch": "claude/f22c267-seal-after-first-look-1228",
+      "cases": 2224,
+      "created": "2026-12-28T12:31:40Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeblazerhythmgametests.ablazebehindawallasitlightsupisclosedon"
+      ],
+      "run": 52295551698,
+      "sha": "3028a2559a751f8fbee11559bb2587413bbe3c8c",
+      "suiteSeconds": 12333.2
+    },
+    {
+      "branch": "claude/f25c4hg-look-up-1228",
+      "cases": 2226,
+      "created": "2026-12-28T12:56:27Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52299550052,
+      "sha": "a2cb79c053c35a53a78fa94930af2c8cae250af5",
+      "suiteSeconds": 11700.9
+    },
+    {
+      "branch": "claude/train-1228-94",
+      "cases": 2247,
+      "created": "2026-12-28T13:11:52Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52302127489,
+      "sha": "5e5d85c8cc9a91386fa91aafb0fa18a2083b4836",
+      "suiteSeconds": 12071.2
+    },
+    {
+      "branch": "claude/f25c4hz-dig-back-clock-1228",
+      "cases": 2225,
+      "created": "2026-12-28T13:20:43Z",
+      "event": "pull_request",
+      "failed": [
+        "nativetablealonggametests.withnotreeanywhereittakesitstablealong",
+        "nativetoolsfirstgametests.withapickaxeitstilltakesflintfromthegravelathand"
+      ],
+      "run": 52303628722,
+      "sha": "a185266852c714ea118a07833289287c08ddf13e",
+      "suiteSeconds": 12026.6
+    },
+    {
+      "branch": "claude/f25c6k50-known-way-1228",
+      "cases": 2232,
+      "created": "2026-12-28T13:28:58Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52305027076,
+      "sha": "629322c6e24032a66b9c7542fac2a7f09f4cb9e0",
+      "suiteSeconds": 12618.3
+    },
+    {
+      "branch": "main",
+      "cases": 2247,
+      "created": "2026-12-28T13:53:07Z",
+      "event": "push",
+      "failed": [],
+      "run": 52309105646,
+      "sha": "ac43531e79cfaa8afe1f72d490d0333d2c6be564",
+      "suiteSeconds": 11605.4
+    },
+    {
+      "branch": "claude/f25c4ia-carpet-retreat-1228",
+      "cases": 2250,
+      "created": "2026-12-28T13:54:21Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52309311188,
+      "sha": "8a2bf759432a4d189e7af89d424ff9f26510e620",
+      "suiteSeconds": 12207.7
+    },
+    {
+      "branch": "claude/f25c6i35a-room-for-rods-1228",
+      "cases": 2256,
+      "created": "2026-12-28T14:00:27Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52310323357,
+      "sha": "09777ddacc9773d16afa1b16b1f25c982b617a13",
+      "suiteSeconds": 11646.4
+    },
+    {
+      "branch": "claude/ci-green-1228-outside-ground",
+      "cases": 2251,
+      "created": "2026-12-28T14:01:28Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52310515437,
+      "sha": "276869fe59fef4b0e602f44bc978994b026383fc",
+      "suiteSeconds": 11827.1
+    },
+    {
+      "branch": "claude/f25c6p24-baby-said-1228",
+      "cases": 2248,
+      "created": "2026-12-28T14:03:50Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52310923273,
+      "sha": "9a9a63a5597e274c48ac7e55975e048a694cc725",
+      "suiteSeconds": 12147.6
+    },
+    {
+      "branch": "claude/f25c4eo7-shut-1228",
+      "cases": 2251,
+      "created": "2026-12-28T14:49:26Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52319057192,
+      "sha": "789dc66c6228f86408aaafc17f7316f4021749b1",
+      "suiteSeconds": 12214.5
+    },
+    {
+      "branch": "claude/f25c4ic-dug-away-1228",
+      "cases": 2250,
+      "created": "2026-12-28T15:08:13Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52322421595,
+      "sha": "20ede7127acbf06f6a8156e080e933f198337cf3",
+      "suiteSeconds": 11820.6
+    },
+    {
+      "branch": "claude/train-1228-95",
+      "cases": 2271,
+      "created": "2026-12-28T15:11:04Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52322958252,
+      "sha": "3d752ab8e9e23ce33c492ab11625f1dd7a14c748",
+      "suiteSeconds": 12301.7
+    },
+    {
+      "branch": "claude/f22c275-cut-first-1228",
+      "cases": 2247,
+      "created": "2026-12-28T15:34:53Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52327305800,
+      "sha": "fed0187e1deb9ac7ce51e5ac6866a85ffcaaa11d",
+      "suiteSeconds": 11676.3
+    },
+    {
+      "branch": "claude/f25c6i17i-look-gives-way-1228",
+      "cases": 2249,
+      "created": "2026-12-28T15:38:42Z",
+      "event": "pull_request",
+      "failed": [
+        "nativebringgametests.givenupwiththecartdownhalstillputsitshallsdoorback",
+        "nativehoglinflipgametests.badlyhurtjuststruckbyahoglinsixoffitgoesupratherthanflip"
+      ],
+      "run": 52327994949,
+      "sha": "9e0c0f4d4774cee0b517700ebade50f84bfe6a2e",
+      "suiteSeconds": 11599.7
+    },
+    {
+      "branch": "claude/f25c6n46-by-its-toes-1228",
+      "cases": 2252,
+      "created": "2026-12-28T15:52:43Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52330493238,
+      "sha": "fda49b5dcc57a2fb868cbba3619426c0a6391e0e",
+      "suiteSeconds": 11840.4
+    },
+    {
+      "branch": "main",
+      "cases": 2271,
+      "created": "2026-12-28T15:53:05Z",
+      "event": "push",
+      "failed": [],
+      "run": 52330555776,
+      "sha": "d51be9591ba1a3cf8da3bfb4880ace4f072d780a",
+      "suiteSeconds": 11860.2
+    },
+    {
+      "branch": "claude/train-1228-96",
+      "cases": 2289,
+      "created": "2026-12-28T16:53:38Z",
+      "event": "pull_request",
+      "failed": [
+        "nativecovermiddlegametests.nearitsblocksedgeunderarrowsitscovergoesup"
+      ],
+      "run": 52341460391,
+      "sha": "0aa6ee9ef7bf3239004acac71f3560296788ba45",
+      "suiteSeconds": 12528.5
+    },
+    {
+      "branch": "claude/f25c4ib-e40c21-1228",
+      "cases": 2271,
+      "created": "2026-12-28T17:13:19Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52345001285,
+      "sha": "ab7ecc4194a16d4a9c3518cc63b8f6f9f08e004f",
+      "suiteSeconds": 12011.9
+    },
+    {
+      "branch": "main",
+      "cases": 2289,
+      "created": "2026-12-28T18:09:39Z",
+      "event": "push",
+      "failed": [
+        "nativeshutingametests.withoneoftheminsightitsplanwaits"
+      ],
+      "run": 52354917779,
+      "sha": "4f8f7c9a204d2f9cddd5ac7cf84d9da80d1be538",
+      "suiteSeconds": 12661.8
+    },
+    {
+      "branch": "claude/train-1228-97",
+      "cases": 2290,
+      "created": "2026-12-28T18:34:29Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52359312560,
+      "sha": "b149803aead264adee201d906dad501fb3112d71",
+      "suiteSeconds": 12150.0
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-28T19:13:13Z",
+      "event": "push",
+      "failed": [],
+      "run": 52366115794,
+      "sha": "ab463b5d72aa6cd07844e67fe77253967769cad8",
+      "suiteSeconds": 12985.1
+    },
+    {
+      "branch": "feat/evaluation-intelligence",
+      "cases": 2290,
+      "created": "2026-12-29T00:53:23Z",
+      "event": "pull_request",
+      "failed": [
+        "nativecookfirstgametests.azombiecomesasitcooksandithasitsfurnaceandmeatafter"
+      ],
+      "run": 52420547580,
+      "sha": "99a24835acbbff66f86accb6761bd3d27872d51c",
+      "suiteSeconds": 12093.5
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-29T22:46:00Z",
+      "event": "push",
+      "failed": [],
+      "run": 52630354648,
+      "sha": "9dc1fdd5a8766944d98e9b291107259143dd469d",
+      "suiteSeconds": 12146.1
+    },
+    {
+      "branch": "feat/evaluation-view-mode",
+      "cases": 2290,
+      "created": "2026-12-30T03:04:12Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52667888548,
+      "sha": "6dc04431e3575dbe788728d0989de1566a710a27",
+      "suiteSeconds": 12179.1
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-30T03:45:10Z",
+      "event": "push",
+      "failed": [
+        "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress"
+      ],
+      "run": 52673472820,
+      "sha": "7ce3e54df9bb9e4a60fac11d6e1144b5c3551aa3",
+      "suiteSeconds": 12020.6
+    },
+    {
+      "branch": "design/signal-b",
+      "cases": 2290,
+      "created": "2026-12-30T20:43:18Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeghastrestgametests.hurtatatunnelsendwithnoblocksitdoesnotrestonintheghastssight"
+      ],
+      "run": 52836222439,
+      "sha": "8c558b15264985bc33437bd7db9b70aeb1575133",
+      "suiteSeconds": 12095.3
+    },
+    {
+      "branch": "design/signal-b",
+      "cases": 2290,
+      "created": "2026-12-30T21:51:10Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeframeagaingametests.aframefarroundisnotgonebackto"
+      ],
+      "run": 52847242043,
+      "sha": "64737147543af8e39ccbb7242a3d5b1c19e179e0",
+      "suiteSeconds": 12386.0
+    },
+    {
+      "branch": "design/signal-b",
+      "cases": 2290,
+      "created": "2026-12-30T22:38:55Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52854748150,
+      "sha": "07d3c9051d968f441d867d257bcbe5156992e849",
+      "suiteSeconds": 12545.5
+    },
+    {
+      "branch": "feat/rust-acceleration",
+      "cases": 2290,
+      "created": "2026-12-30T23:16:01Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52860309722,
+      "sha": "a2236aea04c42c1c66ef1bf557a7160e55fded46",
+      "suiteSeconds": 12236.6
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-30T23:22:33Z",
+      "event": "push",
+      "failed": [],
+      "run": 52861277062,
+      "sha": "624e7c67f8f71f84e9f603f4a4db28c8a913a6a1",
+      "suiteSeconds": 12383.1
+    },
+    {
+      "branch": "feat/rust-acceleration",
+      "cases": 2290,
+      "created": "2026-12-31T00:55:57Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52874486014,
+      "sha": "3e73303b297083c809dbab75a10a2edb64dbbcb6",
+      "suiteSeconds": 12346.5
+    },
+    {
+      "branch": "feat/rust-acceleration",
+      "cases": 2290,
+      "created": "2026-12-31T01:36:06Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52879828420,
+      "sha": "a93547cef352e670a908c969a1b10c9605dec552",
+      "suiteSeconds": 11901.4
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-31T01:53:10Z",
+      "event": "push",
+      "failed": [
+        "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives",
+        "nativeknownwaygametests.cutsinceitgivesthestairsupanddigs"
+      ],
+      "run": 52882021582,
+      "sha": "006e3062a638ec1b1278deaf16a488f0615ba6d4",
+      "suiteSeconds": 12719.2
+    },
+    {
+      "branch": "feat/rust-acceleration",
+      "cases": 2290,
+      "created": "2026-12-31T02:16:53Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52885041343,
+      "sha": "f40b6e39d46d0de2689ccdfcc949ba7df4ce9b25",
+      "suiteSeconds": 11902.3
+    },
+    {
+      "branch": "codex/open-ended-play-north-star",
+      "cases": 2290,
+      "created": "2026-12-31T02:48:30Z",
+      "event": "pull_request",
+      "failed": [
+        "nativetosslengthgametests.betweentwolavaswithnobettergrounditfightsahoglinnoworse"
+      ],
+      "run": 52889055010,
+      "sha": "52520ac9c5cf1bf9c6485fad8be5915a4dabe6e5",
+      "suiteSeconds": 12731.4
+    },
+    {
+      "branch": "feat/rust-acceleration",
+      "cases": 2290,
+      "created": "2026-12-31T02:59:29Z",
+      "event": "pull_request",
+      "failed": [
+        "nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover"
+      ],
+      "run": 52890387146,
+      "sha": "a3b87c3293c3b3b1e76e86c5a0571de743796d29",
+      "suiteSeconds": 12157.4
+    },
+    {
+      "branch": "feat/dashboard-overview-goals",
+      "cases": 2290,
+      "created": "2026-12-31T03:20:59Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeownranchgametests.acalfinthegatewayisbroughtinfirstandthecowbehinditafter"
+      ],
+      "run": 52893145938,
+      "sha": "79aeed20ba1168eb992fd40d599dc63383f4fa11",
+      "suiteSeconds": 12920.6
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-31T04:01:58Z",
+      "event": "push",
+      "failed": [],
+      "run": 52898156679,
+      "sha": "e941ea4e4e82a52bb840ecabfb4d288bc1ef59f4",
+      "suiteSeconds": 12310.8
+    },
+    {
+      "branch": "feat/rust-acceleration",
+      "cases": 2290,
+      "created": "2026-12-31T04:26:10Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52901214678,
+      "sha": "eeeda5fe038863170fd058c18021cc3f1c830b76",
+      "suiteSeconds": 12329.6
+    },
+    {
+      "branch": "feat/dashboard-overview-goals",
+      "cases": 2290,
+      "created": "2026-12-31T04:41:03Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52903040436,
+      "sha": "9442948e504bf7e4da7862bcf9267249084e72d2",
+      "suiteSeconds": 12100.1
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-31T05:10:04Z",
+      "event": "push",
+      "failed": [],
+      "run": 52906491140,
+      "sha": "50f858199a9912ac0fd7255b5facbb83b2a7eeec",
+      "suiteSeconds": 12744.4
+    },
+    {
+      "branch": "feat/native-simulation-fidelity",
+      "cases": 2290,
+      "created": "2026-12-31T05:11:13Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 52906641538,
+      "sha": "c0b87dc82887d7c2acb377dacf3057e5712743bf",
+      "suiteSeconds": 12362.2
+    },
+    {
+      "branch": "feat/dashboard-overview-goals",
+      "cases": 2290,
+      "created": "2026-12-31T05:22:39Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress"
+      ],
+      "run": 52908053176,
+      "sha": "09d2d2b98177c88518b935777eecc8b631e5dffd",
+      "suiteSeconds": 12305.5
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-31T06:38:43Z",
+      "event": "push",
+      "failed": [
+        "nativebringgametests.alibrarianthatstrollsisheldinaboatwhilethelineislaid",
+        "nativeknownwaygametests.cutsinceitgivesthestairsupanddigs"
+      ],
+      "run": 52917304882,
+      "sha": "c967a8ce3c163ee2d44f69d505b4862c0ce0da68",
+      "suiteSeconds": 12669.2
+    },
+    {
+      "branch": "feat/native-simulation-fidelity",
+      "cases": 2290,
+      "created": "2026-12-31T20:09:21Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53030871052,
+      "sha": "cbff4965a3778c9d00088a292d4ff8be64eb957e",
+      "suiteSeconds": 12036.3
+    },
+    {
+      "branch": "docs/kindred-50-runtime",
+      "cases": 2290,
+      "created": "2026-12-31T20:33:29Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53034085740,
+      "sha": "3447b90d53bb3433003eb4a9d5ac599cfc3f2d71",
+      "suiteSeconds": 11591.3
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-31T20:51:55Z",
+      "event": "push",
+      "failed": [
+        "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress",
+        "nativeobsidianpickupgametests.thewatertakenbackitslastflowstilldrainingtheobsidianispickedupfirst"
+      ],
+      "run": 53036457539,
+      "sha": "171c6f509a66ddcfe9745dd56d18f3b5e00acca3",
+      "suiteSeconds": 12540.0
+    },
+    {
+      "branch": "experiment/native-pace-ab",
+      "cases": 2290,
+      "created": "2026-12-31T21:14:43Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53039412271,
+      "sha": "8f47f9e798bc0b19cabe6a9bb3d40f2de702bedf",
+      "suiteSeconds": 11609.4
+    },
+    {
+      "branch": "feat/phase2-combat-drowning-fidelity",
+      "cases": 2290,
+      "created": "2026-12-31T21:31:13Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53041533251,
+      "sha": "19f4d9458335ac30ff2c9fcc87d8442bce397fdb",
+      "suiteSeconds": 12670.8
+    },
+    {
+      "branch": "experiment/native-pace-ab",
+      "cases": 2290,
+      "created": "2026-12-31T22:02:35Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53045366880,
+      "sha": "2dfb30265f4fe2840b7d8b164672e28b6f689f67",
+      "suiteSeconds": 12504.7
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2026-12-31T22:15:57Z",
+      "event": "push",
+      "failed": [
+        "nativeflamebetweengametests.aflameatitsfeetisleftandthefightgoeson",
+        "nativeframeagaingametests.aframefarroundisnotgonebackto"
+      ],
+      "run": 53047040921,
+      "sha": "12241ce1818a052c327394bbab6ce02fd8ae8fcf",
+      "suiteSeconds": 12186.2
+    },
+    {
+      "branch": "feat/phase3-escape-fidelity",
+      "cases": 2290,
+      "created": "2026-12-31T22:16:18Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeshutopeninggametests.withfewblocksitswimsasever",
+        "nativeunreachedfoegametests.oncethecreepercancomeitisfought"
+      ],
+      "run": 53047082991,
+      "sha": "2a29da61cd6d92f9407745d7f36f43ca10a57231",
+      "suiteSeconds": 12691.3
+    },
+    {
+      "branch": "experiment/adaptive-native-pacing",
+      "cases": 2290,
+      "created": "2027-01-01T00:30:54Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53062583386,
+      "sha": "3c1482fc221d44de8be2471d6bbc8c36249d87e6",
+      "suiteSeconds": 6989.1
+    },
+    {
+      "branch": "docs/experiential-learning-initiative",
+      "cases": 2290,
+      "created": "2027-01-01T00:54:59Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53065408074,
+      "sha": "0f8ef233dd85af9efb2fdaa1b816a7e29ff4816c",
+      "suiteSeconds": 11823.1
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2027-01-01T01:37:00Z",
+      "event": "push",
+      "failed": [],
+      "run": 53070235938,
+      "sha": "b6135a8b16d4a2b149e6e29a9603c2f2afd2f259",
+      "suiteSeconds": 13070.8
+    },
+    {
+      "branch": "feat/phase3-escape-fidelity",
+      "cases": 2290,
+      "created": "2027-01-01T02:17:21Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53074728240,
+      "sha": "74ea586a0431939a92d32816fe3fe3d44cbcd4e0",
+      "suiteSeconds": 12349.1
+    },
+    {
+      "branch": "docs/claude-session-handoff",
+      "cases": 2290,
+      "created": "2027-01-01T02:21:08Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeknownwaygametests.cutsinceitgivesthestairsupanddigs",
+        "nativestruckbackoffgametests.struckfrombehindbyonethatkeepspaceitturnsandfights"
+      ],
+      "run": 53075152903,
+      "sha": "c555fa33f5b4b0771e34ea02c87ae23baace88d4",
+      "suiteSeconds": 12285.6
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2027-01-01T03:02:40Z",
+      "event": "push",
+      "failed": [],
+      "run": 53079569087,
+      "sha": "bed5db64905941a439f83a89641a99da5a8e13d9",
+      "suiteSeconds": 11903.4
+    },
+    {
+      "branch": "feat/phase4-calibration-and-combat",
+      "cases": 2290,
+      "created": "2027-01-01T03:03:38Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53079669806,
+      "sha": "8f1b8bdde12e810c7555410b42a60fa1a695f8f2",
+      "suiteSeconds": 12739.9
+    },
+    {
+      "branch": "feat/phase4-calibration-and-combat",
+      "cases": 2290,
+      "created": "2027-01-01T06:44:37Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53102383941,
+      "sha": "9749487f3bb11725067c6f432ecfbd098347afd6",
+      "suiteSeconds": 12417.9
+    },
+    {
+      "branch": "docs/kindred-50-runtime",
+      "cases": 2290,
+      "created": "2027-01-01T06:45:56Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeshutingametests.withoneoftheminsightitsplanwaits"
+      ],
+      "run": 53102531342,
+      "sha": "f8767e17597d9292a6c738682a9eb6f12dd1f94a",
+      "suiteSeconds": 12022.1
+    },
+    {
+      "branch": "experiment/adaptive-native-pacing",
+      "cases": 2290,
+      "created": "2027-01-01T06:46:30Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53102590130,
+      "sha": "e902c2e4f4c0fbb35c39c42e0815c650b05083cc",
+      "suiteSeconds": 6886.6
+    },
+    {
+      "branch": "docs/claude-session-handoff",
+      "cases": 2290,
+      "created": "2027-01-01T07:30:18Z",
+      "event": "pull_request",
+      "failed": [],
+      "run": 53107159381,
+      "sha": "33c60b0b11e2d5bb65d0d9bcb6654f7930ef1ed3",
+      "suiteSeconds": 12595.5
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2027-01-01T07:38:06Z",
+      "event": "push",
+      "failed": [
+        "nativeframeplacetakengametests.abatinitscornersplaceiswaitedfor",
+        "nativehungrycrossinggametests.afterawholedayhelditisletthroughandstays"
+      ],
+      "run": 53107978173,
+      "sha": "2212ba7f61a76ff39d4ddf437a852e98bb47e47e",
+      "suiteSeconds": 13373.4
+    },
+    {
+      "branch": "docs/kindred-50-runtime",
+      "cases": 2290,
+      "created": "2027-01-01T07:38:39Z",
+      "event": "pull_request",
+      "failed": [
+        "replaygametests.echo-73670_1"
+      ],
+      "run": 53108033266,
+      "sha": "9da19766bf3d4fa23f00c7c93e4545fe6cd0d552",
+      "suiteSeconds": 12349.1
+    },
+    {
+      "branch": "docs/claude-session-handoff",
+      "cases": 2290,
+      "created": "2027-01-01T11:30:06Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives",
+        "nativeknownwaygametests.cutsinceitgivesthestairsupanddigs"
+      ],
+      "run": 53132205459,
+      "sha": "d906e6960ffe1b31ef90ce14428ab56d27008069",
+      "suiteSeconds": 12873.3
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2027-01-01T14:29:55Z",
+      "event": "push",
+      "failed": [
+        "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain",
+        "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives"
+      ],
+      "run": 53152024558,
+      "sha": "7a570c8e064ffeb19455b3a96ece3f5768165242",
+      "suiteSeconds": 12411.6
+    },
+    {
+      "branch": "feat/eval-training-index-v1",
+      "cases": 2290,
+      "created": "2027-01-01T22:39:41Z",
+      "event": "pull_request",
+      "failed": [
+        "nativeframeagaingametests.aframefarroundisnotgonebackto"
+      ],
+      "run": 53210734515,
+      "sha": "6d700377c86c54a2e10be1560a4c790b19979ab6",
+      "suiteSeconds": 12127.6
+    },
+    {
+      "branch": "main",
+      "cases": 2290,
+      "created": "2027-01-02T00:01:36Z",
+      "event": "push",
+      "failed": [
+        "nativeshutingametests.withoneoftheminsightitsplanwaits"
+      ],
+      "run": 53220040295,
+      "sha": "eb08e9dd394e8dfc46e6ef39c9f774d864c2a51b",
+      "suiteSeconds": 12266.4
+    }
+  ],
+  "fixturesSeen": 2290,
+  "greenFirstAttempts": 44,
+  "greenRate": 0.6197,
+  "greenRateWilson95": [
+    0.5034,
+    0.7237
+  ],
+  "mainPushFirstAttempts": 18,
+  "mainPushGreen": 9,
+  "provenNondeterministic": [
+    "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain",
+    "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives",
+    "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress",
+    "nativebringgametests.givenupwiththecartdownhalstillputsitshallsdoorback",
+    "nativecookfirstgametests.azombiecomesasitcooksandithasitsfurnaceandmeatafter",
+    "nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover",
+    "nativecovermiddlegametests.nearitsblocksedgeunderarrowsitscovergoesup",
+    "nativeframeagaingametests.aframefarroundisnotgonebackto",
+    "nativehoglinflipgametests.badlyhurtjuststruckbyahoglinsixoffitgoesupratherthanflip",
+    "nativehungrycrossinggametests.afterawholedayhelditisletthroughandstays",
+    "nativeknownwaygametests.cutsinceitgivesthestairsupanddigs",
+    "nativeownranchgametests.acalfinthegatewayisbroughtinfirstandthecowbehinditafter",
+    "nativeshutopeninggametests.withfewblocksitswimsasever",
+    "nativestruckbackoffgametests.struckfrombehindbyonethatkeepspaceitturnsandfights",
+    "nativetablealonggametests.withnotreeanywhereittakesitstablealong",
+    "nativetoolsfirstgametests.withapickaxeitstilltakesflintfromthegravelathand",
+    "nativetosslengthgametests.betweentwolavaswithnobettergrounditfightsahoglinnoworse",
+    "nativeunreachedfoegametests.oncethecreepercancomeitisfought"
+  ],
+  "schema": "kindred.fixture-ledger.v1",
+  "scope": "Counts retained CI outcomes. It does not rerun, qualify gameplay or excuse a failure.",
+  "shardExecutions": 450
+}
