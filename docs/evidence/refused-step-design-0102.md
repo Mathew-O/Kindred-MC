@@ -69,3 +69,9 @@ Wait up to 30 seconds for the cell to free. Then set the ranch aside with the co
 Lost animals or items are not at stake in these guards, as no animal is in the pen yet; every failure is read all the same.
 
 **The committed fixture does not yet stage this.** It builds the pen directly; setting aside is the ranch's, so the cases move onto the ranch's own run before any count.
+
+## The cases on the ranch's own run, before any repair
+
+2027-01-02. The ranch as the operator starts it, five cases. On main (`c8967efe` with `2934ddc` merged), one local run: the cow let go 300 ticks after the other 23 stand, on a post and in the gateway, **passes** (main itself waits about 474 ticks before giving up, inside the 30 seconds asked); let go after 1,800 ticks, both fail; never let go, fails, given up after 474 ticks. So main's failing rows are the late releases and the never-leaves case; the early ones are guards. The 24-second wait is left as it is.
+
+**What was not there to use:** a ranch has no come-back. Where its pen cannot be built it is finished for good. The repair keeps the ranch aside itself for five minutes; it is not kept over a restart.
