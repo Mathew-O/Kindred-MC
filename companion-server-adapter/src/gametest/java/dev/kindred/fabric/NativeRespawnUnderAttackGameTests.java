@@ -42,7 +42,7 @@ import net.minecraft.world.Difficulty;
  */
 public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
     static final int TICKS = 900, OFF = 8;
-    private static final int MID = 60, HALF = 40, LEDGE_UP = 9, GONE = 160;
+    private static final int MID = 60, HALF = 40, LEDGE_UP = 9, GONE = 160, BACK_TO_IT = 0;
 
     enum Scene {
         /** One husk north; one south; one from each. Passes alive at the end. */
@@ -63,18 +63,21 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
          * In a closed room, five by five inside, with a shut door to the south and three glass windows a side at eye height (two
          * beside the door); a zombie in a helmet outside, its side and distance by play. Passes alive, never out of the room. HOUSE_OPEN: the same with no glass
          * in the windows, so that it sees and is seen. HIDEOUT: shut in one cell two high, one gap at eye height toward the zombie.
+         * HOUSE_BREAKER: HOUSE_OPEN with a zombie of the kind that can break doors. It can't on Easy, yet its own paths lead through them shut.
          */
-        HOUSE, HOUSE_OPEN, HIDEOUT,
+        HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER,
         /**
          * NORTH, the husk taken away {@value #GONE} ticks on, health and food made full again; UNTOUCHED: no mob at all, the same done at the
          * same tick. In odd plays it is made hungry then, with raw beef, a furnace and coal in its hotbar. Passes if, its walk under way then
          * once over, it begins no step to the end, or, hungry, only eats, and has its furnace still.
          */
-        AFTER, UNTOUCHED;
+        AFTER, UNTOUCHED,
+        /** AFTER, hungry in every play; the husk taken away in half, put out of range for good in the others. Passes if it begins to eat within {@value #BACK_TO_IT} ticks. */
+        RETURN;
 
-        boolean house() { return this == HOUSE || this == HOUSE_OPEN; }
+        boolean house() { return this == HOUSE || this == HOUSE_OPEN || this == HOUSE_BREAKER; }
         boolean shut() { return house() || this == HIDEOUT; }
-        boolean later() { return this == AFTER || this == UNTOUCHED; }
+        boolean later() { return this == AFTER || this == UNTOUCHED || this == RETURN; }
     }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "respawnUnderAttack", tickLimit = TICKS + 600)
@@ -82,7 +85,7 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         run(context, Scene.NORTH, 0, false);
     }
 
-    /** {@code kindred.respawnCount}: {@code SCENE:PLAYS}, several parted by commas, played in that order. Nothing when not asked. */
+    /** {@code kindred.respawnCount}: {@code SCENE:PLAYS} or {@code SCENE:PLAYS:FROM}, the plays numbered from there (a start comes round after eighty), several parted by commas, played in that order. Nothing when not asked. */
     @CustomTestProvider
     public Collection<TestFunction> counts() {
         var out = new ArrayList<TestFunction>();
@@ -91,8 +94,8 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
             String[] p = part.split(":");
             Scene scene = Scene.valueOf(p[0]);
             for (int i = 0; i < Integer.parseInt(p[1]); i++) {
-                int play = i;
-                String name = String.format(Locale.ROOT, "respawncount%s%02d", scene.name().toLowerCase(Locale.ROOT), i);
+                int play = i + (p.length > 2 ? Integer.parseInt(p[2]) : 0);
+                String name = String.format(Locale.ROOT, "respawncount%s%02d", scene.name().toLowerCase(Locale.ROOT), play);
                 out.add(new TestFunction(name, name, FixtureGround.WIDE, TICKS + 600, 0, true, context -> run(context, scene, play, true)));
             }
         }
@@ -106,12 +109,12 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(Difficulty.EASY, true);
         // Each play of a count begins elsewhere, the mobs a little nearer or farther and later: the same each time that play is asked for.
-        double sx = play % 5 * 0.7, sz = play / 5 % 4 * 0.6, off = OFF + play % 4 * 0.5;
-        int later = play * 7 % 20;
+        int round = play / 20 % 4;
+        double sx = play % 5 * 0.7 + round * 0.17, sz = play / 5 % 4 * 0.6 + round * 0.11, off = OFF + play % 4 * 0.5 + round * 0.12;
+        int later = play * 7 % 20 + round;
         int floor = scene == Scene.LEDGE ? 2 + LEDGE_UP : 2;
-        // Shut in, its start stays within its walls. The second twenty plays there begin elsewhere than the first.
-        boolean second = play % 40 >= 20;
-        double inX = scene.house() ? (play % 5 - 2) * 0.5 + (second ? 0.25 : 0) : 0, inZ = scene.house() ? (play / 5 % 4 - 1.5) * 0.6 : 0;
+        // Shut in, its start stays within its walls.
+        double inX = scene.house() ? (play % 5 - 2) * 0.5 + round * 0.12 : 0, inZ = scene.house() ? (play / 5 % 4 - 1.5) * 0.6 : 0;
         boolean standsMid = scene == Scene.LEDGE || scene.shut();
         ServerPlayerEntity[] body = {null};
         List<MobEntity> mobs = new ArrayList<>();
@@ -120,7 +123,7 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         int[] struck = {0}, blows = {0}, offs = {0}, hitAt = {-1000}, left = {-1};
         double[] farthest = {0}, taken = {0}, began = {0};
         float[] health = {20}, mobLow = {1000};
-        int[] walking = {0}, walkingLate = {0}, seen = {0}, wanted = {0};
+        int[] walking = {0}, walkingLate = {0}, seen = {0}, wanted = {0}, eats = {-1}, ended = {-1};
         boolean[] settled = {false};
         List<String> stepsAfter = new ArrayList<>();
         double[] walked = {0};
@@ -160,12 +163,13 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                     var at = context.getRelative(player.getPos());
                     switch (scene) {
                         case QUIET, UNTOUCHED -> { }
-                        case HOUSE, HOUSE_OPEN, HIDEOUT -> {
+                        case HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER -> {
                             var side = SIDES[play % 4];
-                            double far = (scene.house() ? 5 : 3) + play / 4 % 5 * 0.8 + (second ? 0.4 : 0), aside = second ? 1 : 0;
+                            double far = (scene.house() ? 5 : 3) + play / 4 % 5 * 0.8 + round * 0.3, aside = round % 2;
                             var zombie = after(context, player, EntityType.ZOMBIE, new Vec3d(MID + 0.5 + side.getOffsetX() * far + side.getOffsetZ() * aside, 2,
                                     MID + 0.5 + side.getOffsetZ() * far + side.getOffsetX() * aside));
                             zombie.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                            if (scene == Scene.HOUSE_BREAKER) zombie.setCanBreakDoors(true);
                             mobs.add(zombie);
                         }
                         case SOUTH -> mobs.add(after(context, player, EntityType.HUSK, at.add(0, 0, off)));
@@ -207,9 +211,13 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                             if (Math.max(Math.abs(in.x), Math.abs(in.z)) > (scene.house() ? 3 : 1)) broke[0] = "out at " + ticks + ", its step " + now;
                         }
                         if (scene.later() && ticks == GONE) {
-                            mobs.forEach(MobEntity::discard);
+                            if (scene == Scene.RETURN && play / 2 % 2 == 1) for (var m : mobs) {
+                                m.setAiDisabled(true);
+                                Vec3d edge = context.getAbsolute(new Vec3d(MID + 0.5, 2, MID - HALF + 1.5));
+                                m.refreshPositionAndAngles(edge.x, edge.y, edge.z, 0, 0);
+                            } else mobs.forEach(MobEntity::discard);
                             player.setHealth(player.getMaxHealth());
-                            boolean hungry = play % 2 == 1;
+                            boolean hungry = play % 2 == 1 || scene == Scene.RETURN;
                             player.getHungerManager().setFoodLevel(hungry ? 10 : 20);
                             player.getHungerManager().setSaturationLevel(hungry ? 0 : 5);
                             if (hungry) {
@@ -218,9 +226,11 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                                 player.getInventory().setStack(2, new ItemStack(Items.COAL, 2));
                             }
                         } else if (scene.later() && ticks > GONE) {
+                            if (eats[0] < 0 && now.equals("native_eat")) eats[0] = ticks - GONE;
                             if (settled[0] && !now.equals(skill[0]) && !now.equals("no step")) stepsAfter.add(now);
                             if (!now.equals("native_goto") && !now.equals("native_retreat")) {
                                 if (!settled[0] && !now.equals("no step")) stepsAfter.add(now);
+                                if (!settled[0]) ended[0] = ticks - GONE;
                                 settled[0] = true;
                             }
                         }
@@ -256,14 +266,15 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                         case SKELETON -> blows[0] == 0;
                         case QUIET -> !dead && skills.isEmpty() && player.getPos().distanceTo(stood[0]) < 0.5;
                         case LEDGE -> true;
-                        case HOUSE, HOUSE_OPEN, HIDEOUT -> !dead;
+                        case HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER -> !dead;
+                        case RETURN -> !dead && eats[0] >= 0 && eats[0] <= BACK_TO_IT;
                         case AFTER, UNTOUCHED -> !dead && settled[0] && (play % 2 == 0 ? stepsAfter.isEmpty()
                                 : !stepsAfter.isEmpty() && stepsAfter.stream().allMatch("native_eat"::equals) && player.getInventory().count(Items.FURNACE) == 1);
                     };
                     String said = String.format(Locale.ROOT, "%s %d ticks after the mob was set down, struck %d times for %.1f; its foe at %.1f at the lowest, never more than %.1f blocks off; steps begun %s%s",
                             dead ? "dead" : "alive", ticks, struck[0], taken[0] + (dead ? health[0] : 0), mobLow[0], farthest[0], skills, (left[0] < 0 ? "" : "; left the shelf at " + left[0]) + (broke[0] == null ? "" : "; " + broke[0]));
-                    if (counted) KindredMod.LOGGER.info("F-25c4ik count scene={} play={} {}: {}; walked {} blocks, ended {} from where it stood, walking {} of {} ticks, {} of the last 300; hits {}; its foe in sight {} ticks, after it {}; steps after {}", scene, play,
-                            passes ? "pass" : "FAIL", said, Math.round(walked[0]), last[0] == null ? 0 : Math.round(last[0].subtract(stood[0]).horizontalLength()), walking[0], ticks, walkingLate[0], hits, seen[0], wanted[0], stepsAfter);
+                    if (counted) KindredMod.LOGGER.info("F-25c4ik count scene={} play={} {}: {}; walked {} blocks, ended {} from where it stood, walking {} of {} ticks, {} of the last 300; hits {}; its foe in sight {} ticks, after it {}; steps after {}, its walk over {} ticks on, eating {} on", scene, play,
+                            passes ? "pass" : "FAIL", said, Math.round(walked[0]), last[0] == null ? 0 : Math.round(last[0].subtract(stood[0]).horizontalLength()), walking[0], ticks, walkingLate[0], hits, seen[0], wanted[0], stepsAfter, ended[0], eats[0]);
                     else {
                         KindredMod.LOGGER.info("F-25c4ik scene: {}", said);
                         if (!passes) FixtureGround.failNow(context, "Killed by one husk: " + said);
