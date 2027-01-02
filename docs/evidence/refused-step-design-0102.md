@@ -36,3 +36,20 @@ It starts after E-08c1's count. The shared rule is kept as an idea, to be looked
 ## Not shown
 
 How often F-22c250 happens outside CI (two reds are recorded), and whether an animal in play stands longer than two minutes.
+
+## The case and the bar, written before any repair
+
+2027-01-02. `NativePenAnimalInTheWayGameTests`: the 7x7 pen with a cow held on a corner post's cell or in the gateway, let go 30 seconds after the other 23 blocks stand, or never. On `c8967efe` all three fail (one local run each): the build ends at 23 of 24 about 27 seconds after the rest stands, and does not name the cow.
+
+| # | Measure (20 plays a side) | Bar |
+| --- | --- | --- |
+| 1 | Post and gateway, cow let go | main fails at least 18 of 20 each; the repair builds all 24 in at least 19 of 20 each |
+| 2 | Cow never leaves | the repair ends within two minutes of the other 23 standing and says a cow stood there, at least 19 of 20 |
+| 3 | Other work while it waits (the goal's chestplate goes on) | every repair play |
+| 4 | `NativeOwnRanchGameTests` and `NativeBuildGameTests` | no case fails more with the repair |
+
+**At the limit (proposed):** the fences stay where they are and no animal is in the pen yet, since the ranch leads animals only into a finished one. The ranch is not ended; it comes back to the block after five minutes, as a base does.
+
+**Against it:** other work carries the player out of reach and the pen is never returned to; or a pen with an animal that stays holds the player's ranch open for good.
+
+**What the repair has to reach:** today the routine chain returns as soon as a build or a ranch is open, so nothing behind it is offered while it waits. Letting the chain fall through for a waiting build is the larger part of the change.
