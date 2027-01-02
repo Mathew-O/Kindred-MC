@@ -163,6 +163,15 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     boolean ownDrop(java.util.UUID drop) { return ownDrops.contains(drop); }
+
+    /** What it tossed to someone, left lying for them (F-25c4ij). */
+    private final GiftsLeft giftsLeft = new GiftsLeft();
+    GiftsLeft giftsLeft() { return giftsLeft; }
+
+    /** Whether {@code drop} is what the AI player {@code player} gave away and leaves lying. */
+    static boolean leavesGift(ServerPlayerEntity player, net.minecraft.entity.ItemEntity drop) {
+        return player instanceof NativePlayer own && own.body().giftsLeft.leaves(drop);
+    }
     private boolean creativeAllowed;
     private boolean adventureAllowed;
     /**
@@ -432,6 +441,7 @@ final class NativePlayerBody implements BodyAdapter {
         haltControls();
         controls = null;
         ownDrops.clear(); // Its own breaks' drops are its last life's (F-22c94a).
+        giftsLeft.clear();
         NativePlayer dead = player;
         var handler = dead.networkHandler;
         ServerPlayerEntity fresh;
@@ -3031,6 +3041,7 @@ final class NativePlayerBody implements BodyAdapter {
             if (flat < 1.0E-3) return;
             double speed = Math.min(TOSS_MOST, Math.max(flat + TOSS_PAST, TOSS_CLEAR) / TOSS_CARRY);
             item.setVelocity(dx / flat * speed, TOSS_LIFT, dz / flat * speed);
+            giftsLeft.tossed(item, count, recipient);
         });
     }
 
@@ -3198,6 +3209,7 @@ final class NativePlayerBody implements BodyAdapter {
         requireThread();
         if (connected && connection != null && !connection.open) disconnect();
         if (arbiter != null) arbiter.tick();
+        giftsLeft.tick();
         ticksRun++;
         turn();
         if (!current(controls)

@@ -1,0 +1,89 @@
+# F-25c4ij: handed over by the record, and back in the giver's pack
+
+2027-01-02, Intelligence. A count over the consoles on the corpus branches, the cause, a repair and its criteria. Found by F-25c4ih's guard.
+
+**The word changes its meaning with this change.** Until now "handed over" meant tossed. From the commit that brings it, it means that the teammate has picked the piece up, and the line says so: "handed over ...: NAME picked it up after N ticks (F-25c4ij)". **Counts from before and after never go into one table.**
+
+## What it does
+
+A hand-over is a walk to the teammate and a toss. As the toss ends, the promise is completed and the console says "handed over ..." (`handOverStepEnded`). Nobody looks at who picks the piece up. So the record, and what the players say by it, can be false.
+
+## How often: 21 of 58
+
+Every "handed over" line in e40c9 to e40c22 and their re-runs, 154 games' consoles and one part of a console; 58 lines, in 26 games. For each, who picked up a piece of that kind first within 20 seconds of the server's clock.
+
+| Batch | Handed over | Its teammate | The giver | Nobody seen |
+|---|---|---|---|---|
+| e40c10 | 2 | 2 | 0 | 0 |
+| e40c11 | 2 | 2 | 0 | 0 |
+| e40c11r | 7 | 3 | 4 | 0 |
+| e40c13 | 2 | 0 | 1 | 1 |
+| e40c15 | 4 | 3 | 1 | 0 |
+| e40c16, two rounds | 18 | 14 | 3 | 1 |
+| e40c17 | 7 | 2 | 5 | 0 |
+| e40c18 | 4 | 1 | 3 | 0 |
+| e40c19 | 2 | 1 | 1 | 0 |
+| e40c20 | 2 | 1 | 1 | 0 |
+| e40c21 | 5 | 1 | 2 | 2 |
+| e40c22 | 3 | 3 | 0 | 0 |
+| **All** | **58** | **33** | **21 (36%; 95%: 25 to 49%)** | **4** |
+
+- The 21 are in 14 games. In 3 of them the teammate picked up a piece of that kind later in the game.
+- 19 of the 21 came within 3 seconds, two after 8 and 10. The line tells the kind of piece, not which one, so a slow one could be another sword.
+
+## The case, STAGED
+
+`NativeNoStepGameTests.whatIsHandedOverItsTeammateHas`, on F-25c4ih's stage: a promised sword in the pack, the teammate held still 30 blocks off along a way one wide. Good: the teammate has the sword within 200 ticks of the toss. The rule for hand-overs is main's. (It is on branch `claude/intel-tossed-back-0102`; the cases below took its place.)
+
+| Start | Who had it |
+|---|---|
+| 0, 6, 9 | **red:** the giver again, about 35 to 40 ticks after the toss; the promise counted as kept |
+| 3 | the teammate |
+
+One play each, four in all: it can be staged, it is no count. In the three, the sword lay 0.8 to 1.0 from the teammate and 1.4 to 1.7 from the giver. A tossed piece can't be picked up for its first 40 ticks. As those ran out the giver had come to 0.4 to 0.8 of it, and had it first. In the fourth the giver had gone 3.5 off.
+
+## The cause
+
+**The giver fetches its own gift.** After the toss its plan sees a loose piece near and asks for "Pick up iron sword" (`PortalRunCampaign.pickUpLoose`). Nothing there knows that it has just given it away. In the consoles that step came between the toss and the pick-up in at least 20 of the 21 the giver took back, and in most of those the teammate got, who was quicker.
+
+In F-25c4ih's count (#1305), with the same stage, the giver had the sword again in 40 of 60 plays.
+
+The one of the 21 without that step: e40c17, 404 Kindred, climbing toward the surface for food. It walked over the sword. A player has what it touches, step or no step.
+
+## The repair
+
+`GiftsLeft.on` turns it off for a fixture's control; nothing else sets it.
+
+1. **A gift is left lying** (`GiftsLeft`, asked by `pickUpLoose` and the search for food). What a player tossed to someone isn't its to fetch for 1,200 ticks, or until they have it, are dead or are gone. Then it is loose like anything else.
+2. **Stacks.** The game merges stacks of one kind that lie together, and the one thrown may be the one that goes. So a gift is followed by its place: gone from there, the stack of its kind within a block and a half is the gift from then on, **all of it, as nobody can tell one ingot of a pile from another**. What of that kind lies by it or at the receiver's feet is left too: gone for, the giver would stand on its gift.
+3. **Handed over is picked up** (`giftStep`). The receiver's own count of what it picked up has to rise by what was tossed, as `GiftWatch` has it for gifts asked for.
+4. **The giver stands by** for that, 200 ticks at most, a step back if it is within 1.8 of the piece, as a person waits to see a thing taken. Its step is a team task like the walk before it: a fight or a flight comes first.
+5. **Not taken,** it goes and takes the piece up again and begins anew. Six times not taken, the promise is let go, as after six failed steps.
+
+Nothing is written on the item, no owner set.
+
+**What only the server knows:** the receiver's picked-up count. A person sees the same: the piece is drawn to the player who takes it. Its teammate's full pack is not read.
+
+**Not changed:** supplies brought to a person who asked (E-01) still count at the toss. Their gift is left lying too, but the giver doesn't stand by, so it may still walk over it.
+
+## Criteria, written before the count, the scenes frozen
+
+`NativeGiftLeftGameTests`, all STAGED: two players on a stone floor by day, the giver with a goal of its own, the other doing nothing and held where it stands. Both are in the world over 100 ticks before anything begins. Both arms from one commit, `KINDRED_TEST_GIFT_LEFT=off` for main's rule. **Forty starts** (`KINDRED_TEST_GIFT_START`): ten sides by four distances, 4 to 10 blocks. Main's twenty are every second one.
+
+| Case | Rule off, 20 | Rule on, 40 |
+|---|---|---|
+| TEAM: the teammate has the sword within 200 ticks of the toss, and the record says so | 10 or fewer | 38 or more |
+| GONE: its teammate killed as the sword flies: nothing recorded as handed over, the giver has it again | told | 20 of the 20 even starts, and told for all 40 |
+| FULL: a teammate with no room: nothing recorded, six tosses, then let go | told | the same |
+| STACK: five ingots brought to where three lie: all eight with the other, none with the giver | told | the same |
+| OWN: three ingots it dropped itself it picks up within 400 ticks | 20 of 20 | the same |
+| FOUND: three ingots nobody gave, the same | 20 of 20 | the same |
+| HUSK: a husk set five blocks off as it stands by: it fights or leaves within 60 ticks | 20 of 20 | the same |
+
+- **Intervals:** 38 of 40 is 83.5 to 98.6%, 10 of 20 is 29.9 to 70.1% (95%, Wilson): they don't meet. Main had the piece with the teammate in 8 of 20 in F-25c4ih's count, so fewer than 10 can't be asked.
+- **How long it stands by** is told: the middle and the longest, in all plays.
+- The classes of hand-overs there are (`NativeHandOverCorner`, `NativeTeamShare`) pass, three times each.
+
+Trial plays before this, single ones while the scenes were made, count for nothing. In them main's rule had TEAM wrong in 5 of 5. The guard OWN was a sword first; main leaves a loose sword lying about as often as not, so it says nothing of this change.
+
+**What would count against it,** ten full games: a hand-over recorded that the teammate did not pick up, 1 or more; pieces left lying at a game's end, more than 2.

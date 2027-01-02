@@ -20977,7 +20977,8 @@ final class PortalRunCampaign {
         var near = player.getBoundingBox().expand(8, 3, 8);
         var holding = Valuables.holding(player, lootWanted(player));
         // On its way into its lit portal flint is left lying (F-25c6k24e).
-        Predicate<ItemEntity> left = drop -> drop.getStack().isOf(Items.FLINT) && stronghold.leavesFlint(player, drop.getBlockPos());
+        // What it tossed to someone is theirs to pick up (F-25c4ij).
+        Predicate<ItemEntity> left = drop -> drop.getStack().isOf(Items.FLINT) && stronghold.leavesFlint(player, drop.getBlockPos()) || NativePlayerBody.leavesGift(player, drop);
         var drops = world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(LOOSE_REACH, 4, LOOSE_REACH),
                 drop -> (keep(drop.getStack(), saplings) && near.contains(drop.getPos()) || worthTheWay(player, drop, holding))
                         // In sight, or a drop of its own break out of sight where it fell (F-22c94a): in the hole its lava
@@ -21503,7 +21504,7 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         return world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(8, 4, 8),
                 drop -> drop.getStack().contains(DataComponentTypes.FOOD) && safeFood(drop.getStack()) && player.canSee(drop)
-                        && !blocked(drop.getBlockPos()) && !watched(world, drop));
+                        && !blocked(drop.getBlockPos()) && !watched(world, drop) && !NativePlayerBody.leavesGift(player, drop));
     }
 
     // ------------------------------------------------------------------ where it saw animals (F-25c4ey)
