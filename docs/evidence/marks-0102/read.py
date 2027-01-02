@@ -4,7 +4,7 @@
 In plain terms: F-25c4ig lets a player cut a vine it stands in; it must not fall from that. F-25c4ea5 lets a player held at its
 portal for food climb by night; it must not die on that climb. This lists every such fall, hold and death, for a person to read.
 
-    python3 read.py [--marked] CONSOLE [CONSOLE ...]        (plain or .gz)
+    python3 read.py [--marked] [--started N] CONSOLE [CONSOLE ...]        (plain or .gz)
 
 Met and gone wrong are told apart for each repair, by the rule agreed with Intelligence on 2027-01-02, before any game with them was read:
 - F-25c4ig is met when a player brushes off the climbable plant its feet are in, told by the "F-25c4go: ... brushes the" line, which is said
@@ -26,6 +26,10 @@ Ticks are the last the console gave before a line, as most lines carry none: a s
 import gzip
 import re
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools' / 'eval'))
+import ended  # noqa: E402
 
 CLIMBABLE = re.compile(r'(?:cave |weeping |twisting )?vines?(?: plant)?')
 SPELL = re.compile(r'F-25c4go: (\w+) at (-?\d+), (-?\d+), (-?\d+) brushes the ([a-z ]+) off at (-?\d+), (-?\d+), (-?\d+) first')
@@ -48,10 +52,13 @@ def own(feet, cell):
     return cell[0] == feet[0] and cell[2] == feet[2] and cell[1] - feet[1] in (0, 1)
 
 
+def console(name):
+    return gzip.open(name, 'rt', errors='replace') if name.endswith('.gz') else open(name, errors='replace')
+
+
 def read(name, marked=False):
-    opened = gzip.open(name, 'rt', errors='replace') if name.endswith('.gz') else open(name, errors='replace')
     tick, n, holds, found, last_cut, climbing = 0, dict.fromkeys(('ig', 'either', 'go', 'refused', 'climbs', 'asked'), 0), {}, [], {}, {}
-    with opened as lines:
+    with console(name) as lines:
         for number, line in enumerate(lines, 1):
             at = TICK.search(line)
             if at:
@@ -109,7 +116,12 @@ def told(games):
 
 
 if __name__ == '__main__':
-    names = [a for a in sys.argv[1:] if a != '--marked']
+    names, number = ended.started(a for a in sys.argv[1:] if a != '--marked')
     if not names:
         sys.exit(__doc__)
+    ends = {}
+    for name in names:
+        with console(name) as lines:
+            ends[name] = ended.why_not(lines)
+    print(*ended.told(ends, number), sep='\n')
     print(*told([read(name, '--marked' in sys.argv[1:]) for name in names]), sep='\n')
