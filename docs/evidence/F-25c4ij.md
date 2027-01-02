@@ -64,7 +64,7 @@ Nothing is written on the item, no owner set.
 
 **What only the server knows:** the receiver's picked-up count. A person sees the same: the piece is drawn to the player who takes it. Its teammate's full pack is not read.
 
-**Not changed:** supplies brought to a person who asked (E-01) still count at the toss. Their gift is left lying too, but the giver doesn't stand by, so it may still walk over it.
+**Not changed:** supplies brought to a person who asked (E-01) still count at the toss. Their gift is left lying too, and the giver stands by it.
 
 ## Criteria, written before the count, the scenes frozen
 
@@ -77,11 +77,23 @@ Nothing is written on the item, no owner set.
 | FULL: a teammate with no room: nothing recorded, six tosses, then let go | told | the same |
 | STACK: five ingots brought to where three lie: all eight with the other, none with the giver | told | the same |
 | FOUND: three ingots nobody gave it picks up within 400 ticks | 20 of 20 | the same |
-| HUSK: a husk set five blocks off as it stands by: it fights or leaves within 60 ticks | 20 of 20 | the same |
+| HUSK: a husk set five blocks off as it stands by: it fights or leaves within 30 ticks and before it is struck | 20 of 20 | the same |
 
 - **Intervals:** 38 of 40 is 83.5 to 98.6%, 10 of 20 is 29.9 to 70.1% (95%, Wilson): they don't meet. Main had the piece with the teammate in 8 of 20 in F-25c4ih's count, so fewer than 10 can't be asked.
+- **An odd start that fails** is not judged, but it is said in the summary and read before anything is merged: all four failures of the first count were such.
 - **How long it stands by** is told: the middle and the longest, in all plays.
+- How long six tosses take in FULL is told.
 - The classes of hand-overs there are (`NativeHandOverCorner`, `NativeTeamShare`) pass, three times each.
+
+**A first count, stopped at 35 of 60 plays and not added to.** Commit `3f823b6a9`. With the rule TEAM, GONE and FOUND held 23 of 23; without it TEAM was wrong in 12 of 12. But four plays with the rule failed, all at odd starts, which were told and not judged, and they showed faults of the repair. So it was stopped, mended, and is counted from zero:
+
+| Play | What happened | Mended |
+|---|---|---|
+| FULL, start 9 | Asked once between the toss's end and its being seen to, the hand-over found no piece to make and waited a minute. The giver went 37 blocks off; the sword lay there and the promise stood to the end. | its gift comes before any wait |
+| STACK, start 21 | It dug on where it stood after bringing supplies and walked over the pile. | it stands by what it brought too |
+| HUSK, starts 5 and 15 | It "stepped back" while the gift flew, forward and past its teammate, and then stood by for 60 ticks with the husk 3.5 blocks off on the teammate's other side. It was not struck. | no step until the gift lies, and none nearer who it is for. Why it didn't turn to that husk isn't traced |
+
+HUSK's mark was 60 ticks in that count and is 30 now, and before the first strike (Engineering).
 
 Trial plays before this, single ones while the scenes were made, count for nothing. In them main's rule had TEAM wrong in 5 of 5. A guard for what it dropped itself was asked for and is left out: main leaves lying what a player threw down itself (`PortalRunCampaign`, a drop that has an owner), so there is nothing to keep.
 

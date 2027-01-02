@@ -54,8 +54,8 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftFound", tickLimit = WITHIN + 600)
     public void whatNobodyGaveItPicksUp(TestContext context) { play(context, Kind.FOUND); }
 
-    /** The guard for its standing by: its gift lying, its teammate with no room for it, a husk set five blocks off. It turns to the husk as it does on main. */
-    static final int TURNS = 60;
+    /** The guard for its standing by: its gift lying, its teammate with no room for it, a husk set five blocks off. It turns to the husk before it is struck. */
+    static final int TURNS = 30;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftHusk", tickLimit = WITHIN + 600)
     public void aHostileComingAsItStandsByItTurnsToIt(TestContext context) { play(context, Kind.HUSK); }
@@ -166,7 +166,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
                         case FULL -> kept ? "recorded, no room for it" : tosses[0] > 6 ? "tossed on and on" : tosses[0] == 6 && !promises.contains(SharedTask.TaskState.CLAIMED) && !promises.contains(SharedTask.TaskState.IN_PROGRESS) ? "ok"
                                 : in >= SIX ? "neither kept nor let go" : null;
                         case STACK -> tossed[0] < 0 ? in >= WITHIN ? "never tossed" : null : had == 8 && has == 0 ? "ok" : in - tossed[0] >= HAVE ? "not all with the other" : null;
-                        case HUSK -> !turned[0].isEmpty() ? "ok" : husk[0] >= 0 && in - husk[0] >= TURNS || in >= WITHIN ? "stood by its gift" : null;
+                        case HUSK -> giver.getHealth() < 20 ? "struck as it stood by" : !turned[0].isEmpty() ? "ok" : husk[0] >= 0 && in - husk[0] >= TURNS || in >= WITHIN ? "stood by its gift" : null;
                         case FOUND -> giver.getInventory().count(Items.IRON_INGOT) == 3 ? "ok" : in >= 400 ? "left lying" : null;
                     };
                     if (verdict == null) throw new GameTestException("Watching: " + told);

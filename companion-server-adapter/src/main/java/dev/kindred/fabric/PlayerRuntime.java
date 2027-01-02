@@ -10808,7 +10808,7 @@ final class PlayerRuntime {
             var delivery = entry.delivery;
             Integer tossed = delivery.tosses.remove(finishedTaskId);
             if (tossed != null && state == SkillRunner.State.COMPLETED && "native_toss".equals(entry.skillId)) delivery.delivered += tossed;
-            if (state == SkillRunner.State.BLOCKED && ++delivery.failures >= 4) {
+            if (state == SkillRunner.State.BLOCKED && !finishedTaskId.equals(delivery.byStep) && ++delivery.failures >= 4) {
                 say(entry, "I could not bring you the rest of the " + delivery.name() + ": " + delivery.delivered + " of " + delivery.count + " handed over.", "");
                 KindredMod.LOGGER.info("{} gave up its delivery of {}: {} of {} handed over", entry.data.displayName(), delivery.item, delivery.delivered, delivery.count);
                 entry.delivery = null;
@@ -12307,10 +12307,12 @@ final class PlayerRuntime {
      */
     private java.util.Optional<NativeTaskCandidate> handOverStep(Entry entry, NativePlayerBody body, SharedTask task) {
         long now = server.getTicks();
+        // What it has tossed comes before any wait: asked once as the toss ended and before it was seen to, the step found no piece to make, and the minute's wait
+        // it set kept the giver from its gift (F-25c4ij, start 9 of its first count).
+        if (entry.handOverGift != null) return giftStep(entry, body);
         if (now < entry.handOversWaitUntil) return java.util.Optional.empty();
         // A piece being tossed across is out of its pack but not yet handed over: nothing is planned until the toss ends.
         if ("native_toss".equals(entry.skillId) && runnerBusy(entry)) return java.util.Optional.empty();
-        if (entry.handOverGift != null) return giftStep(entry, body);
         var player = body.entity();
         UUID self = entry.data.id();
         // Every piece it has promised and not yet handed over, in the order promised.
@@ -12450,11 +12452,8 @@ final class PlayerRuntime {
         var lies = gift.lies();
         boolean has = player.getInventory().count(gift.item) > entry.handOverGiftHeld;
         if (entry.handOverGiftBack < 0) {
-            if (lies != null && !has && gift.awaited() && since < GIFT_WAITS) {
-                var back = Math.hypot(lies.getX() - player.getX(), lies.getZ() - player.getZ()) < GIFT_CLEAR ? stepBackFrom(player, lies.getPos()) : null;
-                return java.util.Optional.of(handOverCandidate(entry, task.id(), back != null ? PortalRunCampaign.go(back, 0.5, true, "Step back from what it gave " + to)
-                        : new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "See " + to + " take it")));
-            }
+            var by = has ? null : standsBy(gift, player);
+            if (by != null) return java.util.Optional.of(handOverCandidate(entry, task.id(), by));
             gift.letLoose();
             entry.handOverGiftBack = server.getTicks();
             KindredMod.LOGGER.info("{} tossed {}, and {} did not pick it up in {} ticks: {} (F-25c4ij)", name, task.title(), to, since,
@@ -12478,15 +12477,25 @@ final class PlayerRuntime {
         return java.util.Optional.of(handOverCandidate(entry, task.id(), PortalRunCampaign.go(lies.getBlockPos(), 0.6, true, "Take back what " + to + " did not pick up")));
     }
 
-    /** A cell a step or two away from {@code from}, on the floor it stands on, or null. */
-    private static BlockPos stepBackFrom(ServerPlayerEntity player, Vec3d from) {
+    /** Its step while its gift lies for who is to have it: a step back if it is near enough to have it itself, else a second's wait; null once that is over. */
+    private PortalRunCampaign.Task standsBy(GiftsLeft.Gift gift, ServerPlayerEntity player) {
+        var lies = gift.lies();
+        if (lies == null || gift.taken() || !gift.awaited() || server.getTicks() - gift.at >= GIFT_WAITS) return null;
+        // Once it lies: still flying, "away from it" was forward, past who it was for.
+        var back = lies.isOnGround() && Math.hypot(lies.getX() - player.getX(), lies.getZ() - player.getZ()) < GIFT_CLEAR ? stepBackFrom(player, lies.getPos(), gift.to.getPos()) : null;
+        return back != null ? PortalRunCampaign.go(back, 0.5, true, "Step back from what it gave " + gift.to.getName().getString())
+                : new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "See " + gift.to.getName().getString() + " take it");
+    }
+
+    /** A cell a step or two away from {@code from}, on the floor it stands on and no nearer {@code who}, or null. */
+    private static BlockPos stepBackFrom(ServerPlayerEntity player, Vec3d from, Vec3d who) {
         var world = player.getServerWorld();
         BlockPos feet = player.getBlockPos(), best = null;
         double far = GIFT_CLEAR * GIFT_CLEAR;
         for (BlockPos at : BlockPos.iterate(feet.add(-2, 0, -2), feet.add(2, 0, 2))) {
             int along = Math.abs(at.getX() - feet.getX()) + Math.abs(at.getZ() - feet.getZ());
             double off = at.toBottomCenterPos().squaredDistanceTo(from);
-            if (along == 0 || along > 2 || off <= far || !world.getBlockState(at).getCollisionShape(world, at).isEmpty() || !world.getBlockState(at.up()).getCollisionShape(world, at.up()).isEmpty()
+            if (along == 0 || along > 2 || off <= far || at.toBottomCenterPos().squaredDistanceTo(who) < player.squaredDistanceTo(who) || !world.getBlockState(at).getCollisionShape(world, at).isEmpty() || !world.getBlockState(at.up()).getCollisionShape(world, at.up()).isEmpty()
                     || !world.getFluidState(at).isEmpty() || !world.getBlockState(at.down()).isSideSolidFullSquare(world, at.down(), net.minecraft.util.math.Direction.UP)) continue;
             far = off;
             best = at.toImmutable();
@@ -12509,6 +12518,7 @@ final class PlayerRuntime {
             entry.handOverGift = entry.nativeBody.giftsLeft().last();
             entry.handOverGiftTask = taskId;
             entry.handOverGiftBack = -1;
+            entry.handOversWaitUntil = 0;
             entry.handOverGiftHeld = entry.nativeBody.entity().getInventory().count(entry.handOverGift.item);
             return;
         }
@@ -17652,6 +17662,8 @@ final class PlayerRuntime {
         final int count;
         final UUID to;
         int delivered, failures;
+        /** Its standing by what it brought, refused or not no failure of the bringing (F-25c4ij). */
+        UUID byStep;
         /** The tosses it set out to make, by task, and how many each hands over. */
         final Map<UUID, Integer> tosses = new HashMap<>();
         boolean short_;
@@ -17754,6 +17766,15 @@ final class PlayerRuntime {
         var player = body.entity();
         Item item = Registries.ITEM.get(Identifier.of(delivery.item));
         int owed = delivery.count - delivery.delivered;
+        // It stands by here too, so as not to walk over what it brought; the toss still counts as it did (F-25c4ij).
+        var brought = GiftsLeft.on && delivery.delivered > 0 ? body.giftsLeft().last() : null;
+        var by = brought != null && brought.item == item && brought.toId.equals(delivery.to) ? standsBy(brought, player) : null;
+        if (by != null) {
+            UUID stepId = UUID.nameUUIDFromBytes(("deliver:" + entry.data.id() + ":by:" + by.skill() + ":" + new java.util.TreeMap<>(by.args())).getBytes(StandardCharsets.UTF_8));
+            delivery.stepId = delivery.byStep = stepId;
+            return List.of(new NativeTaskCandidate(new dev.kindred.core.TaskPreferences.Candidate(stepId, dev.kindred.core.TaskPreferences.Priority.PROJECT, 66.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true)), by.skill(), by.args()));
+        }
         if (owed <= 0) {
             say(entry, "I brought you " + delivery.count + " " + delivery.name() + ".", "");
             KindredMod.LOGGER.info("{} handed over all {} {} it was asked to bring", entry.data.displayName(), delivery.count, delivery.name());
