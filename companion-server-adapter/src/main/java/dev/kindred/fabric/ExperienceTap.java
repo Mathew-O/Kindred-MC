@@ -49,6 +49,8 @@ final class ExperienceTap {
         long decision, runningDecision, startedAt, refusedAt;
         /** The task that a chore's start was: its end is the chore's. */
         UUID choreTask;
+        /** When its needs were last written, and when a mob was last after it (F-26e3). */
+        long needsAt = -NEEDS_EVERY, threatenedAt = Long.MIN_VALUE;
     }
 
     private final ExperienceRecorder recorder;
@@ -84,7 +86,10 @@ final class ExperienceTap {
 
     /** What the runtime knows of a choice that the candidates do not say: {@link ChoiceBook#source}'s inputs. */
     record Standing(ExperienceEvent.GoalOrigin goalFrom, Boolean asked, Set<String> open, String purpose,
-                    java.util.function.Function<String, String> endOfPurpose) { }
+                    java.util.function.Function<String, String> endOfPurpose, Facts needs) { }
+
+    /** How often a goal player's needs are written apart from its starts (F-26e3). */
+    static final int NEEDS_EVERY = 600;
 
     /** The kind the chosen step belongs to, or null where it starts nothing: a reflex or upkeep. */
     static String startKind(PlayerRuntime.NativeTaskCandidate chosen) {
@@ -96,6 +101,12 @@ final class ExperienceTap {
     void choice(UUID player, String name, TacticalObservation seen, List<PlayerRuntime.NativeTaskCandidate> weighed,
                 PlayerRuntime.NativeTaskCandidate chosen, SurvivalGoal goal, Standing standing, long tick) {
         try {
+            var self = plays.computeIfAbsent(player, ignored -> new Play());
+            if (standing.needs() != null && tick - self.needsAt >= NEEDS_EVERY) {
+                self.needsAt = tick;
+                recorder.offer(ExperienceEvent.builder(pseudonyms.actor(player, name), ExperienceEvent.Kind.CHECKPOINT, tick)
+                        .privileged(Facts.builder().facts("needs", standing.needs()).build()).build());
+            }
             String kind = startKind(chosen);
             if (kind == null) return;
             String purpose = kind.equals("goal:step") ? standing.purpose() : null;
@@ -135,6 +146,7 @@ final class ExperienceTap {
             else how.put("asked", standing.asked().booleanValue());
             if (change.resumes() > 0) how.put("resumes", change.resumes());
             if (purpose != null) how.tokenIfAny("purpose", purpose);
+            if (standing.needs() != null) how.facts("needs", standing.needs());
             if (source == ChoiceBook.Source.RANKED_FIRST) how.put("rank", 1).put("of", kinds.size());
             var event = ExperienceEvent.builder(actor, ExperienceEvent.Kind.DECISION, tick).intention(kind).candidates(open)
                     .privileged(Facts.builder().facts("choice", how.build()).build());
@@ -208,12 +220,19 @@ final class ExperienceTap {
 
     private static List<String> tag(String skill) { return List.of(COMBAT.contains(skill) ? "combat" : "recovery"); }
 
+    /** Whether a mob was after it within the last day, as far as its own choices show: a fight or a falling back. */
+    boolean threatenedToday(UUID player, long tick) {
+        var play = plays.get(player);
+        return play != null && play.threatenedAt != Long.MIN_VALUE && tick - play.threatenedAt <= 24000;
+    }
+
     /** A task chosen from those it weighed, before it is sent out. */
     void decided(UUID player, String name, TacticalObservation seen, List<PlayerRuntime.NativeTaskCandidate> weighed,
                  PlayerRuntime.NativeTaskCandidate chosen, SurvivalGoal goal, SurvivalGoal own, boolean goalChosen, long tick) {
         try {
             var play = plays.computeIfAbsent(player, ignored -> new Play());
             play.decidedTask = null;
+            if (COMBAT.contains(chosen.skill())) play.threatenedAt = tick;
             if (!recorded(chosen.skill())) return;
             if (chosen.skill().equals(play.refusedSkill) && tick - play.refusedAt <= REPEAT) {
                 play.refusedAt = tick;
