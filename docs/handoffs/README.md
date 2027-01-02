@@ -8,6 +8,7 @@
 | --- | --- |
 | Who owns what: the five roles, retired sessions and who decides | [Team ownership](ownership.md) |
 | Current engineering state, open PRs and next actions | [Lead state · Claude](lead.md) |
+| Development operations: measured throughput, CI cost and the queue | [Operations · Claude](operations.md) |
 | Lead role, the E-40 survival ladder and unfinished player fixes | [Lead transition · Claude → Claude](lead-transition.md) |
 | Research direction and first unassigned run | [Open-ended play · Codex → Claude](research.md) |
 | Training data archive, universal experience recorder and learning research | [Experiential learning · Codex → Claude](experiential-learning.md) |

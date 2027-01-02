@@ -9886,8 +9886,25 @@ final class PlayerRuntime {
             entry.stallReported = false;
         } else if (!entry.stallReported && tick - entry.lastBusyTick > STALL_TICKS) {
             entry.stallReported = true;
-            KindredMod.LOGGER.info("{} has started nothing for {} ticks on its goal: mayDecide={} admitted={} candidates={} decision={} {}"
-                    + " current={} [{}]", entry.data.displayName(), tick - entry.lastBusyTick, mayDecide, autonomyAdmitted, candidates.size(),
+            // Which of the gates above is shut, by name (F-22c278). In e40c22 these lines printed just after a step was booked
+            // (nativeWorkPending), not under a gate held shut: the list says which, so a reader need not guess. Read only.
+            List<String> heldBy = new ArrayList<>();
+            if (!usable) heldBy.add(entry.metadataFault ? "metadataFault" : entry.reconciliationBlocked ? "reconciliationBlocked"
+                    : entry.nativePending ? "nativePending" : "notUsable(phase=" + entry.nativeState.phase() + ")");
+            if (entry.snapshot().stopLatched()) heldBy.add("stopLatched");
+            if (entry.runner != null && entry.runner.state() == SkillRunner.State.PAUSED) heldBy.add("runnerPaused");
+            if (entry.nativeWorkPending) heldBy.add("nativeWorkPending");
+            if (entry.nativeSetupPending) heldBy.add("nativeSetupPending");
+            if (!entry.activityFlush.isDone()) heldBy.add("activityFlush");
+            if (entry.nativeActionPending) heldBy.add("nativeActionPending");
+            if (!entry.nativeActionFlush.isDone()) heldBy.add("nativeActionFlush");
+            if (entry.activity != null && entry.activity.phase() != PaidActivitySession.Phase.IDLE) heldBy.add("activity=" + entry.activity.phase());
+            if (entry.arbiter.cancellationPending()) heldBy.add("cancellationPending");
+            if (tick < entry.manualHoldUntilTick) heldBy.add("manualHold");
+            if (!mayEdit) heldBy.add("editsOff");
+            if (entry.runtimeSettings.playstyleProfile().isIdleObserving() && !dueling) heldBy.add("idleObserving");
+            KindredMod.LOGGER.info("{} has started nothing for {} ticks on its goal: mayDecide={} admitted={} heldBy={} candidates={} decision={} {}"
+                    + " current={} [{}]", entry.data.displayName(), tick - entry.lastBusyTick, mayDecide, autonomyAdmitted, heldBy, candidates.size(),
                     decision.action(), decision.reason(), entry.currentTaskId != null, nativeStatusLine(entry.data.id()));
         }
         if (!candidates.isEmpty() || decision.action() != dev.kindred.core.PlayerDecisionLoop.Action.WAIT) {
