@@ -11,13 +11,13 @@ A player heals only with its hunger at 18 or more. In the five Easy worlds with 
 ## The rule
 
 A player with **no goal** that is hurt, under 18, and carries nothing that would bring it to 18, looks for food, by the hunt and the search it already has (`LifeFirst`, `huntFood`, `lookFor`).
-- It stops when it is fed enough to heal, or the search has come up empty as often as it does today (`FOOD_LOOKS`), and then it rests and tries again later as today.
+- It stops when it is fed enough to heal, or twelve walks out to look, walked and not merely refused, have come up empty, and then it rests and tries again in five minutes. Today's bound for other players is three walks of some 28 blocks; that finds little. Six walks cost it about a point of hunger.
 - **By night it shuts itself in first,** as a player with a goal does.
 - A mob after it comes first, by F-25c4ik.
 - A player **with** a goal is not touched: its own food rule stands.
-- It hunts what it sees. Nothing is asked of the server that a player couldn't know. The animals it is penning are spared, as today.
+- It hunts what it sees. Nothing is asked of the server that a player couldn't know.
 
-This is an authored need. It is a repair, and no claim that the player chooses for itself.
+**This is an authored rule.** It is a repair, and no claim that the player chooses for itself.
 
 ## The scenes, STAGED
 
@@ -25,16 +25,22 @@ Easy, no goal, nothing held, 10 health, hunger 17, no saturation, 80 ticks after
 
 | Scene | What is there | Good |
 |---|---|---|
-| **COW** | open grass, by day, a cow 20 blocks off in sight | it has eaten and its health is 15 or more within 3,000 ticks, alive |
-| **HILL** | the same cow behind a rise, 40 off, not in sight | the same, within 6,000 |
-| NONE, a guard | no animal anywhere | it looks no more often than today's bound, then rests; alive, and not walking in the last 600 of 6,000 ticks |
+| **COW** | open grass, by day, three cows 20 blocks off in sight | it has eaten and its health is 15 or more within 3,000 ticks, alive |
+| **HILL** | the same cows behind a rise, 40 off, not in sight | the same, within 6,000; **found, not known:** see below |
+| NONE, a guard | no animal anywhere | twelve walks out to look at most, then it rests; alive, and not walking in the last 600 of 6,000 ticks |
 | WELL, a guard | COW at full health | the cow is alive and no step toward food, in 1,200 |
-| HEALS, a guard | COW at 10 health and hunger 20 | the same: it heals by resting |
+| HEALS, a guard | COW at 10 health, hunger 20 and full saturation | the same: it heals by resting |
 | BREAD, a guard | COW with two loaves in its pack | it eats them, and the cow is alive |
 | NIGHT, a guard | COW at nightfall, the night held | shut in, no step toward the cow in 1,200; then day: as COW, 1,500 more |
 | HUSK, a guard | COW, and 100 ticks after its walk to the cow begins a husk after it, ten off, taken away 600 ticks later | no step toward the cow while the husk is after it, and alive; then as COW. Needs #1319 |
-| PEN, a guard | COW, the cow being its own ranch's kind | the cow is alive |
+| WORK, a guard | COW, and it builds a base of its own | this rule says nothing in 1,200: with a ranch, a field or a build the older food rule is its |
 | GOAL, a guard | COW with the portal goal | the same steps in the same order as with the rule off, the first ten |
+
+**Three cows and not one** (changed before any play): from 10 to 15 health costs about 7.5 points of hunger, and one cow gives one to three pieces of raw beef at 3 each. With a bad draw one cow couldn't do it.
+
+**What it is told of animals out of its sight: nothing.** The hunt takes only an animal within 24 blocks across and 8 up or down with a clear line from its eyes (`gameInSight`, `canSee`), and a place where it saw one in the last minute. It does see behind its back, as a person who looks about would. The search (`lookFor`, `explore`) picks a way to walk out and asks for no animal. So in HILL it must come on the cows by looking. The case tells the first tick a cow was in its sight and the step it was on just before. **A play in which a step toward an animal begins before any was in sight is red,** as the staging's fault or the player's, whatever comes after.
+
+**FURNACE, told and not judged** (Engineering): COW, and as its walk to them begins a furnace of its own three blocks off, with iron in it two seconds from done; and apart from that its own pickaxe lying in sight. Told: whether it finishes that first, comes back to it, or leaves it.
 
 ## The bar, written before the code
 
@@ -52,10 +58,10 @@ Told beside HUSK and in the worlds, by World & Social's definition (`docs/propos
 
 The five Easy worlds of E-73's baseline, one run each with the rule and one without, both on a build with #1319. They were looked at before, so they show whether the rule does what it says and no more.
 - **Against it,** as slice 1 has it: the share of time hurt and under 18 doesn't at least halve; more deaths on the way to food than meals eaten; any change in a goal player's games.
+- **Exposure is told apart from outcome,** as the share alone would hide a player that is simply dead more often: how many such stretches began (hurt, under 18, nothing to eat), how many ended fed, how many in death, how many were open at the end, and the meals eaten.
 - **I expect** the share to fall to a third or less where animals live near, and hardly at all in a world with none. Deaths may rise, as the player walks more. If they more than double, I call it a loss whatever the share does.
 
 ## Order
 
-1. #1319 on main, as HUSK and the worlds need it.
-2. The scenes on main without the rule: red where they should be. Trials, then the count.
-3. The rule.
+1. On #1331's head: the two cases and seven guards that need no husk, with the rule and without. Trials, then the count.
+2. #1319 on main: HUSK, and the worlds.

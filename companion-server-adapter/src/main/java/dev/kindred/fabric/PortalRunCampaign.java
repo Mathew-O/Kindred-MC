@@ -18378,6 +18378,30 @@ final class PortalRunCampaign {
      * Dug in for the night, not down in a mine or a cave: within a night shelter's depth of the ground's top over it,
      * or by where it dug in tonight (under a hillside the ground's top is the hill's).
      */
+    /** By night and not under cover, for a player with no goal: dug in as one with a goal digs in, then a wait for day (F-25c4iu). Empty by day, or with no way to dig in. */
+    Optional<Task> inForTheNight(NativePlayerBody body) {
+        standing(body);
+        var player = body.entity();
+        if (!night(player.getServerWorld())) {
+            nightShelterAt = null;
+            return Optional.empty();
+        }
+        if (sheltered(player)) {
+            Optional<Task> shut = player.isOnGround() ? seal(body) : Optional.empty();
+            return shut.isPresent() ? shut : Optional.of(new Task("native_wait", Map.of("seconds", "4"), "Wait for daylight"));
+        }
+        Optional<Task> dig = digInForTheNight(body, player.getBlockY() - 3, "Dig in for the night");
+        if (dig.isPresent()) nightShelterAt = player.getBlockPos();
+        return dig;
+    }
+
+    /** By day, down a hole or under the ground with no goal: the way up, to look for food (F-25c4iu). Empty out under the sky, or with no way up. */
+    Optional<Task> outOfItsHole(NativePlayerBody body) {
+        standing(body);
+        var player = body.entity();
+        return underground(player) || inPit(player) || climbHeld(player) ? wayUp(body, "Climb out to look for food").map(this::heldClimb) : Optional.empty();
+    }
+
     /** Whether it is dug in for the night: night, its shelter sealed, and it inside it. */
     boolean dugInForTheNight(ServerPlayerEntity player) {
         return night(player.getServerWorld()) && nightShelterAt != null && sheltered(player) && inNightShelter(player);

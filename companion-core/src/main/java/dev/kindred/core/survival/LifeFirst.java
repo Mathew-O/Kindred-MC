@@ -62,6 +62,14 @@ public final class LifeFirst {
         return Decision.NONE;
     }
 
+    /** Hunger at which a hurt player heals. */
+    public static final int HEALS = 18;
+
+    /** Hurt, too hungry to heal, and nothing with it that would change that: it sits so for good, as it hardly gets hungrier (F-25c4iu). */
+    public static boolean hurtAndUnfed(float health, float most, int hunger, int foodCarried) {
+        return health < most && hunger < HEALS && hunger + foodCarried < HEALS;
+    }
+
     /** A full bar and the reserve, in its body and its pack together: eating moves food from one to the other. */
     public static boolean enough(int hunger, int foodCarried) {
         return hunger + foodCarried >= FULL + RESERVE;

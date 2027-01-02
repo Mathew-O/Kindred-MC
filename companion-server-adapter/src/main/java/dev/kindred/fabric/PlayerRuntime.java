@@ -2441,6 +2441,14 @@ final class PlayerRuntime {
         return entry == null || entry.runner == null || !runnerBusy(entry) || entry.skillId == null ? "" : entry.skillId;
     }
 
+    /** For fixtures: the words of the step for its life or its goal under way, or empty with none (F-25c4iu). */
+    String runningLabelForTest(UUID id) {
+        Entry entry = entries.get(id);
+        if (entry == null || entry.runner == null || !runnerBusy(entry)) return "";
+        if (entry.lifeTask != null && entry.lifeTaskId != null && entry.lifeTaskId.equals(entry.currentTaskId)) return entry.lifeTask.label();
+        return entry.activeCampaignTask == null ? "" : entry.activeCampaignTask.label();
+    }
+
     /** The native player's running or last skill, by identity, and its runner's state, for fixtures: {@code [identity, state]}. */
     String[] nativeTaskForTest(UUID id) {
         requireThread();
@@ -5836,6 +5844,10 @@ final class PlayerRuntime {
             }
         }
 
+        // With no goal, hurt and one point short of healing, it looks for food (F-25c4iu).
+        var unfed = hurtUnfedCandidates(entry, body);
+        if (unfed != null) return unfed;
+
         // In a faction world, what the faction world asks of it (M-06i), after what keeps it alive: its bed at night and
         // food when hunger is low come before a claim or a walk to one.
         var faction = factionCandidates(entry, body);
@@ -8059,6 +8071,8 @@ final class PlayerRuntime {
         noteBase(entry, "Its " + last.stage() + " stands" + (build.complete() ? "" : " as far as it goes (" + build.progress() + ")"));
     }
 
+    /** Walks out to look for food, for one hurt and too hungry to heal (F-25c4iu): some 28 blocks each, six of them about a point of hunger. */
+    static final int UNFED_LOOKS = 12;
     private static final int FOOD_LOOKS = 3, FOOD_RETRY = 6000, SLEEP_RETRY = 600, BED_REACH = 96;
 
     /**
@@ -8070,6 +8084,59 @@ final class PlayerRuntime {
         if (factionsWorld()) return true;
         return goalOf(entry) == dev.kindred.core.survival.SurvivalGoal.NONE
                 && (entry.ranch != null || entry.field != null || entry.build != null || bases && worldEditsEnabled());
+    }
+
+    /** F-25c4iu; turned off only by a fixture, for its control. */
+    static volatile boolean hurtLooksForFood = true;
+
+    /**
+     * In plain terms: a player nobody gave anything to do, that is hurt and too hungry to heal, goes and gets something to eat. By night it shuts itself in and waits for day.
+     *
+     * Technical: F-25c4iu, an authored rule. Null where it has no say: a goal, a faction world, its own work (that has {@link #lifeCandidates}), not hurt so, or a search lately come up empty.
+     */
+    private List<NativeTaskCandidate> hurtUnfedCandidates(Entry entry, NativePlayerBody body) {
+        var player = body.entity();
+        if (!hurtLooksForFood || factionsWorld() || goalOf(entry) != dev.kindred.core.survival.SurvivalGoal.NONE || lifeFirst(entry)) return null;
+        long now = server.getTicks();
+        int hunger = player.getHungerManager().getFoodLevel(), carried = foodCarried(player);
+        if (!dev.kindred.core.survival.LifeFirst.hurtAndUnfed(player.getHealth(), player.getMaxHealth(), hunger, carried) || now < entry.foodSoughtUntil) {
+            if (entry.hurtUnfed) {
+                entry.hurtUnfed = false;
+                entry.foodLooks = 0;
+                KindredMod.LOGGER.info("F-25c4iu: {} is done looking for food: health {}, hunger {}, {} carried (tick {})", entry.data.displayName(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), hunger, carried, now);
+            }
+            return null;
+        }
+        if (!entry.hurtUnfed) {
+            entry.hurtUnfed = true;
+            entry.foodLooks = entry.looksRefused = 0;
+            KindredMod.LOGGER.info("F-25c4iu: {} hurt and too hungry to heal, at {}: health {}, hunger {}, {} carried; it looks for food (tick {})", entry.data.displayName(), player.getBlockPos().toShortString(),
+                    String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), hunger, carried, now);
+        }
+        if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
+        entry.campaign.policy(edits);
+        var found = entry.campaign.inForTheNight(body);
+        if (found.isEmpty() && player.getServerWorld().isNight()) return null;
+        if (found.isEmpty()) found = entry.campaign.outOfItsHole(body); // The morning after: nothing is seen or walked to from down there.
+        if (found.isEmpty()) found = entry.campaign.huntFood(body, animal -> false); // With a ranch it has work of its own, and isn't here.
+        if (found.isEmpty()) found = entry.campaign.fish(body);
+        // A walk out under way stands till it is walked or an animal is seen: planned anew each pass from where it was by then, none was ever counted, and it looked without end.
+        boolean walkingOut = runnerBusy(entry) && entry.lifeTask != null && entry.lifeTaskId != null && entry.lifeTaskId.equals(entry.currentTaskId) && entry.lifeTask.label().startsWith("Explore");
+        if (found.isEmpty() && walkingOut) found = Optional.of(entry.lifeTask);
+        if (found.isEmpty() && entry.foodLooks < UNFED_LOOKS) found = entry.campaign.lookFor(body, "food");
+        if (found.isEmpty()) {
+            entry.foodSoughtUntil = now + FOOD_RETRY;
+            return null;
+        }
+        var task = found.get();
+        UUID id = UUID.nameUUIDFromBytes(("life:" + entry.data.id() + ":" + task.skill() + ":" + new java.util.TreeMap<>(task.args())).getBytes(StandardCharsets.UTF_8));
+        entry.lifeTaskId = id;
+        entry.lifeTask = task;
+        entry.campaignTasks.clear();
+        entry.campaignTasks.put(id, task);
+        var candidate = new dev.kindred.core.TaskPreferences.Candidate(id, dev.kindred.core.TaskPreferences.Priority.PROJECT, dev.kindred.core.survival.LifeFirst.FOOD,
+                dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+        return List.of(new NativeTaskCandidate(candidate, task.skill(), task.args()));
     }
 
     /**
@@ -11018,7 +11085,10 @@ final class PlayerRuntime {
             // tried again in a while, not at once (F-25c9).
             if (("native_sleep".equals(life.skill()) || "native_goto".equals(life.skill()) && life.label().startsWith("To its bed"))
                     && state != SkillRunner.State.COMPLETED) entry.sleepRetryAt = server.getTicks() + SLEEP_RETRY;
-            if ("native_goto".equals(life.skill()) && life.label().startsWith("Explore")) entry.foodLooks++;
+            if ("native_goto".equals(life.skill()) && life.label().startsWith("Explore")) {
+                // Hurt and unfed, only a walk it walked counts, up to as many again that had no way (F-25c4iu): at the edge of a field each refusal had cost it a look and no step.
+                if (!entry.hurtUnfed || state == SkillRunner.State.COMPLETED || ++entry.looksRefused > UNFED_LOOKS) entry.foodLooks++;
+            }
             entry.routineRefreshPending = true;
             entry.cachedRoutineCandidates = List.of();
         }
@@ -23805,6 +23875,9 @@ final class PlayerRuntime {
         boolean gettingFood;
         long foodSoughtUntil;
         int foodLooks;
+        /** Out for food as one hurt and too hungry to heal, with no goal (F-25c4iu). */
+        boolean hurtUnfed;
+        int looksRefused;
         long sleepRetryAt;
         /** Since when it has been on its way to bed with a person asleep (E-70a); negative when it is not. */
         long toBedSince = -1;
