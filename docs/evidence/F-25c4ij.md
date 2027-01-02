@@ -120,6 +120,18 @@ Two faults found by Engineering in reading it, not mended here, as that would vo
 
 **Added to the bar before any play of the recount was read** (Engineering): in FULL no toss after the promise is let go, through the 1,600 ticks.
 
+### That count: one red again, and a second fault
+
+Run [53292872165](https://github.com/Mathew-O/Kindred-MC/actions/runs/53292872165), `56182cefa`, 40 rounds (a run before it, 53291757126, failed at the build: I had pushed the case without compiling it). On the rule before the mend the longer case is red 3 of 3: **that fault was there every time.** With the mend FULL 39 of 40, all else 40 of 40. And in the three plays on the old rule TEAM was red once, at start 0.
+
+**Both reds are one fault, and it is main's own.** The toss ended and was never booked; the giver went on to make the piece again, and waited a minute for a table. A hand-over step's end was booked only if the step *last offered* still had its ID, and that ID holds the slot the gift lies in. These givers' only sword is the gift: taken to hand as it is given, it has another slot by the time the toss ends. Shown by TEAM at start 0, again and again in one server: not booked in 2 of 24 with F-25c4ih's rule on and 5 of 30 with it off. So F-25c4ih has no part in it.
+
+**Mended:** the step that is sent out is remembered as it is sent, and its end is booked by that. The same start with it: **booked in 60 of 60,** against 47 of 54 without.
+
+### Counted a third time, from zero
+
+40 rounds on Actions, the bar unchanged, and beside them start 0 of TEAM thirty times over in one server, twice: 60 of 60 asked.
+
 COUNTRESULT
 
 ## Joined with F-25c4ih

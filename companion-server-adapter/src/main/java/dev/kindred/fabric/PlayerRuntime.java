@@ -9927,6 +9927,8 @@ final class PlayerRuntime {
             var selection = decision.proposal().orElseThrow();
             var chosen = selection.candidate();
             entry.currentTaskId = chosen.id();
+            // A hand-over's step as it is sent out: its end is booked by this, whatever is offered or let go meanwhile (F-25c4ij).
+            entry.handOverSent = chosen.id().equals(entry.handOverStepId) && entry.handOverTask != null ? new HandOverSent(chosen.id(), entry.handOverTask, entry.handOverStepSkill) : null;
             entry.waitMeal = entry.waitMealOffered && chosen.id().equals(entry.mealTaskId);
             var match = taskCandidates.stream().filter(tc -> tc.candidate().id().equals(chosen.id())).findFirst();
             if (!chosen.id().equals(entry.netheriteTaskId)) netheriteUnsent(entry, taskCandidates,
@@ -10738,7 +10740,7 @@ final class PlayerRuntime {
                 && inDeepWater(entry.nativeBody.entity()) && entry.unreachedShores.size() < 64) {
             entry.unreachedShores.put(entry.waterEscapeShore.asLong(), server.getTicks() + 1200L);
         }
-        if (finishedTaskId != null && finishedTaskId.equals(entry.handOverStepId)) handOverStepEnded(entry, state);
+        if (finishedTaskId != null && entry.handOverSent != null && finishedTaskId.equals(entry.handOverSent.step())) handOverStepEnded(entry, state);
         // A store or an anvil it could not get to (E-43, E-16d): let be a while, never tried again tick after tick.
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.storeTaskId)) {
             // A look, or the rest moved out, is tried again soon, what it saw kept; putting away waits a minute.
@@ -12505,19 +12507,26 @@ final class PlayerRuntime {
         return best;
     }
 
+    /**
+     * A hand-over's step as it was sent out (F-25c4ij). Its end was booked only if the step last offered still had its ID, and that ID holds the slot its gift lies in: taken to hand as it was given, a
+     * giver's only sword had another by the time the toss ended, and a toss in eight was never booked. It went on to make the piece again.
+     */
+    private record HandOverSent(UUID step, TaskId task, String skill) { }
+
     /** F-25c4ih; turned off only by a fixture, for its control. */
     static volatile boolean forgetsUnrunHandOver = true;
 
     /** Its hand-over's last step is the one chosen, and sent out, running, or ended and not yet seen to be (F-25c4ih). */
     private static boolean handOverStepUnderWay(Entry entry) {
-        return entry.handOverStepId != null && entry.handOverStepId.equals(entry.currentTaskId)
+        return entry.handOverSent != null && entry.handOverSent.step().equals(entry.currentTaskId)
                 && (entry.nativeWorkPending || entry.runner != null && (runnerBusy(entry) || entry.runner.state() != entry.lastRunnerState));
     }
 
     /** A hand-over's step ended: the toss done is the hand-over done; a failed step counts against it (E-40a). Since F-25c4ij the piece picked up is. */
     private void handOverStepEnded(Entry entry, SkillRunner.State state) {
-        TaskId taskId = entry.handOverTask;
-        String skill = entry.handOverStepSkill;
+        TaskId taskId = entry.handOverSent.task();
+        String skill = entry.handOverSent.skill();
+        entry.handOverSent = null;
         entry.handOverStepId = null;
         entry.cachedRoutineCandidates = List.of();
         entry.routineRefreshPending = true;
@@ -23192,6 +23201,7 @@ final class PlayerRuntime {
         private final java.util.Set<ShareOut.Material> sharing = java.util.EnumSet.noneOf(ShareOut.Material.class);
         /** The hand-over step dispatched and the task it is a step of; until when its hand-overs wait; what it told its team. */
         private UUID handOverStepId;
+        private HandOverSent handOverSent;
         private TaskId handOverTask;
         private String handOverStepSkill;
         private long handOversWaitUntil;
