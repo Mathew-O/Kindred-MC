@@ -31,4 +31,4 @@ The rule would also cover Echo's refused pillar in the same game. It would not c
 
 ## Not shown
 
-Why no first step existed (the blocks round Sol were not read), and how often either fault happens outside this game. Nothing is to be built before Simulation's e40c22 figures are in.
+Why no first step existed (the blocks round Sol were not read), and how often either fault happens outside this game.
