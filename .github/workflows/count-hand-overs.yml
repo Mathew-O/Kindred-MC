@@ -1,7 +1,7 @@
 # Throwaway (Intelligence): F-25c4ij's and F-25c4ih's cases on the joined code they land with, 40 rounds, rule on. Never merged.
 # First F-25c4ij1's check, TEAM at start 0 thirty times in one server, twice: before the mend and with it. Then the forty rounds. Then the same check with F-25c4ih's rule on and off.
 # Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
-name: Hand-over cases, the unbooked toss, then forty rounds (F-25c4ij, F-25c4ih)
+name: Unbooked toss, then hand-over cases forty rounds (F-25c4ij1, F-25c4ij, F-25c4ih)
 on:
   push:
     branches: [claude/intel-hand-over-count-0102]
@@ -17,7 +17,7 @@ jobs:
         part: [before, with]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.part == 'before' && '82835a3eaede25b562778fea99d250c82cc4679f' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'e4b2cd40feeb0a3110ecfcde77cbc2b6764c3a7e' || '3ae4d252111452a981be6c0c1111badf4a1593a3' }}"}
+        with: {ref: "${{ matrix.part == 'before' && '5d87d016f1b587e71706ce323b388df1f0eadc2b' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'ef77d1a7733b5aebcf230049c7fd5d373e13f19a' || '2718ad83b2380916681ea050bab7faa0dd381f06' }}"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
@@ -62,7 +62,7 @@ jobs:
         part: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.part == 'before' && '82835a3eaede25b562778fea99d250c82cc4679f' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'e4b2cd40feeb0a3110ecfcde77cbc2b6764c3a7e' || '3ae4d252111452a981be6c0c1111badf4a1593a3' }}"}
+        with: {ref: "${{ matrix.part == 'before' && '5d87d016f1b587e71706ce323b388df1f0eadc2b' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'ef77d1a7733b5aebcf230049c7fd5d373e13f19a' || '2718ad83b2380916681ea050bab7faa0dd381f06' }}"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
@@ -107,7 +107,7 @@ jobs:
         part: ['on', 'off']
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.part == 'before' && '82835a3eaede25b562778fea99d250c82cc4679f' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'e4b2cd40feeb0a3110ecfcde77cbc2b6764c3a7e' || '3ae4d252111452a981be6c0c1111badf4a1593a3' }}"}
+        with: {ref: "${{ matrix.part == 'before' && '5d87d016f1b587e71706ce323b388df1f0eadc2b' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'ef77d1a7733b5aebcf230049c7fd5d373e13f19a' || '2718ad83b2380916681ea050bab7faa0dd381f06' }}"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
