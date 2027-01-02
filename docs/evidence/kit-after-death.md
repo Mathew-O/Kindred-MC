@@ -94,8 +94,16 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 
 ## Engineering's choice
 
+**2027-01-02, after the correction.** The first choice, below, rested on the reading that was wrong and is withdrawn.
+
+1. **The log line goes in,** with the next combined pull request, and so into the one-player reference games. It asks only what the player itself knows: its own known ways, no ground loaded for it. It is bounded, once a waking after a death, and leaves no trace in the planner. Shown by the same steps in the same order with the line in and out.
+2. **Two scenes on main first, no repair:** open ground with the kit 150 blocks off, by day; and the player's own mine, a stair it dug down to about Y 20, dead at the bottom, waking 150 blocks away. Does its planner find the way back down its own stair? A person remembers a tunnel they dug. Red for want of a way: that is mended first, "a player knows the way it dug". Green: F-25c4iq as chosen.
+3. **F-25c4ip becomes the server-only reading, alone.** `watched` goes. Whether to go in is decided by what the player sees when it gets there: it looks first; armed it may fight; unarmed it waits or leaves; a second death within sight of the kit ends it for good. Bar, before any play: the kit back in at least as many of 40 plays as on main, and no death in 40 with the zombie by it. It is a fairness change, so its cost is reported whatever it is.
+
+Not now: digging a new way down to a kit, and the spare set.
+
+### Withdrawn: the first choice
+
 2027-01-02: **A, in the two steps above and in that order.** F-25c4ip is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
 
 The walk gets an end, in the rule and in its bar: it looks before it goes in; a second death within sight of the kit ends it for good; a place it can't get to, or finds empty, is let go and never walked to again; by night and unarmed it shelters first. No rule reads whether ground is loaded or how old a drop is. The spare set is left for the open-play work, as a want and not a rule.
-
-*Written before the correction above, which takes away the reason for that order. A new choice is asked for; the rest of the section stands.*
