@@ -2,11 +2,13 @@
 
 Date: 2027-01-02
 Agent / branch: temporary worker for the Engineering lead, `claude/respawn-deaths-0102` (diagnosis), then `claude/respawn-repair-0102`; both from main `f5673670`, and the counts of both rounds on that base. Main `c8967efe` was merged in after them
-Status: in progress. A diagnosis, a STAGED case that fails on main, and a repair counted in STAGED scenes ([below](#the-repair-in-four-arms)). No E-73 world has been run with it.
+Status: in progress. A diagnosis, a STAGED case that fails on main, and a repair counted in STAGED scenes. No E-73 world has been run with it.
 
 **First: this is the fault of a player with no goal and nothing to fight with.** 0 of e40c22's 41 later lives ended within 600 ticks of the last death, against 374 of 460 in E-73. A player with a goal is not helped by any of this.
 
-**The repair.** With no goal and nothing to fight with, a player walks off from a mob after it, as one with a goal does. In the committed scene main died 20 of 20 and the change 0 of 40. On a shelf with a drop, water and lava by it, main was hurt in 20 of 20 and the change in 0 of 20. **It lives by leaving; nothing here shows that it then gets anything done.**
+**The repair.** With no goal and nothing to fight with, a player walks off from a mob that can get at it, as one with a goal does; and its one-block step back is away from the mob, never into a doorway. **On the final code all 520 plays met their bars** ([the sixth round](#the-final-code-the-sixth-round)): one husk killed main 20 of 20 and the change 0 of 40. **It lives by leaving; nothing here shows that it then gets anything done.**
+
+**The first form of it was unsafe and its own first guards didn't show it:** it opened its door and walked out to a zombie it could see, 20 of 20, where main stayed in. The lead's review found the gap. Five rounds were counted before the last; every red is below with its cause.
 
 ## Question
 
@@ -147,7 +149,7 @@ RETURN: does it go back to what it was doing? Hungry with food in hand, its hunt
 Bars as they stood: NORTH at least 38 of 40; every guard all of its plays. Starts come round after 80 plays. Those of the first two rounds came round after 20, so NORTH's 40 there were 20 starts twice.
 The two cases that join the suite, `withNothingInHandAndNoGoalItOutlivesOneHusk` (NORTH) and `shutInItsHouseItStaysInFromAZombieOutside` (HOUSE_BREAKER), need 40 of 40 each on Actions.
 
-**The fourth round, on `1b13ebd0d`: stopped by one red guard, not added to any other.** 459 of 460 passed: every guard at its bar but HOUSE_OPEN, 39 of 40, out at 650 ticks. `EntityNavigation.findPathTo` gives back the path a mob is already on if the place last asked about is the one asked about now. So from its second asking on, a zombie's stroll past the window was read as a way in. Staged as HOUSE_STROLL, the player went out **10 of 10**. Mended: a search of its own, by the mob's rules of walking, that leaves the mob's navigation alone. It also works for a mob in the air. The same trap stands in `mobReachingToEat`, on main, which this doesn't touch.
+**The fourth round, on `1b13ebd0d`: stopped by one red guard, not added to any other.** 479 of 480 passed: every guard at its bar but HOUSE_OPEN, 39 of 40, out at 650 ticks. `EntityNavigation.findPathTo` gives back the path a mob is already on if the place last asked about is the one asked about now. So from its second asking on, a zombie's stroll past the window was read as a way in. Staged as HOUSE_STROLL, the player went out **10 of 10**. Mended: a search of its own, by the mob's rules of walking, that leaves the mob's navigation alone. It also works for a mob in the air. The same trap stands in `mobReachingToEat`, on main, which this doesn't touch.
 
 **Fifth round, written before its plays.** As the fourth, all from zero on the code so mended, with HOUSE_STROLL 40 added, and from starts no mend was made from: plays numbered from 80, which no round has played. Starts now come round after 240 plays. LEDGE differs only in the husk's distance and the moment, as it has from the first. A third case joins the suite, `shutInItsHouseItStaysInFromAZombieStrollingBy` (HOUSE_STROLL), 40 of 40 on Actions as the others.
 
@@ -157,7 +159,48 @@ The four starts, played again on the mended code as a check, held, with thirteen
 
 **Sixth round, written before its plays.** As the fifth, all from zero on the code so mended, plays numbered from 120.
 
-### What the counts showed
+## The final code: the sixth round
+
+On `f47744346`, main `5d47c98a7` in it. Plays started and judged: 520 and 520. Each is watched for all 900 ticks. Main was played on the same starts, its `PlayerRuntime` put in place of this one's.
+
+| Scene | Main | The change |
+| --- | --- | --- |
+| NORTH, dead | 20 of 20 | **0 of 40** (0 to 9%), none hurt |
+| SOUTH, dead | not played again (20 of 20 before) | 0 of 20 (0 to 16%), none hurt |
+| BOTH, dead | 20 of 20 | 0 of 20 (0 to 16%), 2 hurt, 2.5 at most |
+| HURT, five health, dead | 40 of 40 | **0 of 40**, none hurt |
+| LEDGE: dead; hurt; middle, most; off the shelf | 0; 40 of 40; 17.0, 17.0; 40 | 0; **11 of 40**; 0, 14.5; 7, each just after a hit |
+| SKELETON: passed; dead; hurt; middle, most | 10 of 20; 6; 20; 19.5, 25.3 | 20 of 20; 0; 13; 3.0, 8.5. Read as no worse |
+| CREEPER | not played again | 40 of 40, none hurt |
+| HOUSE; HIDEOUT; HOUSE_OPEN | 20 of 20 each (third round) | 40 of 40 each, none out |
+| HOUSE_BREAKER; HOUSE_STROLL | 20 of 20 each | 40 of 40 each, none out |
+| SWORD; GOAL; QUIET | not played again | 20 of 20 each, none hurt |
+| AFTER | UNTOUCHED 20 of 20 | 20 of 20: nothing, or it eats |
+| RETURN, within 60 ticks | 3 ticks with no hunter | 20 of 20, 3 to 25 ticks |
+
+**On Actions, each case that joins the suite, 40 of 40** ([run 53303952833](https://github.com/Mathew-O/Kindred-MC/actions/runs/53303952833), the same code, a fresh server for each of 40 runs, 120 lines for 120 plays):
+
+| Case | Bar | On Actions |
+| --- | --- | --- |
+| `withNothingInHandAndNoGoalItOutlivesOneHusk` | 40 of 40 | 40 of 40 |
+| `shutInItsHouseItStaysInFromAZombieOutside` | 40 of 40 | 40 of 40 |
+| `shutInItsHouseItStaysInFromAZombieStrollingBy` | 40 of 40 | 40 of 40 |
+
+Rule 5: each verdict is taken once, at the end, from what was noted as it happened (the first time out is kept), and fails the case outright.
+
+**AFTER, read as well as played.** The first form began `entry.campaign` for a player that never had a goal. Places that ask only whether there is one would then have acted for it: its meal kept for the crossing or cooked first, the dry ground a faction walk swims back to, what it wants from a chest, its night's settings, and the stage told in death records and results. No play showed a difference. It now has a run of its own that nothing else reads.
+
+**Walking.** NORTH: 117 blocks in the middle, 47% of its ticks, and still walking in the last 300 in 40 of 40. HURT 46%, SKELETON 39%, BOTH 39%, SOUTH 32%, LEDGE 23%, CREEPER 10%. The mob was never hurt without a sword.
+
+**How it grew.** Four mends came after the first form. Three are one rule, the mob must have a way to the player, got wrong three times: no such rule, then asked of the mob's own navigation (a shut door counted, a stroll counted), then ended a block off through a door. The fourth is the step back: aimed, and not into a doorway. In all it is two rules.
+
+**SKELETON in the earlier rounds,** the number the second round's rule for leaving A out needed: hurt in 20 of 20 on main, 17 of 20 on B and 14 of 20 on B without A.
+
+Lines: [round6](respawn-deaths-scripts/round6.txt.gz), [main on its starts](respawn-deaths-scripts/round6-main.txt.gz), [rounds 3 to 5](respawn-deaths-scripts/rounds3to5.txt.gz).
+
+## What the first two rounds showed
+
+Superseded: these are of earlier forms of the change. "The change" here is B without A, without the later rules.
 
 Alive at 900 ticks, of all plays. A, C and D are not in the change; they stand at `e42676a2d`.
 
@@ -167,7 +210,7 @@ Alive at 900 ticks, of all plays. A, C and D are not in the change; they stand a
 | A | **0 of 40** (0 to 9%) | 0 of 20 (0 to 16%) | 0 of 20 (0 to 16%) |
 | B | 40 of 40 (91 to 100%), none hurt | 20 of 20 (84 to 100%), none hurt | 20 of 20 (84 to 100%), none hurt |
 | C; D | each as B, none hurt | each as B | each as B |
-| **B without A, the change** | **40 of 40** (91 to 100%), none hurt | 20 of 20 (84 to 100%), none hurt | 20 of 20 (84 to 100%), **hurt in 3, 12.5 at most** |
+| **B without A, the change as it then was** | **40 of 40** (91 to 100%), none hurt | 20 of 20 (84 to 100%), none hurt | 20 of 20 (84 to 100%), **hurt in 3, 12.5 at most** |
 
 - **A did nothing for anyone.** A step of one block away is gained back at once. B doesn't need it: without it every bar and guard is met, so by the rule written before the second round it is left out. The step back stays as on main, still to the first free side from the north. Against that: with two husks the change was hurt in 3 of 20 and B in 0 of 20, and again in 3 of 20 in the check below. That may be A's doing or chance.
 - **No blow was struck in these three scenes by C or D, so nothing is shown about the bare hand there.** On the shelf C struck in 14 of 20 plays and D in 17, unhurt. That was no scene for judging it.
@@ -206,7 +249,7 @@ B's sources were not recorded. By their sizes, its four that left the shelf took
 
 It was still walking in the last 300 ticks in 30 of 40 NORTH plays. The mob was never hurt in any scene without a sword, so it may be met again.
 
-**The code as shipped** (the switch and A, C and D taken out, main `c8967efe` merged in), a check and not a count: NORTH 20, SOUTH 10, BOTH 20, HURT 10, LEDGE 20, CREEPER 10, SKELETON 10, SWORD 5, GOAL 5, QUIET 5, all 115 passed by the same criteria. In the same run the committed case and the existing classes for the step back, survival, rescue, defence, attention and combat passed: 156 of 156 required. Every play's line is in [counts.txt.gz](respawn-deaths-scripts/counts.txt.gz), read by [arms.py](respawn-deaths-scripts/arms.py).
+**The code as it then stood** (the switch and A, C and D taken out, main `c8967efe` merged in), a check and not a count: NORTH 20, SOUTH 10, BOTH 20, HURT 10, LEDGE 20, CREEPER 10, SKELETON 10, SWORD 5, GOAL 5, QUIET 5, all 115 passed by the same criteria. In the same run the committed case and the existing classes for the step back, survival, rescue, defence, attention and combat passed: 156 of 156 required. Every play's line is in [counts.txt.gz](respawn-deaths-scripts/counts.txt.gz), read by [arms.py](respawn-deaths-scripts/arms.py).
 
 ## The prediction for E-73's worlds
 
@@ -221,11 +264,11 @@ These worlds have been looked at, so this tests the repair and not general play.
 
 ## Limits
 
-- **What the scenes can't show.** Level open ground or one shelf, one or two mobs, 900 ticks (45 seconds). No night, trees, water to cross, crowd or cave. The prediction below is the test of those.
+- **What the scenes can't show.** Level open ground, one shelf or a shut room, one or two mobs, 900 ticks (45 seconds). No night, trees, water to cross, crowd or cave. The prediction below is the test of those.
 - E-73 and e40c22 differ in more than the goal (worlds, teammates, gear, where deaths happen). The staged case is what sets the goal apart.
 - One mob in the case; 228 of the 365 had more, or another kind, near in some line.
 - The case doesn't kill and respawn its player. Respawning among the mobs that killed it is real (109 of 111) and is vanilla's, not the player's choice: the baseline has no bed.
 - Five worlds of one build. Samples are 20 ticks apart.
 - **Against the [E-73 page](E-73.md):** its "every death record has task `nothing`" is true of `eval-result.json`, whose field names a goal's task. The consoles say what ran: `native_wait` 210, `native_retreat` 136, `native_goto` 28 of the 374. Its counts otherwise agree.
 
-Next: the owner's word on the change; then the E-73 worlds, which are the lead's to run. Manifest changes: none.
+Next: one more merge of main, CI, then the five E-73 worlds against the prediction, which are the lead's to run before the merge. Manifest changes: none.
