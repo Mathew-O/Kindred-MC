@@ -517,6 +517,7 @@
       "dev.kindred.fabric.NativeHomeStepGameTests",
       "dev.kindred.fabric.NativeNetherWayHomeGameTests",
       "dev.kindred.fabric.NativeNetherStemGameTests",
+      "dev.kindred.fabric.NativeNetherRoofGameTests",
       "dev.kindred.fabric.NativeNetherTableGameTests",
       "dev.kindred.fabric.NativeRodsHomeGameTests",
       "dev.kindred.fabric.NativeRimClimbGameTests",

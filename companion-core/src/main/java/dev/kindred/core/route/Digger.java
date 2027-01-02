@@ -738,6 +738,36 @@ public final class Digger {
     }
 
     /**
+     * Down and away by hand, its climb over under blocks it may not dig (F-25c4ip): its staircase down toward {@code targetY},
+     * {@code ways}' first way asked first, and where no step down is to be had, along, each of {@code ways} in turn, its own
+     * blocks over a drop. Every refusal of {@link #digDown(Body, int, String)} and {@link #tunnel(Body, String)} stands: no
+     * cell by lava or water, no drop opened under a step, no step into what falls. It digs beside it, never the block it stands on.
+     */
+    public <T> Optional<T> downByHand(Body<T> body, int targetY, List<Side> ways, String label) {
+        heading = ways.get(0);
+        digDownByHand = true;
+        try {
+            Optional<T> down = body.feet().y() > targetY ? digDown(body, targetY, label) : Optional.empty();
+            if (down.isPresent()) return down;
+        } finally {
+            digDownByHand = false;
+        }
+        boolean bridged = bridgeDrops;
+        tunnelByHand = true;
+        bridgeDrops = true;
+        try {
+            for (Side way : ways) {
+                Optional<T> along = tunnelStraight(body, way, Integer.MIN_VALUE, label);
+                if (along.isPresent()) return along;
+            }
+            return Optional.empty();
+        } finally {
+            tunnelByHand = false;
+            bridgeDrops = bridged;
+        }
+    }
+
+    /**
      * Straight on along {@code along} only, never stepping down below {@code floor}: an explorer's tunnel, which
      * must not turn and wander back along ground already crossed (staged run 6 walked 13 blocks back that way).
      */

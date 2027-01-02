@@ -4106,6 +4106,9 @@ final class PortalRunCampaign {
         return portalSite;
     }
 
+    /** Whether a move elsewhere is under way (fixtures only). */
+    boolean movingElsewhereForTest() { return relocate != null; }
+
     /** A move elsewhere toward {@code target}, begun now as the watchdog begins one (fixtures only). */
     void relocateForTest(BlockPos target) {
         stuckSpells++;
@@ -4195,6 +4198,7 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         int dx = relocate.getX() - lastFeet.getX(), dz = relocate.getZ() - lastFeet.getZ();
+        if (climbOver(body)) return downFromTheRoof(body, dx, dz);
         if (inOrBesideColumn(dx, dz)) return relocateInColumn(body, dx, dz);
         boolean alongX = Math.abs(dx) >= Math.abs(dz);
         Direction major = alongX ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
@@ -4237,8 +4241,60 @@ final class PortalRunCampaign {
         digDirection(major);
         Optional<Task> up = climb(body, "climb away from here");
         if (up.isPresent() && !up.get().label().endsWith(dev.kindred.core.route.Digger.TO_THE_WALL)) return climbed(up);
+        if (climbEnds(body)) return downFromTheRoof(body, dx, dz);
         giveUpStranded(body, "no way made to it");
         endRelocating(); // Nothing works that way; the next stuck spell tries another.
+        return Optional.empty();
+    }
+
+    /** How far below the place where its climb ended it has to come before it may climb away again (F-25c4ip). */
+    static final int BELOW_THE_ROOF = 16;
+
+    /** Where its climb by hand ended under blocks it may not dig, in the Nether; null while none has (F-25c4ip). */
+    private BlockPos climbEnded;
+
+    /** Whether its climb away is still over: till it has a pickaxe, is {@value #BELOW_THE_ROOF} below where it ended, or is out of the Nether. */
+    private boolean climbOver(NativePlayerBody body) {
+        if (climbEnded == null) return false;
+        var player = body.entity();
+        if (player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER && !carriesPickaxe(player) && lastFeet.getY() > climbEnded.getY() - BELOW_THE_ROOF) return true;
+        KindredMod.LOGGER.info("F-25c4ip: {} may climb away again, from {}; its climb ended at {}", player.getName().getString(), lastFeet.toShortString(), climbEnded.toShortString());
+        climbEnded = null;
+        return false;
+    }
+
+    /**
+     * Its climb away has given no step: whether that is the end of it (F-25c4ip). With no pickaxe, in the Nether, and the
+     * first block over its head one it may not dig, by tool or hand: the roof. e40c21's and e40c22's three players stood there
+     * 391 minutes, one move elsewhere after another ending in the same climb.
+     */
+    private boolean climbEnds(NativePlayerBody body) {
+        var player = body.entity();
+        var world = player.getServerWorld();
+        if (world.getRegistryKey() != net.minecraft.world.World.NETHER || carriesPickaxe(player)) return false;
+        BlockPos over = passable(world, lastFeet.up(2)) ? lastFeet.up(3) : lastFeet.up(2);
+        if (passable(world, over)) return false;
+        float hardness = world.getBlockState(over).getHardness(world, over);
+        if (hardness >= 0 && hardness <= HAND_HARDNESS) return false;
+        climbEnded = lastFeet.toImmutable();
+        KindredMod.LOGGER.info("F-25c4ip: {} can climb no higher at {}, under {}: down and away by hand", player.getName().getString(), lastFeet.toShortString(),
+                world.getBlockState(over).getBlock().getName().getString());
+        event("no way up under what it may not dig; digs down and away by hand");
+        return true;
+    }
+
+    /** A step down and away by hand, the way the move goes asked first; with none, the move ends as any does (F-25c4ip). */
+    private Optional<Task> downFromTheRoof(NativePlayerBody body, int dx, int dz) {
+        var self = body.entity();
+        if (!self.isOnGround() && !self.isTouchingWater()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "dig down and away: land first"));
+        boolean alongX = Math.abs(dx) >= Math.abs(dz);
+        Direction major = alongX ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+        Direction minor = alongX ? (dz >= 0 ? Direction.SOUTH : Direction.NORTH) : (dx >= 0 ? Direction.EAST : Direction.WEST);
+        Optional<Task> down = digger.downByHand(dig(body), climbEnded.getY() - BELOW_THE_ROOF,
+                List.of(side(major), side(minor), side(minor.getOpposite()), side(major.getOpposite())), "dig down and away by hand");
+        if (down.isPresent()) return down;
+        giveUpStranded(body, "no way down from under the roof");
+        endRelocating();
         return Optional.empty();
     }
 
@@ -11790,7 +11846,12 @@ final class PortalRunCampaign {
                     && RoamingEdits.breakDenial(player, at, policy, false, false, true) == null
                     && NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(at)) != -2;
         }
-        @Override public boolean harvestable(Cell cell) { return PortalRunCampaign.this.harvestable(body, pos(cell)); }
+        // Not bedrock: it asks for no tool, so it was read as dug by any, and a climb by hand under the Nether's roof stepped aside from one cell into the next
+        // under it and back, without end (F-25c4ip).
+        @Override public boolean harvestable(Cell cell) {
+            BlockPos at = pos(cell);
+            return player.getServerWorld().getBlockState(at).getHardness(player.getServerWorld(), at) >= 0 && PortalRunCampaign.this.harvestable(body, at);
+        }
         @Override public boolean islandEdge(Cell cell) { return PortalRunCampaign.this.islandEdge(player, pos(cell)); }
         @Override public boolean dangerBelow(Cell cell) { return PortalRunCampaign.this.dangerBelow(pos(cell)); }
         @Override public int wayBlockSlot() { return PortalRunCampaign.this.wayBlockSlot(player.getInventory()); }
