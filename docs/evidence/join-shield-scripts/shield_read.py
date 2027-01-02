@@ -34,6 +34,9 @@ def compare(title, ids, a, b):
     moves = collections.Counter((a[i], b[i]) for i in ids)
     differ = {m: n for m, n in sorted(moves.items()) if m[0] != m[1]}
     print(f"  {title}: {sum(differ.values())} of {len(ids)} labels differ;", ", ".join(f"{x} to {y} {n}" for (x, y), n in differ.items()) or "none")
+    print(f"    always passes to always dies {moves['pass', 'fail']}, always dies to always passes {moves['fail', 'pass']};"
+          f" passes less surely {sum(moves[m] for m in (('pass', 'intermittent'), ('intermittent', 'fail')))},"
+          f" more surely {sum(moves[m] for m in (('fail', 'intermittent'), ('intermittent', 'pass')))}")
 
 
 def main():

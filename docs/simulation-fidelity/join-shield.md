@@ -3,6 +3,10 @@
 2027-01-02 · Simulation
 Status: the count's rule is written below and committed before any of its runs. Nothing native is changed by this page; the stored labels stand, and both readings are reported.
 
+## The size of it: all 372 death scenes
+
+Every death scene in the corpus is captured at the moment of death, its mobs where they stood then. So each replay begins with the recorded player at tick 0 from its death, and its first three seconds are the ones in which nothing can hurt it. **The shield can touch every one of the 372, not a part of them.** How many labels it does change is what the count below is for.
+
 ## Found
 
 The game lets nothing hurt a player for 60 ticks after it joins. The native replay (`ReplayGameTests`) makes its player, sets it in the scene and begins, so that shield is still up. Measured with a throwaway log line in the corpus run, four scenes: **58, 59, 59 and 59 ticks left as the scene began.** A fixture can ask for `dryTicks` to wait it out beside the scene first; a replay as kept doesn't.
@@ -24,14 +28,11 @@ So for its first 59 ticks a replayed player takes no blow, no arrow, no fall, no
 2. The same between *without* and the stored 28 December labels: same code, same rule, so that is what chance alone does.
 3. Scenes whose passes went down, up, or stayed, with a two-sided sign test, and passes out of 480 a side.
 4. All three again for the 63 and the 17 apart.
+5. Asked for by the Engineering lead before any pair of sides was read: passes that turn into deaths without the shield and deaths that turn into passes, apart; and how often two shielded sets of six disagree with each other, which is item 2.
 
 **One thing it can't separate.** Waiting also gives the scene's blocks 80 more ticks to settle, its mobs held still. That is part of the switch as it would be used.
 
 No limit is set for "too many": whether the labels change meaning is the owner's decision.
-
-## How many kept scenes it touches
-
-All 372 death scenes of the corpus. A scene is captured at the moment of death, its mobs where they stood then, so each begins with the recorded player at tick 0 from its death.
 
 ## The staged fixtures
 
