@@ -90,6 +90,22 @@ No difference reached the bar. With it on, the first iron pickaxe came 1.9 minut
 
 The run artifacts expire 30 days after the runs.
 
+## The archive's record of changes
+
+Every change to records already in the private archive is listed here. Game bundles are never rewritten.
+
+| Date | Change | Before | After | Revision before → after |
+| --- | --- | --- | --- | --- |
+| 2027-01-02, [run 53283153007](https://github.com/Mathew-O/Kindred-MC/actions/runs/53283153007) | Relabel to `kindred.archive.episode.v2` (#1314): staged starts no longer called earned; each jar hash the run's own | 692 rows `earned`; 629 with a wrong or no jar hash | 254 `earned`, 438 `stage batch, non-qualifying`; 629 corrected; nothing else changed; 0 approved for training | `0a5f39776cecffe0c28f080c9b838aea7ca9dd2f` → `a6ced8095875cac6c68f4df73551b788bcad44c8` |
+
+422 bundles before and after, none changed by the store's own hashes; eight were downloaded and hashed again.
+
+**To undo the relabel.** No button does this; it takes a small reviewed change to `archive.py`, as only the workflow may write.
+1. By the rows themselves: where `kindV1` or `jarSha256V1` is present, put it back in `kind` or `jarSha256`. Then drop both, drop `reportedKind`, and set `schema` back to `kindred.archive.episode.v1`.
+2. Or by the history: read each catalog at the revision before and write it back. Bundles archived since then are not in that revision, so restore single files, never the whole revision.
+
+Try either without writing first, and read it back as the relabel was.
+
 ## Next action
 
 The off/on comparison is recorded above. Next, deaths and respawns as `outcome` events, reason codes for blocked skills, and the scenario and staged flags from `EvalScenario`. Blocked on nothing. The recorder stays off by default.
