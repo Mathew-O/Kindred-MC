@@ -24,6 +24,14 @@ DATA, PAGE = ROOT / "docs" / "scoreboard.json", ROOT / "docs" / "scoreboard.md"
 RESERVED = {"174715391", "975300345", "1558755810"}  # E-40's gate: never read here.
 HOUR, MINUTE, STUCK_BAR = 72000, 1200, 24
 
+# Targets as they were proposed, each with what became of it: never deleted, said when and why it changed.
+WITHDRAWN = ("inside the measure's own spread, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02%s: "
+             "e40c22 gives %s with no change at all)")
+TARGETS = [
+    ("Goal play, by 9 January: deaths a game, the team", "5.5", WITHDRAWN % (" by Engineering", "a median of 6.5, interval 5 to 9,")),
+    ("Goal play, by 9 January: minutes stuck a game, the team", "60", WITHDRAWN % (" for the same reason", "a median of 60, interval 31 to 131,")),
+]
+
 # Each row that no run can give yet, and the record that would.
 MISSING = [
     ("Diversity of what it chooses to do", "a record of each choice with its options and source; today a finished step names only the code that offered it"),
@@ -159,6 +167,8 @@ def page(data):
               measured("Time with a skill running", get("skillPercent"), "%", "none set"),
               measured("Different steps finished", get("distinctSteps"), "", "none set"),
               measured("Deaths", get("deaths"), "", "none set")]
+    lines += ["", "## Targets", "", "| Target | Proposed 2027-01-02 | Now |", "| --- | --- | --- |"]
+    lines += ["| %s | %s | %s |" % row for row in TARGETS]
     lines += ["", "## Not measurable yet", "", "| Measure | Value |", "| --- | --- |"]
     lines += ["| %s | not measurable yet: needs %s |" % row for row in MISSING]
     lines += ["", "## How to read it", "",
@@ -166,6 +176,8 @@ def page(data):
               "median is in brackets; for a count it is Wilson's. With five or ten worlds both are wide.",
               "- **E-40's ten worlds are the same ones each batch** and have been worked on, so its figures describe those worlds, not new ones. "
               "E-73's are five development worlds.",
+              "- **One batch of ten worlds shows only a large change:** by [the estimate](evidence/F-26f-same-build.md), about 3 to 4 deaths a game. "
+              "A smaller move from one batch to the next is not evidence of anything.",
               "- The two panels are different experiments. Do not compare a figure across them.",
               "- Minutes stuck add the three players' time and all four stuck columns of `tools/eval/unclocked_stays.py`. Stuck time is not measured in open play: "
               "its clock runs only under a goal.",

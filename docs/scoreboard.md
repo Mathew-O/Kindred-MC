@@ -29,6 +29,13 @@ Build `110e5c7b3`, [run 53249737292](https://github.com/Mathew-O/Kindred-MC/acti
 | Different steps finished | 3.2 | 3 | 2 to 4 (93%) | 5 | none set |
 | Deaths | 93 | 46 | 4 to 266 (93%) | 5 | none set |
 
+## Targets
+
+| Target | Proposed 2027-01-02 | Now |
+| --- | --- | --- |
+| Goal play, by 9 January: deaths a game, the team | 5.5 | inside the measure's own spread, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 by Engineering: e40c22 gives a median of 6.5, interval 5 to 9, with no change at all) |
+| Goal play, by 9 January: minutes stuck a game, the team | 60 | inside the measure's own spread, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 for the same reason: e40c22 gives a median of 60, interval 31 to 131, with no change at all) |
+
 ## Not measurable yet
 
 | Measure | Value |
@@ -45,6 +52,7 @@ Build `110e5c7b3`, [run 53249737292](https://github.com/Mathew-O/Kindred-MC/acti
 
 - **One world is one sample.** The interval for a median runs between two of the worlds' own values and its exact chance of holding the median is in brackets; for a count it is Wilson's. With five or ten worlds both are wide.
 - **E-40's ten worlds are the same ones each batch** and have been worked on, so its figures describe those worlds, not new ones. E-73's are five development worlds.
+- **One batch of ten worlds shows only a large change:** by [the estimate](evidence/F-26f-same-build.md), about 3 to 4 deaths a game. A smaller move from one batch to the next is not evidence of anything.
 - The two panels are different experiments. Do not compare a figure across them.
 - Minutes stuck add the three players' time and all four stuck columns of `tools/eval/unclocked_stays.py`. Stuck time is not measured in open play: its clock runs only under a goal.
 - A skill running is not the same as useful activity: waiting while hurt counts as one.
