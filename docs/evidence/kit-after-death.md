@@ -88,6 +88,22 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 
 **Not looked at: a second set.** A person with iron to spare keeps a spare chestplate at home. It would answer the Nether's ten as well. Left for later, at Engineering's word.
 
+## Can it walk back at all? Four scenes on main
+
+`NativeKitFarGameTests`, STAGED, no repair in it: a flat field by day, no mob. The player is set where it would have woken and given a walk to the place, again and again, until it is there or comes no nearer.
+
+| Scene | Off | On main, one play each; OPEN and NEAR twice |
+|---|---|---|
+| OPEN: the place on the grass | 147 | there in 419 ticks, one walk |
+| NEAR: 34 down, at the foot of its own straight stair, the mouth on the way | 151 | there in 730 ticks |
+| BEYOND: the same stair, its mouth farther off than the place | 130 | there in 702 ticks |
+| BRANCH: as BEYOND, and 24 along a level tunnel from the foot | 112 | there in 795 ticks |
+
+**So want of a way down its own open stair is not the fault, and F-25c4iq goes on as chosen.** What this leaves open:
+- One play each, on flat ground, with a straight and whole stair. Real mines have drops, water, filled holes and caves. Two of the four walks in e40c22 did end for want of a walkable way, and why isn't known.
+- The planner isn't given the way: it searches the loaded ground itself, seen or not. So these say that a way is found, not that it is remembered. What the player remembers of its way in is cleared at its death.
+- One walk may aim 160 blocks off at most. Of the twelve far kits, six lay farther (164 to 256). Those need more than one walk.
+
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.
