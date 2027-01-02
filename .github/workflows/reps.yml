@@ -14,15 +14,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: mend-1, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
-          - {name: mend-2, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
-          - {name: mend-3, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
-          - {name: mend-4, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
-          - {name: off-1, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'yes'}
-          - {name: off-2, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'yes'}
-          - {name: classes-1, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
-          - {name: classes-2, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
-          - {name: classes-3, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+          - {name: mend-1, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-2, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-3, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-4, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: off-1, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'yes'}
+          - {name: off-2, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'yes'}
+          - {name: classes-1, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+          - {name: classes-2, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+          - {name: classes-3, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
     steps:
       - uses: actions/checkout@v4
         with:
