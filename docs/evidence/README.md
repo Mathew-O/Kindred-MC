@@ -61,3 +61,7 @@ The lead's rule (2026-12-23), for every case whose count begins after train 65 i
 7. **Putting other classes first does not age the server for a case.** Batches run in the order of a Java `HashMap` of their batch names (32 buckets), not in fabric.mod.json's order. In F-25c6p24's count the baby case's batch ran second behind three long classes, at tick 308 to 382 in all 30 plays. To run a case last, give its batch, in the count's job only, a name in the last bucket. Then read each play's own tick from its log ([F-25c6p24](F-25c6p24.md)).
 
 For pure policy features, use deterministic boundary/failure fixtures. For native features, include GameTests and the live scenarios required by the card. For docs-only work, record link/ID/consistency checks and explicitly state that runtime tests were not rerun. Historical evidence is in [validation.md](../validation.md); do not present it as a new run.
+
+## A scene with a threat waits out the join
+
+The game lets nothing hurt a player for 60 ticks after it joins. **A scene with a threat waits 80 ticks after the join before the threat can act, unless it stages a join or a respawn.** Assert it (`age > 80`, or a replay's `dryTicks`), so that a pass can't rest on those three seconds. Why, and which older cases may: [the join shield](../simulation-fidelity/join-shield.md).
