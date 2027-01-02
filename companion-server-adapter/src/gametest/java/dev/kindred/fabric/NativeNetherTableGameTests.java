@@ -29,6 +29,7 @@ import net.minecraft.world.World;
  * nuggets of gold in its pack, a pickaxe, fed and whole; it makes its ingot by its own step. No mob but the case's own. Judged from the tick the ingot is in its pack:
  * <ul>
  * <li>GOLD: its table in its pack within {@value #BACK} ticks, and a step of its trip again within {@value #ONWARD}.</li>
+ * <li>MORE: 36 nuggets. Four ingots' worth made up with its table set down once, and the table in its pack {@value #BACK} after the last of them.</li>
  * <li>PICKAXE, a guard: no gold and no pickaxe, but planks, sticks and stone for one and no table. Its pickaxe made within {@value #INGOT_BY} ticks, its table set down once, and both in its pack
  * {@value #BACK} after. In the first look at its neighbors the table was taken up as often as it was set down, and no pickaxe made.</li>
  * <li>HUNTED, a guard: as the ingot is made a zombie stands {@value #NEAR} off, after it, and does nothing (no mind of its own). The table stands for as long as the zombie lives.</li>
@@ -39,10 +40,13 @@ import net.minecraft.world.World;
 public final class NativeNetherTableGameTests implements FabricGameTest {
     static final int FROM = 8, NEAR = 8, BACK = 200, ONWARD = 400, WATCH = 600, INGOT_BY = 600, EAST = 27, SIDE = 12, HIGH = 11;
 
-    enum Scene { GOLD, PICKAXE, HUNTED, HOGLIN, LAVA }
+    enum Scene { GOLD, MORE, PICKAXE, HUNTED, HOGLIN, LAVA }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherTable", tickLimit = 3000)
     public void itsGoldMadeItTakesItsTableAlong(TestContext context) { run(context, "Golder", Scene.GOLD); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherTableMore", tickLimit = 3000)
+    public void forMoreGoldItsTableStaysTillItIsAllMade(TestContext context) { run(context, "Moregold", Scene.MORE); }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherTablePickaxe", tickLimit = 3000)
     public void aPickaxeToMakeItsTableStaysTillItIsMade(TestContext context) { run(context, "Picksmith", Scene.PICKAXE); }
@@ -114,7 +118,7 @@ public final class NativeNetherTableGameTests implements FabricGameTest {
                     } else {
                         inventory.insertStack(new ItemStack(Items.STONE_PICKAXE));
                         inventory.insertStack(new ItemStack(Items.CRAFTING_TABLE));
-                        inventory.insertStack(new ItemStack(Items.GOLD_NUGGET, 9));
+                        inventory.insertStack(new ItemStack(Items.GOLD_NUGGET, scene == Scene.MORE ? 36 : 9));
                     }
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
@@ -135,7 +139,7 @@ public final class NativeNetherTableGameTests implements FabricGameTest {
                         low[0] = Math.min(low[0], player.getHealth());
                         if (table[0] == null) for (BlockPos near : BlockPos.iterate(player.getBlockPos().add(-5, -2, -5), player.getBlockPos().add(5, 3, 5)))
                             if (nether.getBlockState(near).isOf(Blocks.CRAFTING_TABLE)) { table[0] = near.toImmutable(); break; }
-                        if (made[0] < 0 && holds(player, scene == Scene.PICKAXE ? Items.STONE_PICKAXE : Items.GOLD_INGOT)) {
+                        if (made[0] < 0 && !(scene == Scene.MORE && holds(player, Items.GOLD_NUGGET)) && (scene != Scene.MORE || FollowUps.goldPiece(player)) && holds(player, scene == Scene.MORE ? Items.STONE_PICKAXE : scene == Scene.PICKAXE ? Items.STONE_PICKAXE : Items.GOLD_INGOT)) {
                             made[0] = t;
                             if (table[0] != null) stage(scene, nether, player, p[0], table[0], mob);
                         }
@@ -149,7 +153,7 @@ public final class NativeNetherTableGameTests implements FabricGameTest {
                         long since = t - made[0];
                         String failure = dead ? "Died" : lava[0] ? "In the lava" : made[0] < 0 ? t >= INGOT_BY ? scene == Scene.PICKAXE ? "No pickaxe" : "STAGING: no ingot made" : null : table[0] == null ? "STAGING: no table set down" : switch (scene) {
                             case GOLD -> back[0] < 0 && since >= BACK ? "Its table left" : onward[0] < 0 && since >= ONWARD ? "Not on its trip again" : back[0] >= 0 && onward[0] >= 0 ? "" : null;
-                            case PICKAXE -> lines.stream().filter(l -> l.contains("[Place a crafting table]")).count() > 1 ? "Its table set down more than once"
+                            case MORE, PICKAXE -> lines.stream().filter(l -> l.contains("[Place a crafting table]")).count() > 1 ? "Its table set down more than once"
                                     : back[0] >= 0 ? "" : since >= BACK ? "Its table left" : null;
                             case HUNTED, HOGLIN -> gone ? since < 20 ? "STAGING: the mob gone at once" : "" : !standing ? "Its table taken up with the mob there" : since >= WATCH ? "" : null;
                             case LAVA -> !standing ? "Its table taken across the lava" : since >= WATCH ? "" : null;

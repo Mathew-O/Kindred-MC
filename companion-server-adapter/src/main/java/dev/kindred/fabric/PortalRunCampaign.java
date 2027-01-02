@@ -1301,7 +1301,10 @@ final class PortalRunCampaign {
         waterWalkEnded(task, completed, why, tick); // F-25c4ey3
         if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
         if (task != null && completed && "native_craft".equals(task.skill()) && tableFor != null && tableFor.equals(task.args().get("recipe"))) tableForMade = true; // F-25c6k24d
-        if (task != null && completed && task.label().equals("Place a crafting table")) tableUsed = false;
+        if (task != null && completed && task.label().equals("Place a crafting table")) {
+            tableUsed = false;
+            tableSetAt = tick;
+        }
         else if (task != null && completed && "native_craft".equals(task.skill())) tableUsed = true; // F-25c6n49.
         roomDropEnded(task, completed);
         if (task != null && completed) {
@@ -7639,6 +7642,12 @@ final class PortalRunCampaign {
     /** Whether anything was crafted since it last set a table down (F-25c6n49): one put down and not yet used is not done with. */
     private boolean tableUsed;
     boolean tableUsed() { return tableUsed; }
+    private long tableSetAt = Long.MIN_VALUE / 2;
+    /** Whether more of its gold is to be made up at that table, set down not long ago (F-25c6n49): taken up between two ingots, it was set down five times for five. */
+    boolean moreGoldAtTable(ServerPlayerEntity player) {
+        var inventory = player.getInventory();
+        return lastTick - tableSetAt <= TABLE_FOR_TICKS && (inventory.count(Items.GOLD_NUGGET) >= 9 || !FollowUps.goldPiece(player) && inventory.count(Items.GOLD_INGOT) >= FollowUps.BOOTS_GOLD);
+    }
     private static final long TABLE_FOR_TICKS = 400;
 
     /** Whether its table is still down for a craft it can make there now. */

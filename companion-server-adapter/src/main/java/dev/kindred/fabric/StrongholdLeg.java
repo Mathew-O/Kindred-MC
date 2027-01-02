@@ -4125,7 +4125,7 @@ final class StrongholdLeg {
      */
     private Optional<PortalRunCampaign.Task> tableAlong(NativePlayerBody body) {
         var player = body.entity();
-        if (!nether(player) || !player.isOnGround() || !campaign.tableUsed()) return Optional.empty();
+        if (!nether(player) || !player.isOnGround() || !campaign.tableUsed() || campaign.moreGoldAtTable(player)) return Optional.empty();
         // Nor one a pickaxe is still to be made at: its makings held, its table was taken up as often as it was set down, and no pickaxe made.
         if (pickaxeUses(player) <= 0 && campaign.pickaxeNeed(body, PICKAXE_TABLE_WITHIN).makes()) return Optional.empty();
         Optional<PortalRunCampaign.Task> back = campaign.tableBack(body);
