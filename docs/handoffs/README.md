@@ -15,6 +15,7 @@
 | Universal experience recorder · F-26e | [Experience recorder · Claude](experience-recorder.md) |
 | Simulation accuracy, native comparisons and Rust tooling | [Rust · Antigravity and Cursor → Claude](rust.md) |
 | Kindred-50 · E-74 | [Claude · start live runtime optimization](compute.md) |
+| Joining a server as an ordinary player · E-75 | [Client body](client-body.md) |
 | Dedicated dashboard and training-data maintainer | [Dashboard · Codex → Claude](dashboard.md) |
 
 ### Claude Max usage guide
