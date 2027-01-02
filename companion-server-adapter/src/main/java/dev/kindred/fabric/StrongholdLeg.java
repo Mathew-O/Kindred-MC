@@ -4100,6 +4100,12 @@ final class StrongholdLeg {
             else if (stemWait.on()) step = campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN).or(() -> campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue)
                     .filter(task -> PortalRunCampaign.ROOM_FOR_STATION.equals(task.label())));
         }
+        // Where three walks were just refused it sets out for nothing till it has moved on: that says nothing of the stem. Its way goes on, off that spot, and
+        // it is asked again; held there, it waited out its moment and gave the pickaxe up with a stem fifteen blocks off, in 3 of 40 plays (F-25c4io, PASSING).
+        if (stemWait.on() && step.isEmpty() && !need.makes() && campaign.stranded()) {
+            stemWait.elsewhere(campaign.lastTick());
+            return made;
+        }
         if (!stemWait.on() && (made.isPresent() || step.isEmpty())) { // Made from its pack, or nothing in reach: as it was.
             if (step.isEmpty()) stemFrom = null;
             return made;
