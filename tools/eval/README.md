@@ -88,14 +88,14 @@ operator guide.
   e40c13 was seen, so it decides nothing for that batch or an earlier one.
 - **The fourth stuck column.** `unclocked_stays.py <run dir> [seeds] [-v]` prints official, missed, the circles in neither, and the time held
   under steps the bot's stuck clock skips: [the rule](../../docs/evidence/eval/stuck-by-change/clock-not-running.md).
+- **The way back after a death (F-25c4iq).** `way_to_death.py <run dir or console.txt> [...]` counts, from the line a player writes as it wakes,
+  how many died 80 blocks or more off and how many of those still knew their own way in. A waking with no line is unknown. Its rule is in its head.
 - **Time lost to instant repeats (E-74).** A step that ends as it begins and is asked for again at once, eight times or more in every twenty
   ticks, thirty game seconds or more in the run. `score.py` gives it for every batch: a line and a table in `summary.md`, by player and by
   step, and in `summary.json` each player's `instantRepeatSeconds` and `instantRepeats` (null where no console was kept), each
   seed's `teamInstantRepeatSeconds` (null if any of its players' is), the team's `instantRepeatSeconds` with the seeds it was read on, and the
   two limits it counts from, `instantRepeatLimits`: 0 means under them, not never. It stands beside the stuck minutes and is never added to them: in the four eight-player games 12% of it lay inside
   counted stuck spells. `instant_repeats.py <run dir or seed folder> [...]` prints it alone; its rule is in its head.
-- **The way back after a death (F-25c4iq).** `way_to_death.py <run dir or console.txt> [...]` counts, from the line a player writes as it wakes,
-  how many died 80 blocks or more off and how many of those still knew their own way in. A waking with no line is unknown. Its rule is in its head.
 - **Stuck minutes by change in hand.** `stuck_by_change.py <run dir> [--landed ID,ID] [--played FILE] [--csv OUT]` says how many lie where a
   change's own condition is met. That is an upper bound, not a forecast: [the page](../../docs/evidence/eval/stuck-by-change/README.md).
 - **What an unassigned player spent its run on (E-73).** `open_play.py <seed folder> [--view <view folder>]` prints the ticks with a skill running and without, by skill, from a
