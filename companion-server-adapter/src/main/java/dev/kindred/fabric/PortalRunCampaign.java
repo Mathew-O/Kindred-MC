@@ -2269,8 +2269,10 @@ final class PortalRunCampaign {
         if (!"native_break".equals(task.skill()) || task.label().contains(BRUSH_OFF)) return task;
         BlockPos cell = position(task.args());
         // Nor on a vine or a ladder: the first thing in its line may be what it hangs on, or hang from it (the lead).
-        if (cell == null || body.entity().isClimbing()) return task;
+        if (cell == null || body.entity().isClimbing() && !standsInPlant(body.entity())) return task;
         BlockPos cover = coverOnLine(body, cell);
+        // Standing in a vine it is the one in its own cells alone: one beside it may be its way up (F-25c4ig).
+        if (body.entity().isClimbing() && cover != null && !ownCell(body.entity(), cover)) return task;
         // One that would not go is set aside, as any cell of a dig is: the block is asked for as before. And so it is after so many off for one block, as a vine
         // grows back (the lead).
         if (cover == null || blocked(cover)) return task;
@@ -2305,6 +2307,9 @@ final class PortalRunCampaign {
 
     /** For the fixture: the step given out for {@code task}. */
     Task coverFirstForTest(NativePlayerBody body, Task task) { return coverFirst(body, task); }
+
+    /** For the fixture: the plant in the line to {@code cell}. */
+    BlockPos coverOnLineForTest(NativePlayerBody body, BlockPos cell) { return coverOnLine(body, cell); }
 
     /** Its spells low in the Nether and unable to heal, for their lines (F-25c6i17c); log only, read by no rule. */
     private final dev.kindred.core.survival.LowSpell lowSpell = new dev.kindred.core.survival.LowSpell();
@@ -8501,7 +8506,7 @@ final class PortalRunCampaign {
 
     private boolean breakableNow(NativePlayerBody body, BlockPos pos, boolean guarded) {
         var player = body.entity();
-        if (eyeDistance(player, pos) > REACH || !body.miningEligible(pos)) return false;
+        if (eyeDistance(player, pos) > REACH || !body.miningEligible(pos) && !hiddenByOwnPlant(body, pos)) return false;
         if (RoamingEdits.breakDenial(player, pos, policy, guarded) != null) return false;
         return NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(pos)) != -2;
     }
@@ -8519,6 +8524,34 @@ final class PortalRunCampaign {
      * the way is anything else; not a looser sight check, as the cell itself is dug only once it is seen.
      */
     private BlockPos bedCoverSaid;
+
+    /** Whether a plant in its own cells is brushed off for a dig while it stands in it (F-25c4ig). Off for a fixture's control alone. */
+    static volatile boolean ownPlantOff = true;
+
+    /** In a vine or the like, but on its own feet: nothing it hangs on. */
+    private static boolean standsInPlant(ServerPlayerEntity player) {
+        BlockPos under = player.getBlockPos().down();
+        var world = player.getServerWorld();
+        return ownPlantOff && player.isOnGround() && world.getBlockState(under).isSideSolidFullSquare(world, under, Direction.UP);
+    }
+
+    private static boolean ownCell(ServerPlayerEntity player, BlockPos cell) {
+        return cell.equals(player.getBlockPos()) || cell.equals(player.getBlockPos().up());
+    }
+
+    /**
+     * Whether {@code cell} is out of its sight only for a plant in one of its own cells, on its own feet (F-25c4ig): that is brushed off first, as the dig goes out
+     * ({@link #coverFirst}), so the dig is one it may plan. Shut in behind its own dirt with a cave vine before its eyes, e40c22's 20261030 Echo had every block about
+     * it "out of sight", no dig to plan, and stood there for 139 minutes to the game's end.
+     */
+    private boolean hiddenByOwnPlant(NativePlayerBody body, BlockPos cell) {
+        var player = body.entity();
+        if (!standsInPlant(player) || ownCell(player, cell)) return false;
+        var world = player.getServerWorld();
+        if (!wildCover(world.getBlockState(player.getBlockPos().up())) && !wildCover(world.getBlockState(player.getBlockPos()))) return false;
+        BlockPos first = body.firstOnLine(cell);
+        return first != null && ownCell(player, first) && !blocked(first) && player.canInteractWithBlockAt(cell, 0) && mayWork(player, cell) && coverOnLine(body, cell) != null;
+    }
 
     private BlockPos coverOnLine(NativePlayerBody body, BlockPos cell) {
         if (body.miningEligible(cell)) return null;
@@ -8598,7 +8631,7 @@ final class PortalRunCampaign {
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) return false;
         BlockState state = world.getBlockState(pos);
-        if (state.getHardness(world, pos) > HAND_HARDNESS || eyeDistance(player, pos) > REACH || !body.miningEligible(pos)) return false;
+        if (state.getHardness(world, pos) > HAND_HARDNESS || eyeDistance(player, pos) > REACH || !body.miningEligible(pos) && !hiddenByOwnPlant(body, pos)) return false;
         return RoamingEdits.breakDenial(player, pos, policy, false) == null;
     }
 

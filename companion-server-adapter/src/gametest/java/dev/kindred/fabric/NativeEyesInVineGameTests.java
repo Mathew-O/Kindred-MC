@@ -33,6 +33,20 @@ import java.util.Locale;
 public final class NativeEyesInVineGameTests implements FabricGameTest {
     static final int WATCHED = 2400, AWAY = 3;
     private static final String SCENE = "vine-pocket-20261030";
+    /** For a count: which of the forty starts, and "off" for main's rule in the same build. As it stands in CI: the first start, the rule on. */
+    private static final int START = System.getenv("KINDRED_TEST_VINE_START") == null ? 0 : Integer.parseInt(System.getenv("KINDRED_TEST_VINE_START").trim());
+    private static final boolean OFF = "off".equals(System.getenv("KINDRED_TEST_OWN_PLANT"));
+
+    /** Where in its cell it begins, and which way it looks: ten places, four ways. The first is as kept. */
+    private static Vec3d shifted(Vec3d kept, int start) {
+        double[][] by = {{0, 0}, {-0.1, 0}, {0.2, 0}, {0, -0.1}, {0.2, 0.2}, {-0.1, 0.2}, {0.1, -0.1}, {0.25, 0.1}, {-0.1, -0.15}, {0.1, 0.1}};
+        return kept.add(by[start % 10][0], 0, by[start % 10][1]);
+    }
+
+    private static void rule(TestContext context) {
+        PortalRunCampaign.ownPlantOff = !OFF;
+        FixtureGround.whenDone(context, () -> PortalRunCampaign.ownPlantOff = true);
+    }
     @GameTest(templateName = "kindred_gametest:" + SCENE, skyAccess = true, batchId = "eyesInVine", tickLimit = WATCHED + 700)
     public void withAVineBeforeItsEyesItDigsItselfOutOfItsPocket(TestContext context) {
         pocket(context, "Vined", true);
@@ -44,12 +58,83 @@ public final class NativeEyesInVineGameTests implements FabricGameTest {
         pocket(context, "Clear", false);
     }
 
+    /**
+     * A guard: hanging on a vine over a drop, it never cuts what it hangs on to see a block better. Forty heights on its way down a column of vine, a stone behind the
+     * vine asked for at each.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "eyesInVineHangs", tickLimit = 600)
+    public void hangingOnAVineItCutsNothing(TestContext context) { column(context, "Hanger", false, 40); }
+
+    /** A guard: on its way up a vine on purpose, neither its walk nor a dig asked for meanwhile is turned into a cut. Twenty heights. */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "eyesInVineClimbs", tickLimit = 600)
+    public void climbingAVineItCutsNothing(TestContext context) { column(context, "Climber", true, 20); }
+
+    private static void column(TestContext context, String name, boolean up, int asks) {
+        rule(context);
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 500);
+        int high = 24;
+        BlockPos foot = context.getAbsolutePos(new BlockPos(20, 4, 20)).toImmutable();
+        int[] asked = {0}, hidden = {0}, planCuts = {0};
+        double[] last = {Double.NaN};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    FixtureGround.keep(context, foot.add(-3, -2, -3), foot.add(3, high + 4, 3));
+                    for (BlockPos at : BlockPos.iterate(foot.add(-2, -1, -2), foot.add(2, high + 2, 2)))
+                        world.setBlockState(at, (at.getY() < foot.getY() || at.getZ() < foot.getZ() ? Blocks.STONE : Blocks.AIR).getDefaultState());
+                    for (int k = 0; k < high; k++) world.setBlockState(foot.up(k), Blocks.VINE.getDefaultState().with(net.minecraft.block.VineBlock.NORTH, true), Block.NOTIFY_LISTENERS);
+                    var player = f.player();
+                    player.getInventory().setStack(0, new net.minecraft.item.ItemStack(net.minecraft.item.Items.STONE_PICKAXE));
+                    if (f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) != 1) throw new GameTestException("Goal not accepted");
+                    player.refreshPositionAndAngles(foot.getX() + 0.5, foot.getY() + (up ? 1 : high - 4), foot.getZ() + 0.4, 180, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    var world = context.getWorld();
+                    // Carried up or let down at a climber's own pace, its plan's other steps kept from moving it aside.
+                    double y = Double.isNaN(last[0]) ? player.getY() : last[0] + (up ? 0.1176 : -0.15);
+                    last[0] = y;
+                    player.setPosition(foot.getX() + 0.5, y, foot.getZ() + 0.4);
+                    player.setVelocity(0, up ? 0.1176 : -0.15, 0);
+                    player.setOnGround(false);
+                    context.assertTrue(player.isClimbing(), "On the vine");
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    BlockPos stone = player.getBlockPos().up().north();
+                    var dig = new PortalRunCampaign.Task("native_break", java.util.Map.of("x", "" + stone.getX(), "y", "" + stone.getY(), "z", "" + stone.getZ()), "STAGED: a stone behind the vine");
+                    var walk = new PortalRunCampaign.Task("native_goto", java.util.Map.of("x", "" + foot.getX(), "y", "" + (foot.getY() + high), "z", "" + foot.getZ()), "STAGED: up the vine");
+                    var body = f.runtime.nativeBodyForTest(f.id);
+                    // Its plan has a rule of its own that cuts a vine in the way of a stone it mines, hanging on it or not, on main too: put back, and told.
+                    for (int k = 0; k < high; k++) if (!world.getBlockState(foot.up(k)).isOf(Blocks.VINE)) {
+                        planCuts[0]++;
+                        world.setBlockState(foot.up(k), Blocks.VINE.getDefaultState().with(net.minecraft.block.VineBlock.NORTH, true), Block.NOTIFY_LISTENERS);
+                    }
+                    // Not for nothing: there is a vine in the line, and it is one the rule would take off, were it not hung on.
+                    boolean could = campaign.coverOnLineForTest(body, stone) != null;
+                    if (could) hidden[0]++;
+                    if (campaign.coverFirstForTest(body, dig) != dig || campaign.coverFirstForTest(body, walk) != walk) FixtureGround.failNow(context, "It would cut its vine at ask " + asked[0]);
+                    ++asked[0];
+                    // Only an ask with a vine it could cut counts for one.
+                    if (asked[0] > asks + 10) FixtureGround.failNow(context, "A vine in the line in only " + hidden[0] + " of " + asked[0]);
+                    context.assertTrue(hidden[0] >= asks, "Asking");
+                    KindredMod.LOGGER.info("EYESINVINE {} held: {} asks, a vine it could have cut in the line in {}; its plan's own cuts {}", name, asked[0], hidden[0], planCuts[0]);
+                })
+                .createAndAdd(() -> f.runtime.stop())
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .createAndAdd(() -> FixtureGround.restore(context))
+                .completeIfSuccessful();
+    }
+
     private static void pocket(TestContext context, String name, boolean vine) {
+        rule(context);
         JsonObject state = read();
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, false, WATCHED + 600, ReplayGameTests.edits(state));
         BlockPos box = context.getAbsolutePos(BlockPos.ORIGIN.up()).toImmutable();
         var at = state.getAsJsonArray("at");
-        Vec3d from = Vec3d.of(box).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble());
+        Vec3d from = shifted(Vec3d.of(box).add(at.get(0).getAsDouble(), at.get(1).getAsDouble(), at.get(2).getAsDouble()), START);
         int[] watched = {0};
         double[] far = {0};
         String[] last = {""};
@@ -80,7 +165,7 @@ public final class NativeEyesInVineGameTests implements FabricGameTest {
                 })
                 .createAndAdd(() -> {
                     var player = f.player();
-                    player.refreshPositionAndAngles(from.x, from.y, from.z, state.get("yaw").getAsFloat(), state.get("pitch").getAsFloat());
+                    player.refreshPositionAndAngles(from.x, from.y, from.z, state.get("yaw").getAsFloat() + 90 * (START / 10), state.get("pitch").getAsFloat());
                     player.setVelocity(Vec3d.ZERO);
                     player.fallDistance = 0;
                     context.assertTrue(context.getTick() - laid[0] >= 40, "Its light and its water settling");
@@ -107,7 +192,7 @@ public final class NativeEyesInVineGameTests implements FabricGameTest {
                     String now = "after " + t + " ticks at " + player.getBlockPos().subtract(box).toShortString() + ", " + String.format(Locale.ROOT, "%.1f off, farthest %.1f", off, far[0])
                             + ", health " + player.getHealth() + ": " + step;
                     context.assertTrue(t >= WATCHED, now);
-                    KindredMod.LOGGER.info("EYESINVINE {} {}: {}; steps {}", name, far[0] > AWAY ? "met" : "missed", now, steps);
+                    KindredMod.LOGGER.info("EYESINVINE {} (start " + START + ", rule " + (OFF ? "off" : "on") + ") {}: {}; steps {}", name, far[0] > AWAY ? "met" : "missed", now, steps);
                     if (far[0] <= AWAY) FixtureGround.failNow(context, "Still in its pocket, its eyes in " + player.getServerWorld().getBlockState(BlockPos.ofFloored(player.getEyePos())).getBlock() + ": " + now
                             + "; steps " + steps);
                 })

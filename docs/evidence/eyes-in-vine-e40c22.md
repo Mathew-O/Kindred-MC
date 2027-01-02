@@ -1,6 +1,6 @@
 # A player that can dig nothing, a vine before its eyes (e40c22, 20261030 Echo)
 
-2027-01-02, Intelligence. A read, and a fixture that fails on main `110e5c7b3`. No repair is in this branch. It has no tracker row yet: the ID is Engineering's to give.
+2027-01-02, Intelligence. A read, and a fixture that fails on main `110e5c7b3`. Tracker: F-25c4ig.
 
 ## What held the players was no shut gate
 
@@ -20,7 +20,7 @@ It shut itself in to get its health back, one cell, three blocks of its own dirt
 
 ## Kindred: 49.4 minutes, not the same
 
-In the Nether with no pickaxe. Its walk to the portal had no route; **why cannot be determined from these lines.** Its early move elsewhere (F-25c4fp) was held back 45 times of 59 by "a hand-over under way", which itself could not go on, and 14 times by a hostile near. Ten moves of the watchdog's came to nothing.
+In the Nether with no pickaxe. Its walk to the portal had no route; **why cannot be determined from these lines.** Its early move elsewhere (F-25c4fp) was held back 45 times of 59 by "a hand-over under way", and 14 times by a hostile near. Ten moves of the watchdog's came to nothing.
 
 ## The fixture, `NativeEyesInVineGameTests`, STAGED
 
@@ -32,3 +32,26 @@ The kept moment of tick 124,060: ground, bag with two pickaxes, health, hunger a
 | Control: the two vines taken out, nothing else | out, 24.4 blocks at the farthest |
 
 One play a side shows that it can be staged and that the vines are the difference. It is no count.
+
+## The repair
+
+- **`coverFirst`:** in a vine or the like, but on its own feet on a full block, the plant in its own two cells is brushed off for a dig, as plants elsewhere are. One beside it isn't: it may be its way up. Hanging, as before, nothing.
+- **`breakableNow` and `handClearable`:** a block out of sight only for such a plant counts as one it can dig. The dig goes out through `coverFirst`, which takes the plant off first.
+- `ownPlantOff` turns it off for a fixture's control, in the same build. Nothing else sets it.
+
+The walk code knows no climb up a ladder or a vine, so no such step exists to be interrupted; the guard asks on the way up all the same.
+
+## Criteria, written before the count, the scene frozen
+
+Both arms from one commit, `KINDRED_TEST_OWN_PLANT=off` for main's rule. **Forty starts** (`KINDRED_TEST_VINE_START`): ten places in its cell, a tenth to a quarter of a block apart, by four ways to look. Main's twenty are every second one.
+
+| Case | Rule off, 20 | Rule on, 40 |
+|---|---|---|
+| As kept: more than 3 blocks off within 2,400 ticks, alive | out in 2 or fewer | out in 38 or more |
+| Control, no vines | told | told |
+| Hanging on a vine over a drop, 40 asks with a vine in the line it could cut | - | cuts none in 40 of 40 |
+| On its way up a vine, 20 such asks, a dig and a walk | - | cuts none in 20 of 20, in every run |
+
+**What would count against it:** any fall from a vine it cut; in the next ten full games a hold of more than 1,200 ticks with a dig refused for a plant in its own cells. It is one ground and one plant: forty plays are forty starts in one pocket.
+
+**Seen beside it, on both arms, not touched:** hanging on a vine, its plan cuts it to mine a stone behind it ("Clear the way to stone").
