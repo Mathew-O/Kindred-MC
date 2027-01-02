@@ -1,9 +1,9 @@
 # Throwaway (Intelligence): the six new and changed classes together, forty servers, on #1331 as it lands, no switch set. Never merged.
 # Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
-name: The reference build's cases, forty servers, the final code (#1331)
+name: The reference build's cases, forty servers, the stair scene mended (#1331)
 on:
   push:
-    branches: [claude/intel-build-count2-0102]
+    branches: [claude/intel-build-count3-0102]
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
         part: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 14b13600a305b22ed98617ea09b01ab37235141c}
+        with: {ref: bd3078d3918e4d2644a0175369e554cdf10e4c55}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
