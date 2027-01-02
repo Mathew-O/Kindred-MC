@@ -1,4 +1,4 @@
-# Throwaway (World & Social): NativeOwnRanchGameTests alone x100 on main, unchanged pacing, 5 jobs x 20 runs. Never merged.
+# Throwaway (World & Social): the ranch class x100 on the test-only base and x100 on the repair. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,11 +13,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: ranch-1, ref: 110e5c7b3e1284e00e7386fb05177787b8de3e06, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-2, ref: 110e5c7b3e1284e00e7386fb05177787b8de3e06, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-3, ref: 110e5c7b3e1284e00e7386fb05177787b8de3e06, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-4, ref: 110e5c7b3e1284e00e7386fb05177787b8de3e06, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-5, ref: 110e5c7b3e1284e00e7386fb05177787b8de3e06, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-base-1, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-base-2, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-base-3, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-base-4, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-base-5, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-change-1, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-change-2, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-change-3, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-change-4, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: ranch-change-5, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
     steps:
       - uses: actions/checkout@v4
         with:
