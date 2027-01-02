@@ -21552,9 +21552,19 @@ final class PortalRunCampaign {
 
     /** As {@link #huntFor(ServerPlayerEntity, Class, String)}, for an animal up to {@code reach} blocks off. */
     Optional<Task> huntFor(ServerPlayerEntity player, Class<? extends PassiveEntity> kind, String what, int reach) {
+        return huntFor(player, kind, what, reach, animal -> false);
+    }
+
+    /** As {@link #huntFor(ServerPlayerEntity, Class, String)}, sparing the animals {@code spare} names (the penned, E-73). */
+    Optional<Task> huntFor(ServerPlayerEntity player, Class<? extends PassiveEntity> kind, String what, java.util.function.Predicate<PassiveEntity> spare) {
+        return huntFor(player, kind, what, 24, spare);
+    }
+
+    private Optional<Task> huntFor(ServerPlayerEntity player, Class<? extends PassiveEntity> kind, String what, int reach,
+                                   java.util.function.Predicate<PassiveEntity> spare) {
         var world = player.getServerWorld();
         var animals = world.getEntitiesByClass(kind, player.getBoundingBox().expand(reach, 8, reach),
-                animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos()) && player.canSee(animal));
+                animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos()) && player.canSee(animal) && !spare.test(animal));
         if (animals.isEmpty()) return Optional.empty();
         PassiveEntity nearest = animals.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
         return Optional.of(strikeOrApproach(player, nearest, "Hunt " + what, "Approach " + what));

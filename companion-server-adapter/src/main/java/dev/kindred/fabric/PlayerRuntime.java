@@ -19987,6 +19987,25 @@ final class PlayerRuntime {
         wantControl = control;
     }
 
+    /** The player of that name, by the id its records are kept under, for fixtures; null for none. */
+    UUID playerIdForTest(String name) {
+        return entries.values().stream().filter(e -> e.data.displayName().equals(name)).map(e -> e.data.id()).findFirst().orElse(null);
+    }
+
+    /** Whether its record of bases is read, for a fixture that writes a pen into it. */
+    boolean basesReadyForTest(UUID player) {
+        var entry = entries.get(player);
+        return entry != null && basesLoaded(entry);
+    }
+
+    /** A finished pen of the fixture's recorded as this player's, its corner at {@code origin}. */
+    void penForTest(UUID player, BlockPos origin, String kind) {
+        var entry = entries.get(player);
+        var pen = new PlayerMemoryStore.Pen(server.getOverworld().getRegistryKey().getValue().toString(), origin.getX(), origin.getY(), origin.getZ(), kind, true);
+        if (entry.bases.ranch == null) entry.bases.ranch = pen;
+        else entry.bases.pens.add(pen);
+    }
+
     String wantBegunForTest(UUID player) {
         var entry = entries.get(player);
         return entry == null || entry.wantBegun == null ? "none" : entry.wantBegun.name().toLowerCase(java.util.Locale.ROOT);
@@ -20001,6 +20020,11 @@ final class PlayerRuntime {
         var campaign = entry.campaign;
         campaign.policy(edits); // Never planned by a goal, the run's steps would otherwise be refused every edit.
         var player = body.entity();
+        // Nothing is wanted until every player's pens are read: an animal penned is nobody's to hunt.
+        boolean read = true;
+        for (var other : entries.values()) read &= basesLoaded(other);
+        if (!read) return List.of();
+        var penned = penned(player.getServerWorld().getRegistryKey().getValue().toString());
         var inventory = player.getInventory();
         boolean bed = false, armed = false;
         int wool = 0;
@@ -20020,16 +20044,17 @@ final class PlayerRuntime {
             if (experience != null) experience.projectEnded(entry.data.id(), "want:" + holding.name().toLowerCase(java.util.Locale.ROOT), "done", true, server.getTicks());
             entry.wantBegun = null;
         }
-        Double game = nearestSeen(entry, player.getBlockPos(), null);
+        Double game = nearestSeen(entry, player.getBlockPos(), null, penned);
         if (food > 0) offers.add(new Want(dev.kindred.core.wants.Wants.Kind.FOOD, food, game == null ? dev.kindred.core.wants.Wants.EDGE : game, game != null,
-                () -> campaign.huntFood(body, animal -> false).or(() -> campaign.lookFor(body, "food"))));
+                () -> campaign.huntFood(body, animal -> penned.test(animal.getBlockPos())).or(() -> campaign.lookFor(body, "food"))));
         double night = dev.kindred.core.experience.WantNeeds.night(player.getServerWorld().getTimeOfDay(), bed);
-        Double sheep = nearestSeen(entry, player.getBlockPos(), dev.kindred.core.survival.Ranch.Kind.SHEEP);
+        Double sheep = nearestSeen(entry, player.getBlockPos(), dev.kindred.core.survival.Ranch.Kind.SHEEP, penned);
         int held = wool;
         if (night > 0) offers.add(new Want(dev.kindred.core.wants.Wants.Kind.NIGHT, night, held >= 3 ? 0 : sheep == null ? dev.kindred.core.wants.Wants.EDGE : sheep,
                 held >= 3 || sheep != null,
                 () -> held >= 3 ? madeFor(campaign, body, "white_bed", 3, 0)
-                        : campaign.huntFor(player, net.minecraft.entity.passive.SheepEntity.class, "wool").or(() -> campaign.lookFor(body, "sheep"))));
+                        : campaign.huntFor(player, net.minecraft.entity.passive.SheepEntity.class, "wool", animal -> penned.test(animal.getBlockPos()))
+                                .or(() -> campaign.lookFor(body, "sheep"))));
         double defence = dev.kindred.core.experience.WantNeeds.defence(armed, player.getAttacker() != null);
         var log = campaign.knowledge().nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, player.getBlockPos(), at -> !campaign.blocked(at));
         if (defence > 0) offers.add(new Want(dev.kindred.core.wants.Wants.Kind.DEFENCE, defence,
@@ -20113,9 +20138,21 @@ final class PlayerRuntime {
         entry.herd.values().removeIf(sighting -> now - sighting.tick() > HERD_MEMORY);
     }
 
-    /** Blocks to the nearest grown animal it has seen, of {@code kind} or any it keeps; null where it has seen none. */
-    private static Double nearestSeen(Entry entry, BlockPos feet, dev.kindred.core.survival.Ranch.Kind kind) {
-        return entry.herd.values().stream().filter(s -> kind == null || s.kind() == kind)
+    /**
+     * Whether a place in {@code dimension} is within the fences of a pen any player has recorded, by the ranch's own test
+     * ({@link dev.kindred.core.survival.Ranch#inside}), finished or not. A pen no player's record holds is not known.
+     */
+    private java.util.function.Predicate<BlockPos> penned(String dimension) {
+        var pens = entries.values().stream().filter(e -> e.bases != null).flatMap(e -> e.bases.allPens().stream())
+                .filter(p -> p.dimension().equals(dimension))
+                .map(p -> new dev.kindred.core.survival.Ranch(new dev.kindred.core.construction.Pos(p.x(), p.y(), p.z()), 7, 7, dev.kindred.core.survival.Ranch.Kind.valueOf(p.kind())))
+                .toList();
+        return at -> pens.stream().anyMatch(pen -> pen.inside(new dev.kindred.core.construction.Pos(at.getX(), at.getY(), at.getZ())));
+    }
+
+    /** Blocks to the nearest grown animal it has seen outside a pen, of {@code kind} or any it keeps; null where it has seen none. */
+    private static Double nearestSeen(Entry entry, BlockPos feet, dev.kindred.core.survival.Ranch.Kind kind, java.util.function.Predicate<BlockPos> penned) {
+        return entry.herd.values().stream().filter(s -> (kind == null || s.kind() == kind) && !penned.test(s.at()))
                 .map(s -> Math.sqrt(s.at().getSquaredDistance(feet))).min(Double::compare).orElse(null);
     }
 

@@ -85,6 +85,10 @@ Every page and report calls these **authored choices**, never goals of the playe
 
 **Prediction:** two-viable moments are common before a bed and a sword and vanish after; returns exceed the score alone only within the margin; after bed and sword nearly all time is looking further. The 2,189 goal starts of the five worlds are steps of an authored plan, not wants.
 
+**Pens** (added 2027-01-02, before any count). An animal is *penned* where it stands within the fences, by the ranch's own test (`Ranch.inside`), of a pen in any player's record of its bases, finished or not. The food want and the night want's sheep leave it, and it gives neither want its distance. No want hunts until every player's record is read. The bar, one case each, counted with the rest: a cow penned in the player's own pen is left and the free cow beyond it taken; the same with the pen another player's. Both were red without the mend, 3 of 3 (the penned cow died), and green 5 of 5 with it.
+
+**The two ticks of a row.** A recorded start is one event: its own `tick` is when the step was sent, and each entry of `choice.wants` carries `at`, when it was scored.
+
 ## After danger passes: one transition, read the same way before and after
 
 2027-01-02, defined before any slice 2 code, and shared with the respawn repair (#1319), whose five repaired worlds are the "before". **Read from consoles alone, record off.** A *step* is a player's `native_*` line ending `COMPLETED`, `BLOCKED`, `CANCELLED` or `refused`; its *label* is the words in brackets with numbers and places taken out. A *flight step* is one labelled `Back off from …`, `Run from creeper` or `Take cover …`.
@@ -134,7 +138,7 @@ Where the build differs from the design, and what each costs a reader:
 | Departure | What it costs |
 | --- | --- |
 | The director is given only the winning want. Asking a skill for its step has effects, so wants are scored among themselves. | The record's `candidates` shows no rivalry (`offered` is 1). What lost is in `choice.wants` only: each want with its need, distance, score, `begun`, the tick it was scored (`at`, which can be before the tick the step was sent) and `outcome`: `taken`, `no_step` (ranked above, asked, had none to give) or `not_asked` (ranked below). It is written when a want is begun or taken up again, not at every rescoring. |
-| No separate claim or reserved-stock check. | Not tested, and one way is known to fall short: a want's hunt spares no penned animal, so it can take the stock of a finished pen, its own or another's. Nothing is taken from a store. |
+| No separate claim or reserved-stock check. | Nothing is taken from a store, and a penned animal is spared (below). Land claims rest on the gathering's own test; no want is tested against a teammate's reservation. A pen no player's record holds, one built by hand, is not known, and its animals are hunted as free ones. |
 | Night has one way, a bed (3 wool and 3 planks). Digging in is not built. | Where there are no sheep the night want can only walk out to look, so a run says nothing about shelter. |
 | "Nothing new" in the past want is the time since wants began. | It rises whether or not the player is seeing new ground, so a past want taken is no sign of curiosity. |
 | A threat is the current attacker. | See below. |
@@ -164,4 +168,4 @@ Staged pair (`NativeWantsGameTests`, local, 5 runs of each): switched on, an una
 
 Each case reads the choice once. The player is set playing after five seconds of looking about. All 11 passed in 5 local runs of 5. This is not the 16-of-20 count.
 
-**Staying and endings** (added the same day, before any count). Staying: a bed and a weapon wanted at scores 10.7 and 12 with nothing of either in sight, watched 2,000 ticks from tick 7600, at most one change of mind (2 of 2 local runs: none). The night's score rises to about 25 in that time, still under what would be needed to take over (27). Endings: the switched-on case (`NativeWantsGameTests`) requires at most the last start left without an end, and the sword's want ending `completed` (5 of 5 local runs). The 14 cases are counted together, with their controls. The earned read comes after #1319 is on main.
+**Staying and endings** (added the same day, before any count). Staying: a bed and a weapon wanted at scores 10.7 and 12 with nothing of either in sight, watched 2,000 ticks from tick 7600, at most one change of mind (2 of 2 local runs: none). The night's score rises to about 25 in that time, still under what would be needed to take over (27). Endings: the switched-on case (`NativeWantsGameTests`) requires at most the last start left without an end, and the sword's want ending `completed` (5 of 5 local runs). The 16 cases are counted together, with their controls. The earned read comes after #1319 is on main.

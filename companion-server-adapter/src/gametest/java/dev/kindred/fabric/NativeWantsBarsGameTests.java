@@ -11,6 +11,7 @@ import net.minecraft.item.Items;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
+import java.util.UUID;
 
 /**
  * In plain terms: which want a player takes turns on how it is, not only on what is nearest or listed first, and one it
@@ -121,6 +122,70 @@ public final class NativeWantsBarsGameTests implements FabricGameTest {
                     KindredMod.LOGGER.info("E-73 staying: {} changes of mind; {}; time of day {}", changes[0], seen, context.getWorld().getTimeOfDay());
                     context.assertTrue(!seen.isEmpty(), "It wanted something");
                     context.assertTrue(changes[0] <= 1, "At most one change of mind: " + seen);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    // Pens: hunger takes a free cow and leaves a penned one, though the penned one is nearer, whoever's pen it is.
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "wantsOwnPen", tickLimit = 1600)
+    public void itsOwnPensCowIsLeftAndTheFreeOneTaken(TestContext context) {
+        pen(context, false);
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "wantsOtherPen", tickLimit = 1600)
+    public void anothersPensCowIsLeftAndTheFreeOneTaken(TestContext context) {
+        pen(context, true);
+    }
+
+    private static void pen(TestContext context, boolean anothers) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 1500);
+        net.minecraft.entity.passive.CowEntity[] cows = new net.minecraft.entity.passive.CowEntity[2];
+        UUID[] keeper = {null};
+        long[] set = {0};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Wanter"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    if (anothers) f.runtime.createNative(f.source, "Keeper");
+                })
+                .createAndAdd(() -> {
+                    keeper[0] = anothers ? f.runtime.playerIdForTest("Keeper") : f.id;
+                    context.assertTrue(keeper[0] != null && f.runtime.basesReadyForTest(keeper[0]), "Its record read");
+                })
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    world.setTimeOfDay(1000);
+                    BlockPos o = ground(context);
+                    // A 7 by 7 ring of fences, its corner 5 east of the player, as the ranch builds one; the free cow 16 south.
+                    BlockPos corner = o.add(5, 0, -1);
+                    for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) {
+                        if (x == 0 || x == 6 || z == 0 || z == 6) world.setBlockState(corner.add(x, 0, z), Blocks.OAK_FENCE.getDefaultState()
+                                .with(net.minecraft.block.FenceBlock.NORTH, z > 0 && (x == 0 || x == 6)).with(net.minecraft.block.FenceBlock.SOUTH, z < 6 && (x == 0 || x == 6))
+                                .with(net.minecraft.block.FenceBlock.WEST, x > 0 && (z == 0 || z == 6)).with(net.minecraft.block.FenceBlock.EAST, x < 6 && (z == 0 || z == 6)));
+                    }
+                    cows[0] = still(context, EntityType.COW, corner.add(1, 0, 3)); // Against its west fence, within a blow from outside.
+                    cows[1] = still(context, EntityType.COW, o.add(0, 0, 18));
+                    var player = f.player();
+                    player.getInventory().clear();
+                    player.getInventory().setStack(0, new ItemStack(Items.IRON_SWORD));
+                    player.setHealth(10);
+                    player.getHungerManager().setFoodLevel(12);
+                    player.getHungerManager().setSaturationLevel(0);
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 2.5, -90, 0);
+                    f.runtime.penForTest(keeper[0], corner, "COW");
+                    f.runtime.wantsForTest(true);
+                })
+                .createAndAdd(() -> play(context, f, set))
+                .createAndAdd(() -> {
+                    context.assertTrue(cows[0].getHealth() == cows[0].getMaxHealth() && cows[0].isAlive(), "The penned cow is left: " + cows[0].getHealth());
+                    context.assertTrue(!cows[1].isAlive(), "The free cow is taken: " + cows[1].getHealth());
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("E-73 pen ({}): penned cow {}, free cow {}", anothers ? "another's" : "its own", cows[0].getHealth(), cows[1].getHealth());
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
