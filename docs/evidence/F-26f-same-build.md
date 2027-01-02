@@ -14,6 +14,7 @@ Decided 2027-01-02 by Engineering. The question is now what one player does alon
 | Worlds | 101, 202, 303, 404, 505, 606, 707, 8675309, 20261030, 31102026 |
 | Scenario | e40c22's line with one starter in place of three: `goal=dragon`, 288,000 ticks, no model |
 | Build | One commit, one jar for all: #1324, #1305, the respawn repair (#1319; no effect on a player with a goal), F-25c4ij if it passes, and E-75a's two fairness repairs. Its SHA is written here before the first counted game |
+| When | Nights and quiet hours, in jobs that leave at least six runners free for a suite. Merges come first. They wait for E-75a's repairs, which change goal play, and not for #1319 |
 | Halves | Two, each with every world and every name equally often. Neither is read before both are complete |
 | Unit | The world. Its plays in a half are averaged, so the result is ten differences |
 | First measure | Deaths a game, one player |
@@ -48,6 +49,7 @@ Each seed is the first four bytes of its label's SHA-256, big-endian, the top bi
 
 - **Expected: about 120.** In the fifty three-player games a player had 2.2 deaths with a variance 1.27 times that, which gives N = 125. So 60 is the hopeful case.
 - **Why the limit is 240 and not 120:** six games fix *s* only to within about 0.6 to 2.5 times itself. A limit at 120 would throw deaths out about half the time by chance alone.
+- **What "not shown" then means:** with a computed 240, the 120 games show only a fall of about 4 in 10 deaths or more. A smaller gain can be real and go unseen, so "not shown" is never read as "no change". Engineering agreed to the limit on this footing, 2027-01-02, before the pilot.
 - The six are six different worlds, so *s* holds the difference between worlds too. That errs towards more games.
 - For log(1 + deaths), *s* is taken over the six logs, and 0.3 × *m* becomes the mean fall of the six logs when each game's deaths are cut by 3 in 10.
 - **Why log(1 + deaths):** one player dying again and again in one place then counts as one bad game, not as the whole batch. It still falls when deaths fall. It says "fewer in a typical game", not "fewer in all".
