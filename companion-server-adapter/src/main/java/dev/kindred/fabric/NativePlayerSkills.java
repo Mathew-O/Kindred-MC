@@ -111,7 +111,7 @@ final class NativePlayerSkills {
                     Duration.ofSeconds(5), Duration.ofSeconds(5), 0);
             case "native_attack" -> new SkillDescriptor(id, Set.of("target"), Set.of("slot"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(2), 0);
-            case "native_block" -> new SkillDescriptor(id, Set.of(), Set.of("ticks"), Set.of(), Set.of(),
+            case "native_block" -> new SkillDescriptor(id, Set.of(), Set.of("ticks", "target"), Set.of(), Set.of(),
                     Duration.ofSeconds(5), Duration.ofSeconds(2), 0);
             case "native_till" -> new SkillDescriptor(id, Set.of("x", "y", "z", "slot"), Set.of("roam"),
                     Set.of("till"), Set.of(dev.kindred.core.EditPolicy.Kind.PLACE),
@@ -289,7 +289,9 @@ final class NativePlayerSkills {
         if (id.equals("native_block")) {
             int ticks = Integer.parseInt(arguments.getOrDefault("ticks", "20"));
             if (ticks < 1 || ticks > 100) throw new IllegalArgumentException("Native block ticks must be 1..100");
-            return new Block(body, lease, ticks);
+            Block b = new Block(body, lease, ticks);
+            if (arguments.containsKey("target")) b.target = UUID.fromString(arguments.get("target")); // TRIAL ONLY (F-25c6p24)
+            return b;
         }
         int value = Integer.parseInt(arguments.get(id.equals("native_wait") ? "seconds" : "slot"));
         if (id.equals("native_wait") && value >= 1 && value <= 4) {
@@ -1162,6 +1164,8 @@ final class NativePlayerSkills {
         private final int durationTicks;
         private int elapsedTicks = 0;
         private boolean started = false;
+        /** TRIAL ONLY (F-25c6p24, never merged): the mob it holds the shield toward, faced each tick. */
+        UUID target;
 
         Block(NativePlayerBody body, Supplier<ActionLease> lease, int durationTicks) {
             this.body = body;
@@ -1172,6 +1176,10 @@ final class NativePlayerSkills {
         @Override
         public Step tick(Map<String, String> args, Optional<Checkpoint> checkpoint, boolean fresh) {
             if (checkpoint.isPresent()) return Step.blocked("Shield block cannot replay a saved step", true);
+            if (target != null) {
+                var mob = body.entity().getServerWorld().getEntity(target);
+                if (mob != null && mob.isAlive()) body.faceToward(mob.getEyePos());
+            }
             if (!started) {
                 if (!body.block(lease.get(), true)) {
                     return Step.blocked("Shield block cannot be raised (no shield equipped or busy)", true);

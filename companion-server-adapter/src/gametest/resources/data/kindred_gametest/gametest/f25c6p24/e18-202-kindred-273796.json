@@ -1,0 +1,878 @@
+{
+  "kind": "death",
+  "player": "Kindred",
+  "tick": 273796,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -59,
+    48,
+    -11
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.376350280964196,
+    8.419999986886978,
+    16.680174224269685
+  ],
+  "yaw": 93.474464,
+  "pitch": 18.159489,
+  "health": 5.295,
+  "food": 16,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:white_bed",
+        "count": 1
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:iron_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 47
+        }
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:cherry_sapling",
+        "count": 1
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:stone_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 42
+        }
+      }
+    },
+    {
+      "slot": 4,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 14
+        }
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:furnace",
+        "count": 1
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 49
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:chicken",
+        "count": 2
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:egg",
+        "count": 1
+      }
+    },
+    {
+      "slot": 11,
+      "stack": {
+        "id": "minecraft:pink_petals",
+        "count": 20
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:bone",
+        "count": 1
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:oak_sapling",
+        "count": 1
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:sunflower",
+        "count": 1
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 15
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 37
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 20
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:iron_ingot",
+        "count": 3
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 2
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:brown_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 23,
+      "stack": {
+        "id": "minecraft:birch_planks",
+        "count": 1
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:lapis_lazuli",
+        "count": 31
+      }
+    },
+    {
+      "slot": 25,
+      "stack": {
+        "id": "minecraft:light_gray_wool",
+        "count": 2
+      }
+    },
+    {
+      "slot": 27,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:white_wool",
+        "count": 3
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 30,
+      "stack": {
+        "id": "minecraft:black_wool",
+        "count": 1
+      }
+    },
+    {
+      "slot": 31,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 8
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 33,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 26
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:stone_pickaxe",
+        "count": 1
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 8
+        }
+      }
+    },
+    {
+      "slot": 39,
+      "stack": {
+        "id": "minecraft:iron_helmet",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 8
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 6
+        }
+      }
+    }
+  ],
+  "selected": 6,
+  "timeOfDay": 11050,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: fight back - Fight hoglin",
+  "task": "Back off from hoglin",
+  "stance": "PRESS_ON",
+  "habits": "[SPARE_PICKAXE]",
+  "cause": "Kindred was slain by Piglin",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [],
+    "failures": [],
+    "approaches": [],
+    "unreachable": [],
+    "wall": [],
+    "coverHeld": [
+      [
+        16,
+        10,
+        18
+      ],
+      [
+        16,
+        10,
+        17
+      ],
+      [
+        16,
+        9,
+        18
+      ]
+    ],
+    "treesGivenUp": [],
+    "dug": [
+      [
+        18,
+        2,
+        31
+      ],
+      [
+        18,
+        3,
+        31
+      ],
+      [
+        18,
+        0,
+        29
+      ],
+      [
+        18,
+        1,
+        31
+      ],
+      [
+        18,
+        1,
+        29
+      ],
+      [
+        18,
+        4,
+        32
+      ],
+      [
+        18,
+        2,
+        32
+      ],
+      [
+        18,
+        2,
+        30
+      ],
+      [
+        18,
+        3,
+        32
+      ],
+      [
+        18,
+        0,
+        30
+      ],
+      [
+        18,
+        0,
+        28
+      ],
+      [
+        18,
+        1,
+        30
+      ]
+    ],
+    "tunnelled": [],
+    "visitedCaves": [
+      [
+        15,
+        4,
+        31
+      ],
+      [
+        15,
+        0,
+        31
+      ],
+      [
+        15,
+        0,
+        27
+      ],
+      [
+        15,
+        16,
+        7
+      ]
+    ],
+    "setAside": [],
+    "known": {
+      "LOG": [
+        [
+          0,
+          16,
+          0
+        ],
+        [
+          0,
+          15,
+          0
+        ],
+        [
+          0,
+          14,
+          0
+        ],
+        [
+          6,
+          14,
+          3
+        ],
+        [
+          7,
+          15,
+          1
+        ],
+        [
+          7,
+          14,
+          1
+        ],
+        [
+          7,
+          16,
+          1
+        ],
+        [
+          10,
+          16,
+          3
+        ],
+        [
+          10,
+          15,
+          3
+        ],
+        [
+          10,
+          14,
+          3
+        ],
+        [
+          32,
+          14,
+          27
+        ],
+        [
+          32,
+          12,
+          27
+        ],
+        [
+          32,
+          13,
+          27
+        ],
+        [
+          32,
+          10,
+          27
+        ],
+        [
+          32,
+          11,
+          27
+        ],
+        [
+          32,
+          8,
+          27
+        ],
+        [
+          32,
+          9,
+          27
+        ],
+        [
+          32,
+          7,
+          27
+        ],
+        [
+          32,
+          16,
+          27
+        ],
+        [
+          30,
+          11,
+          12
+        ],
+        [
+          30,
+          10,
+          12
+        ],
+        [
+          30,
+          9,
+          12
+        ],
+        [
+          30,
+          8,
+          12
+        ],
+        [
+          29,
+          16,
+          23
+        ],
+        [
+          29,
+          15,
+          23
+        ],
+        [
+          29,
+          14,
+          23
+        ],
+        [
+          29,
+          13,
+          23
+        ],
+        [
+          29,
+          12,
+          23
+        ],
+        [
+          29,
+          11,
+          23
+        ],
+        [
+          29,
+          10,
+          23
+        ],
+        [
+          29,
+          9,
+          23
+        ],
+        [
+          29,
+          8,
+          23
+        ],
+        [
+          29,
+          7,
+          23
+        ],
+        [
+          26,
+          14,
+          28
+        ],
+        [
+          26,
+          15,
+          28
+        ],
+        [
+          26,
+          12,
+          28
+        ],
+        [
+          26,
+          13,
+          28
+        ],
+        [
+          26,
+          10,
+          28
+        ],
+        [
+          26,
+          11,
+          28
+        ],
+        [
+          26,
+          8,
+          28
+        ],
+        [
+          26,
+          9,
+          28
+        ],
+        [
+          26,
+          7,
+          28
+        ],
+        [
+          25,
+          16,
+          13
+        ],
+        [
+          25,
+          15,
+          13
+        ],
+        [
+          25,
+          14,
+          13
+        ],
+        [
+          26,
+          16,
+          28
+        ],
+        [
+          23,
+          16,
+          21
+        ],
+        [
+          23,
+          15,
+          21
+        ],
+        [
+          23,
+          14,
+          21
+        ],
+        [
+          23,
+          13,
+          21
+        ],
+        [
+          23,
+          12,
+          21
+        ],
+        [
+          22,
+          14,
+          15
+        ],
+        [
+          21,
+          16,
+          32
+        ],
+        [
+          21,
+          16,
+          13
+        ],
+        [
+          21,
+          15,
+          13
+        ],
+        [
+          21,
+          14,
+          32
+        ],
+        [
+          21,
+          14,
+          13
+        ],
+        [
+          21,
+          15,
+          32
+        ],
+        [
+          21,
+          12,
+          32
+        ],
+        [
+          21,
+          13,
+          32
+        ],
+        [
+          21,
+          10,
+          32
+        ],
+        [
+          21,
+          11,
+          32
+        ],
+        [
+          21,
+          8,
+          32
+        ],
+        [
+          21,
+          9,
+          32
+        ],
+        [
+          16,
+          14,
+          31
+        ],
+        [
+          16,
+          15,
+          31
+        ],
+        [
+          15,
+          16,
+          25
+        ],
+        [
+          15,
+          16,
+          26
+        ],
+        [
+          15,
+          15,
+          25
+        ],
+        [
+          15,
+          15,
+          26
+        ],
+        [
+          15,
+          14,
+          25
+        ],
+        [
+          15,
+          14,
+          26
+        ],
+        [
+          16,
+          16,
+          31
+        ],
+        [
+          4,
+          14,
+          32
+        ],
+        [
+          4,
+          15,
+          32
+        ],
+        [
+          4,
+          16,
+          32
+        ]
+      ],
+      "NETHER_GOLD_ORE": [
+        [
+          5,
+          10,
+          24
+        ],
+        [
+          6,
+          10,
+          25
+        ],
+        [
+          18,
+          10,
+          17
+        ],
+        [
+          18,
+          10,
+          18
+        ],
+        [
+          17,
+          10,
+          19
+        ]
+      ]
+    },
+    "exploreHeading": "west",
+    "exploreStalls": 2,
+    "exploreFailures": 78,
+    "stuckSpells": 2,
+    "legLatchedTicks": 0,
+    "stuckLevel": 0,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        -73,
+        -19,
+        55
+      ],
+      "netherPortal": [
+        46,
+        -1,
+        18
+      ]
+    },
+    "leftOut": 16977
+  },
+  "log": [
+    "[22:55:56] [Server thread/INFO]: Kindred native_fight COMPLETED [Fight piglin]",
+    "[22:55:56] [Server thread/INFO]: Kindred native_fight COMPLETED [Fight piglin]",
+    "[22:55:57] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from piglin the way it came]",
+    "[22:55:59] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from piglin]",
+    "[22:56:00] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from piglin]",
+    "[22:56:00] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from piglin]",
+    "[22:56:02] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from hoglin the way it came]",
+    "[22:56:02] [Server thread/INFO]: Kindred native_swap COMPLETED [Out of the hoglin\u0027s reach: ready a block]",
+    "[22:56:02] [Server thread/INFO]: Kindred native_pillar COMPLETED [Out of the hoglin\u0027s reach: pillar up]",
+    "[22:56:02] [Server thread/INFO]: Kindred native_pillar COMPLETED [Out of the hoglin\u0027s reach: pillar up]",
+    "[22:56:03] [Server thread/INFO]: Kindred native_wait CANCELLED: The hoglin is on it; fight back [Out of the hoglin\u0027s reach: wait it out]",
+    "[22:56:04] [Server thread/INFO]: Kindred native_fight CANCELLED: Badly hurt; break off the fight [Fight hoglin]",
+    "[22:56:04] [Server thread/INFO]: Kindred native_place COMPLETED [Take cover from piglin]",
+    "[22:56:05] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from piglin]",
+    "[22:56:07] [Server thread/INFO]: Kindred native_goto COMPLETED [Back off from piglin]",
+    "[22:56:07] [Server thread/INFO]: Kindred native_place COMPLETED [Take cover from piglin]",
+    "[22:56:07] [Server thread/INFO]: Kindred native_place COMPLETED [Take cover from piglin]",
+    "[22:56:07] [Server thread/INFO]: Kindred native_place COMPLETED [Take cover from piglin]",
+    "[22:56:07] [Server thread/INFO]: Kindred native_pillar CANCELLED: The hoglin is on it; fight back [Out of the hoglin\u0027s reach: pillar up]",
+    "[22:56:08] [Server thread/INFO]: Kindred native_goto CANCELLED: The player died [Back off from hoglin]"
+  ]
+}

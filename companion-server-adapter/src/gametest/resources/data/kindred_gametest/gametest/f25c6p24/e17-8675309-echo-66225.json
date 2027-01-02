@@ -1,0 +1,549 @@
+{
+  "kind": "death",
+  "player": "Echo",
+  "tick": 66225,
+  "dimension": "minecraft:the_nether",
+  "origin": [
+    -33,
+    56,
+    3
+  ],
+  "size": [
+    33,
+    17,
+    33
+  ],
+  "at": [
+    16.301817265592813,
+    8.0,
+    16.55604589117465
+  ],
+  "yaw": -119.58263,
+  "pitch": -5.0623693,
+  "health": 7.6000004,
+  "food": 20,
+  "saturation": 0.0,
+  "air": 300,
+  "absorption": 0.0,
+  "effects": [],
+  "inventory": [
+    {
+      "slot": 0,
+      "stack": {
+        "id": "minecraft:iron_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 98
+        }
+      }
+    },
+    {
+      "slot": 1,
+      "stack": {
+        "id": "minecraft:stone_sword",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 42
+        }
+      }
+    },
+    {
+      "slot": 2,
+      "stack": {
+        "id": "minecraft:water_bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 3,
+      "stack": {
+        "id": "minecraft:rotten_flesh",
+        "count": 4
+      }
+    },
+    {
+      "slot": 5,
+      "stack": {
+        "id": "minecraft:flint_and_steel",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 1
+        }
+      }
+    },
+    {
+      "slot": 6,
+      "stack": {
+        "id": "minecraft:bucket",
+        "count": 1
+      }
+    },
+    {
+      "slot": 7,
+      "stack": {
+        "id": "minecraft:stone_pickaxe",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 109
+        }
+      }
+    },
+    {
+      "slot": 8,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 56
+      }
+    },
+    {
+      "slot": 9,
+      "stack": {
+        "id": "minecraft:flint",
+        "count": 8
+      }
+    },
+    {
+      "slot": 10,
+      "stack": {
+        "id": "minecraft:arrow",
+        "count": 9
+      }
+    },
+    {
+      "slot": 12,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 13,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 14,
+      "stack": {
+        "id": "minecraft:raw_gold",
+        "count": 4
+      }
+    },
+    {
+      "slot": 15,
+      "stack": {
+        "id": "minecraft:tuff",
+        "count": 43
+      }
+    },
+    {
+      "slot": 16,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 17,
+      "stack": {
+        "id": "minecraft:magma_block",
+        "count": 3
+      }
+    },
+    {
+      "slot": 18,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 19,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 20,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 55
+      }
+    },
+    {
+      "slot": 21,
+      "stack": {
+        "id": "minecraft:gravel",
+        "count": 8
+      }
+    },
+    {
+      "slot": 22,
+      "stack": {
+        "id": "minecraft:cobbled_deepslate",
+        "count": 64
+      }
+    },
+    {
+      "slot": 23,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 24,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 25,
+      "stack": {
+        "id": "minecraft:diorite",
+        "count": 64
+      }
+    },
+    {
+      "slot": 26,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 27,
+      "stack": {
+        "id": "minecraft:cobblestone",
+        "count": 64
+      }
+    },
+    {
+      "slot": 28,
+      "stack": {
+        "id": "minecraft:dirt",
+        "count": 28
+      }
+    },
+    {
+      "slot": 29,
+      "stack": {
+        "id": "minecraft:diorite",
+        "count": 28
+      }
+    },
+    {
+      "slot": 31,
+      "stack": {
+        "id": "minecraft:coal",
+        "count": 2
+      }
+    },
+    {
+      "slot": 32,
+      "stack": {
+        "id": "minecraft:birch_planks",
+        "count": 4
+      }
+    },
+    {
+      "slot": 34,
+      "stack": {
+        "id": "minecraft:diamond",
+        "count": 3
+      }
+    },
+    {
+      "slot": 35,
+      "stack": {
+        "id": "minecraft:stick",
+        "count": 34
+      }
+    },
+    {
+      "slot": 38,
+      "stack": {
+        "id": "minecraft:iron_chestplate",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 12
+        }
+      }
+    },
+    {
+      "slot": 40,
+      "stack": {
+        "id": "minecraft:shield",
+        "count": 1,
+        "components": {
+          "minecraft:damage": 41
+        }
+      }
+    }
+  ],
+  "selected": 1,
+  "timeOfDay": 18225,
+  "raining": false,
+  "thundering": false,
+  "difficulty": "easy",
+  "goal": "DRAGON",
+  "stage": "End: Fortress: fight back - Back off from piglin (tried elsewhere 1 time)",
+  "task": "Out of the hoglin\u0027s reach: wait it out",
+  "stance": "PRESS_ON",
+  "habits": "[]",
+  "cause": "Echo was slain by Piglin",
+  "ticks": 1200,
+  "memory": {
+    "version": 1,
+    "blocked": [],
+    "failures": [],
+    "approaches": [
+      {
+        "at": [
+          5,
+          7,
+          32
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          6,
+          7,
+          32
+        ],
+        "n": 1
+      },
+      {
+        "at": [
+          5,
+          8,
+          32
+        ],
+        "n": 1
+      }
+    ],
+    "unreachable": [],
+    "coverHeld": [],
+    "treesGivenUp": [],
+    "dug": [],
+    "tunnelled": [],
+    "visitedCaves": [],
+    "setAside": [],
+    "known": {
+      "LOG": [
+        [
+          28,
+          16,
+          13
+        ],
+        [
+          28,
+          14,
+          13
+        ],
+        [
+          28,
+          15,
+          13
+        ],
+        [
+          26,
+          16,
+          17
+        ],
+        [
+          26,
+          14,
+          14
+        ],
+        [
+          26,
+          14,
+          17
+        ],
+        [
+          26,
+          15,
+          17
+        ],
+        [
+          26,
+          12,
+          17
+        ],
+        [
+          26,
+          13,
+          14
+        ],
+        [
+          26,
+          13,
+          17
+        ],
+        [
+          17,
+          16,
+          7
+        ],
+        [
+          17,
+          16,
+          11
+        ],
+        [
+          17,
+          15,
+          7
+        ],
+        [
+          17,
+          15,
+          11
+        ],
+        [
+          17,
+          14,
+          11
+        ],
+        [
+          17,
+          13,
+          11
+        ],
+        [
+          15,
+          16,
+          1
+        ],
+        [
+          15,
+          15,
+          1
+        ],
+        [
+          15,
+          14,
+          1
+        ],
+        [
+          9,
+          16,
+          15
+        ],
+        [
+          8,
+          16,
+          9
+        ],
+        [
+          8,
+          15,
+          9
+        ],
+        [
+          5,
+          16,
+          8
+        ],
+        [
+          5,
+          15,
+          8
+        ],
+        [
+          6,
+          16,
+          15
+        ],
+        [
+          6,
+          15,
+          15
+        ],
+        [
+          1,
+          16,
+          11
+        ],
+        [
+          1,
+          15,
+          11
+        ],
+        [
+          1,
+          14,
+          11
+        ],
+        [
+          0,
+          16,
+          27
+        ]
+      ],
+      "NETHER_GOLD_ORE": [
+        [
+          21,
+          2,
+          26
+        ],
+        [
+          21,
+          1,
+          26
+        ],
+        [
+          19,
+          12,
+          11
+        ]
+      ]
+    },
+    "exploreStalls": 33,
+    "exploreFailures": 19,
+    "stuckSpells": 1,
+    "legLatchedTicks": 0,
+    "stuckLevel": 1,
+    "leg": {
+      "dimension": "minecraft:the_nether",
+      "overworldPortal": [
+        36,
+        -53,
+        193
+      ],
+      "netherPortal": [
+        37,
+        15,
+        11
+      ]
+    },
+    "leftOut": 3434
+  },
+  "log": [
+    "[13:42:02] [Server thread/INFO]: Echo native_wait COMPLETED [Look for food before going through]",
+    "[13:42:02] [Server thread/INFO]: Echo native_wait COMPLETED [Look for food before going through]",
+    "[13:42:02] [Server thread/INFO]: Echo native_wait COMPLETED [Look for food before going through]",
+    "[13:42:02] [Server thread/INFO]: Echo native_wait CANCELLED: A hostile mob is attacking; fight back first [Look for food before going through]",
+    "[13:42:03] [Server thread/INFO]: Echo native_fight COMPLETED [Fight zombie]",
+    "[13:42:03] [Server thread/INFO]: Echo native_place COMPLETED [Place a torch at 59, 28, 183]",
+    "[13:42:03] [Server thread/INFO]: Echo native_goto COMPLETED [Pick up food]",
+    "[13:42:13] [Server thread/INFO]: Echo native_goto COMPLETED [Walk to the portal]",
+    "[13:42:13] [Server thread/INFO]: Echo native_goto COMPLETED [Walk into the portal]",
+    "[13:42:16] [Server thread/INFO]: Echo native_wait COMPLETED [Wait in the portal]",
+    "[13:42:17] [Server thread/INFO]: Echo native_goto COMPLETED [Make a way east for a fortress]",
+    "[13:42:18] [Server thread/INFO]: Echo native_eat COMPLETED [from evaluateEssentialSurvivalCandidates:4980]",
+    "[13:42:18] [Server thread/INFO]: Echo native_goto CANCELLED: A piglin seen, no gold worn; held from the fortress [Make a way east for a fortress]",
+    "[13:42:20] [Server thread/INFO]: Echo native_fight COMPLETED [Fight piglin]",
+    "[13:42:20] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin the way it came]",
+    "[13:42:20] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin]",
+    "[13:42:21] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin]",
+    "[13:42:21] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin]",
+    "[13:42:22] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin]",
+    "[13:42:22] [Server thread/INFO]: Echo native_goto COMPLETED [Back off from piglin]"
+  ]
+}

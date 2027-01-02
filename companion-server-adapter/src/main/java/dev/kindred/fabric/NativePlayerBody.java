@@ -2952,6 +2952,11 @@ final class NativePlayerBody implements BodyAdapter {
         });
     }
 
+    /** TRIAL ONLY (F-25c6p24, never merged): turn toward a point, for a shield held toward a piglin. */
+    void faceToward(Vec3d at) {
+        face(at);
+    }
+
     private void face(Vec3d at) {
         Vec3d eye = player.getEyePos();
         double dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z;

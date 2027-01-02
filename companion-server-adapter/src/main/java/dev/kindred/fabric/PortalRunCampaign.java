@@ -15300,6 +15300,18 @@ final class PortalRunCampaign {
                 hoglin = null;
             } else {
                 treedWaits++;
+                // TRIAL ONLY (F-25c6p24, never merged): KINDRED_P24_ARM=shield holds its shield toward a piglin with a crossbow
+                // that has the player for its target, within 16 and in sight, as long as it waits up there.
+                if ("shield".equals(System.getenv("KINDRED_P24_ARM")) && player.getOffHandStack().isOf(net.minecraft.item.Items.SHIELD)) {
+                    var aims = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.PiglinEntity.class, player.getBoundingBox().expand(16),
+                            p -> p.isAlive() && p.isHolding(net.minecraft.item.Items.CROSSBOW) && p.getTarget() == player && player.canSee(p));
+                    if (!aims.isEmpty()) {
+                        var aim = aims.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).get();
+                        KindredMod.LOGGER.info("{} F-25c6p24 trial: shield toward the piglin {} off", player.getName().getString(),
+                                String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(aim)));
+                        return Optional.of(new Task("native_block", Map.of("ticks", "20", "target", aim.getUuid().toString()), OUT_OF_REACH + ": shield toward the piglin"));
+                    }
+                }
                 return Optional.of(new Task("native_wait", Map.of("seconds", "2"), OUT_OF_REACH + ": wait it out"));
             }
         }
