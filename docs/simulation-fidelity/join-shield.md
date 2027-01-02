@@ -28,3 +28,20 @@ So for its first 59 ticks a replayed player takes no blow, no arrow, no fall, no
 **One thing it can't separate.** Waiting also gives the scene's blocks 80 more ticks to settle, its mobs held still. That is part of the switch as it would be used.
 
 No limit is set for "too many": whether the labels change meaning is the owner's decision.
+
+## In the simulator
+
+The simulator gives a kept scene's player the same 59 ticks. **It is there to be true to the replay, not to the game:** the simulator is scored against the replay's labels, and a player in a real game gets this shield only as it joins.
+
+It is behind a named switch, `--join-shield replay|none` (`KINDRED_SIM_JOIN_SHIELD`), which Java and Rust both read. `replay` is the default. The report says which was used. A run of the simulator's own, not of a kept scene, has no shield.
+
+Old scenes, not held out, on the simulator as it stands after the play repairs in `play.md`; **417 of 417 strict matches both ways**:
+
+| Death scenes | Failures caught | Passes called pass | Balanced accuracy |
+| --- | --- | --- | --- |
+| 22 December labels, `none` | 25 of 35 | 111 of 161 | 0.702 |
+| 22 December labels, `replay` | 22 of 35 | 115 of 161 | 0.671 |
+| 28 December labels, `none` | 18 of 31 | 123 of 174 | 0.644 |
+| 28 December labels, `replay` | 17 of 31 | 131 of 174 | 0.651 |
+
+No stuck spell's result changes. So being true here buys no accuracy. It removes one wrong reason for deaths and leaves the larger one, how the simulated fight goes.
