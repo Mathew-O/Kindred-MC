@@ -108,6 +108,17 @@ final class BuildRunner {
     private ConstructionPlanner.Step placeStep;
     /** The cells it has asked a pillar step of its scaffold for, until it sees whether a block went down there (F-22c9). */
     private final Set<Pos> pillarsAsked = new HashSet<>();
+    /** How often it waits for a mob to move before it gives a block up. */
+    int obstructedRounds = OBSTRUCTED_ROUNDS;
+
+    /** The kind of the mob last found standing where a block would not go. */
+    private String stoodInTheWay;
+
+    /** What stood in the way of a block it gave up on, where a mob did; null otherwise (F-22c250). */
+    String gaveUpForAMob() {
+        return givenUp.stream().anyMatch(obstructed::contains) ? stoodInTheWay : null;
+    }
+
     /** Breaks refused in a row for nothing solid there (F-22c9). */
     private int goneInARow;
     /**
@@ -663,7 +674,7 @@ final class BuildRunner {
                 // block, was refused from six spots in one second with an animal in the gateway, tried once more at once,
                 // and the pen given up at 23 of 24 (#359's CI, run 43729280146, chickens; #357's, the pigs on main).
                 boolean standing = givenUp.stream().anyMatch(obstructed::contains);
-                if (!givenUp.isEmpty() && givenUpRounds < (standing ? OBSTRUCTED_ROUNDS : 1) && tally.placed() < tally.total()) {
+                if (!givenUp.isEmpty() && givenUpRounds < (standing ? obstructedRounds : 1) && tally.placed() < tally.total()) {
                     givenUpRounds++;
                     // The spots it was refused from were not the trouble, the animal was: each round may use them again.
                     // Kept, they ran out round the gate in a few rounds, and the plan was "No way to reach" it, waited on for good.
@@ -1208,7 +1219,11 @@ final class BuildRunner {
                     e -> !e.isSpectator() && (e instanceof net.minecraft.entity.LivingEntity living ? living.isAlive() : e.isCollidable()));
             if (!in.isEmpty()) {
                 boolean mob = in.stream().anyMatch(e -> !(e instanceof net.minecraft.entity.player.PlayerEntity));
-                if (mob) obstructed.add(at);
+                if (mob) {
+                    obstructed.add(at);
+                    in.stream().filter(e -> !(e instanceof net.minecraft.entity.player.PlayerEntity)).findFirst()
+                            .ifPresent(e -> stoodInTheWay = Registries.ENTITY_TYPE.getId(e.getType()).getPath());
+                }
                 KindredMod.LOGGER.info("Build {}: {} refused with {} in the cell", blueprint.name(), task.label(),
                         in.stream().map(e -> e instanceof net.minecraft.entity.player.PlayerEntity p ? "the player " + p.getName().getString()
                                 : Registries.ENTITY_TYPE.getId(e.getType()).toString()).distinct().toList());

@@ -83,6 +83,21 @@ final class RanchRunner {
     /** How it ended, in words, once done. */
     String outcome() { return outcome; }
 
+    /** Whether it asks to be put aside and come back to (F-22c250); true once for each time. */
+    boolean takeAside() {
+        boolean was = aside;
+        aside = false;
+        return was;
+    }
+
+    private static final int RETURNS_TO_THE_PEN = 3;
+    private static final int NEAR_ITS_PEN = 24, LEG = 48, LEGS_LOST = 3;
+    static final String BACK_TO_THE_PEN = "Back to its pen";
+    private int legsLost;
+    private String stoodLast = "";
+    private int returns;
+    private boolean aside;
+
     /** The wood the player has most of, as planks or logs: what the pen is made of. Null if it has none. */
     static String woodOf(ServerPlayerEntity player) {
         Map<String, Integer> wood = new java.util.HashMap<>();
@@ -110,6 +125,7 @@ final class RanchRunner {
 
     /** The next thing to do for the ranch, or nothing once it is done. */
     Optional<PortalRunCampaign.Task> next(NativePlayerBody body, PortalRunCampaign campaign) {
+        if (aside) return Optional.empty();
         if (done) return Optional.empty();
         // Its animals in: the doorway shut behind them, from the blocks it dug out of it.
         if (ranched != null) {
@@ -223,6 +239,22 @@ final class RanchRunner {
 
     /** A task the build runner gave, when it finished; the pen's own build hears of it. */
     void finished(PortalRunCampaign.Task task, boolean completed, String reason, ServerWorld world) {
+        if (BACK_TO_THE_PEN.equals(task.label())) {
+            // No way back for now: put aside again, which counts as a return, so that this ends too.
+            if (completed) legsLost = 0;
+            else if (++legsLost >= LEGS_LOST) {
+                legsLost = 0;
+                if (returns < RETURNS_TO_THE_PEN) {
+                    returns++;
+                    aside = true;
+                } else {
+                    done = true;
+                    outcome = "The pen could not be built, a " + stoodLast + " stood where a block goes and no way back to it";
+                    progress = outcome;
+                }
+            }
+            return;
+        }
         // A walk of the ranch's own refused: the one it went for given up, or the spot crossed off, not asked for again.
         // Told before the pen's build, whose runner is never marked done once the pen stands.
         if (ranchWalk && task.skill().equals("native_goto")) {
@@ -322,9 +354,30 @@ final class RanchRunner {
     private Optional<PortalRunCampaign.Task> buildPen(NativePlayerBody body, PortalRunCampaign campaign) {
         var player = body.entity();
         var world = player.getServerWorld();
+        if (returns > 0 && !done) {
+            // Other work may have carried it far: back in legs a walk can make, before the pen is touched (F-22c250).
+            var feet = body.entity().getBlockPos();
+            double dx = origin.getX() - feet.getX(), dz = origin.getZ() - feet.getZ(), far = Math.sqrt(dx * dx + dz * dz);
+            if (far > NEAR_ITS_PEN) {
+                double leg = Math.min(LEG, far - NEAR_ITS_PEN / 2.0) / far;
+                progress = "Back to its pen, " + (int) far + " blocks off";
+                return Optional.of(new PortalRunCampaign.Task("native_goto", Map.of("x", str((int) Math.round(feet.getX() + dx * leg)),
+                        "y", str(feet.getY()), "z", str((int) Math.round(feet.getZ() + dz * leg)), "range", "4"), BACK_TO_THE_PEN));
+            }
+        }
         if (build != null && build.done()) {
+            String stood = build.gaveUpForAMob();
+            if (stood != null && returns < RETURNS_TO_THE_PEN) {
+                // An animal where a block goes moves in its own time: the ranch is put aside, not given up (F-22c250).
+                returns++;
+                aside = true;
+                stoodLast = stood;
+                build = null;
+                progress = "Set aside: a " + stood + " stands where a block of the pen goes";
+                return Optional.empty();
+            }
             done = true;
-            outcome = "The pen could not be built: " + build.progress();
+            outcome = "The pen could not be built" + (stood == null ? "" : ", a " + stood + " stood where a block goes") + ": " + build.progress();
             progress = outcome;
             return Optional.empty();
         }
@@ -346,6 +399,8 @@ final class RanchRunner {
                 return craft(body, campaign, wood + "_fence", 4, 2);
             }
             build = new BuildRunner(pen, origin, 0);
+            // Come back to the pen, it looks and goes again soon: the waiting in all stays short (F-22c250).
+            if (returns > 0) build.obstructedRounds = 1;
         }
         var task = build.next(body);
         progress = "Building the pen: " + build.progress();

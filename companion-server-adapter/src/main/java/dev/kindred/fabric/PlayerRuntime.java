@@ -5739,6 +5739,7 @@ final class PlayerRuntime {
     }
 
     private List<NativeTaskCandidate> evaluateScheduledRoutineCandidates(Entry entry, NativePlayerBody body) {
+        takeUpRanchAside(entry);
         var candidates = new java.util.ArrayList<NativeTaskCandidate>();
         var player = body.entity();
         var world = player.getServerWorld();
@@ -7099,6 +7100,15 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), ranch.progress());
         }
         if (task.isEmpty()) {
+            if (ranch.takeAside()) {
+                // With no ranch open the routine chain offers its other work; it is taken up again later (F-22c250).
+                entry.ranchAside = ranch;
+                entry.ranchAsideUntil = server.getTicks() + RANCH_ASIDE;
+                entry.ranch = null;
+                entry.buildTasks.clear();
+                entry.routineRefreshPending = true;
+                KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), ranch.progress());
+            }
             if (ranch.done()) {
                 entry.ranch = null;
                 entry.buildTasks.clear();
@@ -7744,6 +7754,17 @@ final class PlayerRuntime {
     /** How long a sighting is remembered: five minutes, the time its wheat may take to grow and be harvested. */
     private static final long HERD_MEMORY = 6000;
 
+    /** How long a ranch set aside for an animal in its pen's way is left: five minutes. */
+    private static final int RANCH_ASIDE = 6000;
+
+    /** A ranch set aside is open again once its time is up and nothing else of its kind is (F-22c250). Not kept over a restart. */
+    private void takeUpRanchAside(Entry entry) {
+        if (entry.ranchAside == null || server.getTicks() < entry.ranchAsideUntil || entry.ranch != null || entry.build != null) return;
+        entry.ranch = entry.ranchAside;
+        entry.ranchAside = null;
+        KindredMod.LOGGER.info("{} ranch: back to its pen", entry.data.displayName());
+    }
+
     /** Its own ranch begun at its pen (M-01a), as the operator's command begins one. */
     private boolean startOwnRanch(Entry entry, NativePlayerBody body, PlayerMemoryStore.Pen pen, String why) {
         String wood = RanchRunner.woodOf(body.entity());
@@ -7751,6 +7772,7 @@ final class PlayerRuntime {
             entry.ranchNote = "Its ranch waits for wood for the pen's fences";
             return false;
         }
+        if (entry.ranchAside != null) return false; // One ranch at a time, the one set aside included.
         var kind = dev.kindred.core.survival.Ranch.Kind.valueOf(pen.kind());
         entry.ranch = new RanchRunner(new BlockPos(pen.x(), pen.y(), pen.z()), kind, wood);
         // The ones it saw, to look for where it saw them last should they stray meanwhile.
@@ -8842,6 +8864,7 @@ final class PlayerRuntime {
         if (entry == null || entry.nativeState == null || entry.nativeBody == null || !nativeMayControl(source, entry)) {
             return reject(source, "Native player unavailable or administrative access denied.");
         }
+        entry.ranchAside = null;
         if (kind == null) {
             entry.ranch = null;
             entry.buildTasks.clear();
@@ -23495,6 +23518,9 @@ final class PlayerRuntime {
         String ranchNote = "";
         /** Its own ranch's pen while that ranch runs (M-01a), or null for none or an operator's. */
         PlayerMemoryStore.Pen ownRanch;
+        /** A ranch put aside for an animal in its pen's way, and until when (F-22c250). */
+        RanchRunner ranchAside;
+        int ranchAsideUntil;
         /** Seeds being earned from the grass for chickens of its own (M-01a), or null. */
         SeedRunner seeding;
         /** The horse it is taming to keep (M-01a), or none. */

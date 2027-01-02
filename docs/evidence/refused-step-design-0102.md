@@ -75,3 +75,14 @@ Lost animals or items are not at stake in these guards, as no animal is in the p
 2027-01-02. The ranch as the operator starts it, five cases. On main (`c8967efe` with `2934ddc` merged), one local run: the cow let go 300 ticks after the other 23 stand, on a post and in the gateway, **passes** (main itself waits about 474 ticks before giving up, inside the 30 seconds asked); let go after 1,800 ticks, both fail; never let go, fails, given up after 474 ticks. So main's failing rows are the late releases and the never-leaves case; the early ones are guards. The 24-second wait is left as it is.
 
 **What was not there to use:** a ranch has no come-back. Where its pen cannot be built it is finished for good. The repair keeps the ranch aside itself for five minutes; it is not kept over a restart.
+
+## The repair, and one measure changed before any count
+
+2027-01-02. **Waiting** is the span of the refused placements in each visit to the pen, summed; the first proxy (time from the last block standing to giving up, less three returns) counted the walk back as waiting.
+
+- A ranch set aside is held by the runtime for five minutes and opened again; the routine chain is as before. On a visit after the first, one short round of waiting.
+- **The harm named beforehand showed itself:** other work carried the player over 150 blocks off, too far for one walk, and the pen was given up on return. It now walks back in legs before touching the pen; three legs that do not go set the ranch aside again, which counts as a return.
+- The first fixture's floor stood two blocks above the world's ground, so a player gone off could not walk back; it is level with it now.
+- Not kept over a restart.
+
+Local runs, not counted: the five cases with `NativeOwnRanchGameTests`, 23 of 23 in one run and 22 of 23 in another. The one failure: on the last visit the walk back never arrived, and the give-up said only that; it now says what had stood there too. A player that cannot get back loses the pen, which is a limit of this repair.

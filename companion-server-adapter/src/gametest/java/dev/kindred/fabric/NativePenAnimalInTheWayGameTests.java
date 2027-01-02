@@ -59,14 +59,24 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
     /** A cow held in the pen's cell ({@code dx}, {@code dz}), let go {@code after} ticks from when the other 23 blocks stand, or never (0). */
     private static void play(TestContext context, int dx, int dz, int after) {
         long[] refusedAt = {-1};
+        // Waiting: the span of the refusals of each visit to the pen, a visit ending where none follows for a minute.
+        long[] visit = {-1, -1}, waited = {0};
         String[] cell = {null};
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> new dev.kindred.core.ActionAdmission.Writer() {
             @Override public java.util.concurrent.CompletableFuture<dev.kindred.core.ActionRecord> prepare(dev.kindred.core.ActionRecord intent) {
                 return writer.prepare(intent);
             }
             @Override public java.util.concurrent.CompletableFuture<dev.kindred.core.ActionRecord> transition(dev.kindred.core.ActionRecord next, long expectedRevision) {
-                if (refusedAt[0] < 0 && "native_place".equals(next.kind()) && cell[0] != null && next.preconditions().contains("pos=" + cell[0] + ";")
-                        && next.state() == dev.kindred.core.ActionRecord.State.FAILED) refusedAt[0] = context.getWorld().getTime();
+                if ("native_place".equals(next.kind()) && cell[0] != null && next.preconditions().contains("pos=" + cell[0] + ";")
+                        && next.state() == dev.kindred.core.ActionRecord.State.FAILED) {
+                    long now = context.getWorld().getTime();
+                    if (refusedAt[0] < 0) refusedAt[0] = now;
+                    if (visit[0] < 0 || now - visit[1] > 1200) {
+                        if (visit[0] >= 0) waited[0] += visit[1] - visit[0];
+                        visit[0] = now;
+                    }
+                    visit[1] = now;
+                }
                 return writer.transition(next, expectedRevision);
             }
         }, true, 25500);
@@ -85,13 +95,13 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
                     world.setTimeOfDay(1000);
                     BlockPos o = context.getAbsolutePos(new BlockPos(8, 0, 8));
                     ground[0] = o;
-                    FixtureGround.keep(context, o.add(-8, 0, -8), o.add(24, 12, 24));
+                    FixtureGround.keep(context, o.add(-8, -1, -8), o.add(24, 12, 24));
                     for (int x = -8; x <= 24; x++) for (int z = -8; z <= 24; z++) {
-                        world.setBlockState(o.add(x, 0, z), Blocks.STONE.getDefaultState());
-                        world.setBlockState(o.add(x, 1, z), Blocks.STONE.getDefaultState());
-                        for (int y = 2; y <= 12; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
+                        // Level with the world's ground, so that a player gone off on its goal can walk back.
+                        world.setBlockState(o.add(x, -1, z), Blocks.STONE.getDefaultState());
+                        for (int y = 0; y <= 12; y++) world.setBlockState(o.add(x, y, z), Blocks.AIR.getDefaultState());
                     }
-                    origin[0] = o.add(2, 2, 2);
+                    origin[0] = o.add(2, 0, 2);
                     var player = f.player();
                     var inventory = player.getInventory();
                     inventory.clear();
@@ -102,7 +112,7 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
                     inventory.setStack(5, new ItemStack(Items.OAK_PLANKS, 16));
                     player.setHealth(20);
                     player.getHungerManager().setFoodLevel(20);
-                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() + 2, o.getZ() + 0.5, 0, 0);
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 0, 0);
                     BlockPos held = origin[0].add(dx, 0, dz);
                     cell[0] = held.toShortString();
                     cow[0] = new CowEntity(EntityType.COW, world);
@@ -132,13 +142,13 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
                     var world = context.getWorld();
                     long took = endedAt[0] - allAt[0];
                     int standing = standing(world, pen, origin[0]);
-                    KindredMod.LOGGER.info("F-22c250 play {} {} after {}: {} of 24 standing, ended {} ticks after the other 23, other work {}, said {}",
-                            dx, dz, after, standing, took, meanwhile[0], f.runtime.said(f.id));
+                    KindredMod.LOGGER.info("F-22c250 play {} {} after {}: {} of 24 standing, ended {} ticks after the other 23, other work {}, waited {}, said {}",
+                            dx, dz, after, standing, took, meanwhile[0], waited[0] + Math.max(0, visit[1] - visit[0]), f.runtime.said(f.id));
                     String first = null;
                     if (allAt[0] < 0) first = "Never down to the one block the cow holds";
                     else if (after > 0 && standing != 24) first = "Not a whole pen: " + standing + " of 24";
                     else if (after == 0 && took < 18000) first = "Given up before the third return: " + took;
-                    else if (after == 0 && took > 18000 + 2600) first = "More than two minutes of waiting in all: " + (took - 18000);
+                    else if (after == 0 && waited[0] + visit[1] - visit[0] > 2600) first = "More than two minutes of waiting in all: " + (waited[0] + visit[1] - visit[0]);
                     else if (after == 0 && f.runtime.said(f.id).stream().noneMatch(line -> line.contains("cow"))) first = "It does not say what stood there";
                     else if ((after == 0 || after > 900) && !meanwhile[0]) first = "No other work while the ranch waited";
                     context.assertTrue(first == null, String.valueOf(first));
