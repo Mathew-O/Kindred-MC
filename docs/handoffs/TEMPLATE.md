@@ -1,10 +1,12 @@
 # Topic
 
+<!-- For a handoff. To start a session, use the brief in onboarding.md. -->
+
 Updated YYYY-MM-DD by agent → next agent · tracker ID · research pillar or dependency
 
 ## Resume prompt
 
-> State the first concrete action, scope, constraints and stop condition.
+> Read docs/handoffs/onboarding.md first, then this page. State the first concrete action, scope, constraints and stop condition. Name the session's minute for its hourly report on #1299.
 
 ## State and recovery
 
