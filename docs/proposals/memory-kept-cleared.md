@@ -23,7 +23,7 @@ The cleared arm loses the atlas: the ore, water, trees, lava, villages and struc
 2. **Proof that it worked.** The console already says "recalls N sighting(s) its atlas kept from before this start". A kept player with sightings to recall must have that line, a cleared one must not; otherwise the play is invalid, whatever it shows.
 3. **The choice record** (format agreed with World & Social): each decision with its options, and whether a remembered place offered one. Without it a difference in results cannot be traced to a choice.
 
-The scenario needs a goal: the atlas takes in what the player sees only with a goal, a build or iron to bring. Ordinary evaluation games never restart, so none so far has used this recall.
+The scenario needs a goal: the atlas takes in what the player sees only with a goal, a build or iron to bring. Earned evaluation games start from a fresh world and never restart, so this recall plays no part in them. Staged replays of a saved world do use it: every one looked at had the line (41 plays in seven batches).
 
 ## Where a world is stopped, fixed before any world is played
 
