@@ -1,0 +1,57 @@
+# Throwaway (Simulation): F-25c6l2's struck case with the join waited out. Never merged. Rule: docs/evidence/F-25c6l2.md.
+name: Struck stair recount (F-25c6l2)
+on:
+  push:
+    branches: [claude/f25c6l2-recount-run-0102]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {side: main, part: 1}
+          - {side: undone, part: 1}
+          - {side: main, part: 2}
+          - {side: main, part: 3}
+          - {side: main, part: 4}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 7a0facc635911483c5aa1c1793fc6a4911bf8728}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Ten plays
+        run: |
+          set -u; mkdir -p out; A=companion-server-adapter
+          python3 - "${{ matrix.side }}" <<'P'
+          import json,sys
+          side=sys.argv[1]; A='companion-server-adapter/src/'
+          def sub(f,a,b):
+              s=open(f).read(); assert s.count(a)==1,(f,a,s.count(a)); open(f,'w').write(s.replace(a,b))
+          p=A+'gametest/resources/fabric.mod.json'; d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeStairLandsFirstGameTests']; json.dump(d,open(p,'w'),indent=2)
+          t=A+'gametest/java/dev/kindred/fabric/NativeStairLandsFirstGameTests.java'
+          for b in ('stairLandsFirst','stairLandsReach','stairLandsFuse','stairLandsFalling'): sub(t,'    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "%s", tickLimit = 900)\n'%b,'')
+          if side!='main':
+              sub(A+'main/java/dev/kindred/fabric/PortalRunCampaign.java','if (landsItsStairFirst(player, running) || landsItsJumpFirst(player, running)) return null;','if (landsItsJumpFirst(player, running)) return null;')
+          P
+          git diff | head -60 | tee out/side.diff
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$i.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$i.xml 2>/dev/null || echo "$i NO RESULT"
+            echo "$i $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$i.log) $(grep -a -m1 -o 'Stair lands first fixture Struck: .*' out/$i.log)" | tee -a out/plays.txt; gzip -f out/$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: st-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
