@@ -895,6 +895,37 @@ class StageBatchTest(unittest.TestCase):
             self.assertEqual(['101-r1', '101-r2'], batch['worlds']['101']['runs'])
             self.assertEqual(info['sha256'], run.digest(kept / 'world'), 'the kept world is not touched by its runs')
 
+    def test_03a_memory_arms_differ_in_the_named_files_alone(self):
+        with tempfile.TemporaryDirectory() as root:
+            code, out = self.make(root)
+            self.assertEqual(0, code, out)
+            seed = Path(root) / 'out' / 'made-stage' / '101'
+            world = seed / 'stage-world' / 'world'
+            memory = world / 'kindred' / 'memory'
+            memory.mkdir(parents=True)
+            sol = '00000000-0000-4000-8000-000000000001'
+            (memory / (sol + '.atlas.json')).write_bytes(b'{ "chunks": [1] }')
+            (memory / (sol + '.json')).write_text('{"portal": 1}')
+            info = json.loads((seed / 'stage-world' / 'stage.json').read_text())
+            info['sha256'] = run.digest(world)
+            (seed / 'stage-world' / 'stage.json').write_text(json.dumps(info))
+            arms = ('--memory-arm', 'kept=own:atlas', '--memory-arm', 'cleared=empty:atlas')
+            code, out = self.go(root, 'never', '--name', 'arms', '--from-stage', str(seed), *arms)
+            self.assertEqual(0, code, out)
+            tried = Path(root) / 'out' / 'arms-stage'
+            self.assertEqual(['101-cleared-r1', '101-kept-r1'], sorted(p.name for p in tried.iterdir() if p.is_dir()))
+            self.assertEqual({'arm': 'cleared', 'recalled': 0}, json.loads((tried / '101-cleared-r1' / 'run.json').read_text())['memory'])
+            batch = json.loads((tried / 'build.json').read_text())['stageBatch']
+            self.assertEqual('stage batch, non-qualifying', batch['label'])
+            told = batch['worlds']['101']['memoryArms']
+            self.assertEqual(['memory/*.atlas.json'], [name for name, _ in told['kept']['files']])
+            self.assertNotEqual(told['kept']['files'], told['cleared']['files'])
+            self.assertNotIn(sol, json.dumps(batch))
+            self.assertEqual(info['sha256'], run.digest(world), 'the kept world is not touched')
+            code, out = self.go(root, 'never', '--name', 'no', '--seeds', '5', *arms)
+            self.assertNotEqual(0, code)
+            self.assertIn('only with --from-stage', out)
+
     def test_04_a_hung_stop_or_a_line_never_reached_keeps_no_world(self):
         for how, said, outcome in (('hang', 'its world thrown away', 'stop hung or not saved'),
                                    ('deaf', 'did not take its stop', 'stop hung or not saved'), ('never', 'never reached its line', 'not reached')):
@@ -1084,7 +1115,11 @@ class ProbeTest(unittest.TestCase):
         # Another jar than the worlds' own only when said: ref's own build, or another batch's.
         self.assertEqual([self.staged(stage_run='77', jar_run=jar, other_build=True)['otherBuild'] for jar in ('', '78')], [True, True])
         self.assertFalse(again['otherBuild'])
-        for wrong in ({'stop_on': '('}, {'stop_on': 'a\nb'}, {'stop_wait': '5'}, {'stop_on': 'x', 'stop_wait': 'soon'}, {'repeat': '2'},
+        arms = self.staged(stage_run='77', jar_run='77', repeat='2', arms='kept=own:atlas,cleared=empty:atlas')
+        self.assertEqual(arms['runs']['101'], ['101-kept-r1', '101-cleared-r1', '101-cleared-r2', '101-kept-r2'])
+        with self.assertRaisesRegex(ValueError, 'held out'):
+            self.probe.stage(self.probe.plan('93594945', self.LINE), stage_run='77', jar_run='77', arms='kept=own:atlas')
+        for wrong in ({'arms': 'kept=own:atlas'}, {'stage_run': '77', 'jar_run': '77', 'arms': 'kept=/etc'}, {'stop_on': '('}, {'stop_on': 'a\nb'}, {'stop_wait': '5'}, {'stop_on': 'x', 'stop_wait': 'soon'}, {'repeat': '2'},
                       {'stage_run': '77'}, {'stage_run': '77', 'jar_run': '78'}, {'stage_run': 'x', 'jar_run': 'x'},
                       {'stage_run': '77', 'jar_run': '77', 'repeat': '0'}, {'other_build': True},
                       {'stage_run': '77', 'jar_run': '77', 'other_build': True}):

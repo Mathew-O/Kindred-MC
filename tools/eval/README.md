@@ -64,6 +64,11 @@ operator guide.
      `--recipes` or `--factions`. A world made by another jar is refused too, unless `--other-build` says it is meant: two
      builds compared, both on the same worlds. The summary then says which jar made each. Make the worlds on the older of
      the two: an older build may not open what a newer one saved.
+     `--memory-arm NAME=WHAT` (F-26h), once an arm, runs each world `--repeat` times in every arm, named `<seed>-<arm>-r1`: the
+     copy's memory files are taken out and put back as they were (`own:atlas`), empty (`empty:atlas`) or from a folder holding
+     a named set under `memory/` or `model-context/`. Every arm must write the same files, and reserved or held-out seeds are
+     refused. `run.json` says the arm and how many sightings were recalled at the start: **a cleared run that recalled any, or a
+     kept one that recalled none of those it had, is invalid.** The workflow takes the first two as `memory_arms`.
   - **Labelled:** `-stage` is added to the batch's name, `build.json` and the summary say "stage batch, non-qualifying",
     and `compare.py` refuses it. No rung and no exit batch counts one.
   - **Read by world:** runs from one world are not independent, so the summary gives a row for each world.

@@ -31,6 +31,9 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import memory_arms  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 # The optional model players' key and settings: passed to a server only when its scenario asks for them.
 MODEL_NAMES = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY")
@@ -510,6 +513,14 @@ def note_stage(folder, outcome, reached):
     path.write_text(json.dumps(info) + "\n", encoding="utf-8")
 
 
+def note_memory(folder, arm):
+    """Adds to a run's run.json its memory arm and how many sightings its players said they recalled at the start."""
+    path = folder / "run.json"
+    info = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    info["memory"] = {"arm": arm, "recalled": memory_arms.recalled((folder / "console.txt").read_text(encoding="utf-8", errors="replace"))}
+    path.write_text(json.dumps(info) + "\n", encoding="utf-8")
+
+
 def stage_of(given, jar_sha, other_build=False):
     """A kept stage world's own record, refused unless it is as it was kept and was made by the same jar, or by another with
     --other-build (two builds compared on the same worlds; the summary says which jar made each)."""
@@ -606,6 +617,8 @@ def main():
     parser.add_argument("--other-build", action="store_true", help="with --from-stage: run worlds another jar made, to compare two builds on "
                         "the same worlds; the record and the summary say so")
     parser.add_argument("--repeat", type=int, default=1, help="with --from-stage: runs from each world (named <seed>-r1, -r2, ...)")
+    parser.add_argument("--memory-arm", action="append", default=[], metavar="NAME=WHAT", help="with --from-stage: run each world once more for "
+                        "this arm, its copy's memory files taken out and own:atlas, empty:atlas or a folder's put back (memory_arms.py); repeatable")
     parser.add_argument("--stop-on", metavar="REGEX", help="stop a seed's server when a console line matches, and keep its whole world "
                         "(stage-world/) for --from-stage; never qualifying")
     parser.add_argument("--stop-wait", type=float, default=0, metavar="SECONDS", help="with --stop-on: seconds between the line and "
@@ -644,6 +657,12 @@ def main():
         parser.error("--repeat is 1 or more, and only with --from-stage")
     if args.from_stage and (args.policy or args.recipes or args.factions):
         parser.error("--from-stage runs the kept world as it was left: no --policy, --recipes or --factions")
+    try:
+        args.arms = memory_arms.parse(args.memory_arm)
+    except ValueError as refused:
+        parser.error(str(refused))
+    if args.arms and not args.from_stage:
+        parser.error("--memory-arm is only with --from-stage")
     if args.stop_wait < 0 or (args.stop_wait and not args.stop_on):
         parser.error("--stop-wait is 0 or more, and only with --stop-on")
     if args.stop_on:
@@ -662,7 +681,7 @@ def main():
         name = hashlib.sha256(jar.read_bytes()).hexdigest()[:10]
     name = args.name or name
     args.jar_sha = hashlib.sha256(jar.read_bytes()).hexdigest()
-    args.stages = {}
+    args.stages, args.memories = {}, {}
     stage_batch = None
     if args.stop_on or args.from_stage:
         name = name if "stage" in name else name + "-stage"
@@ -671,10 +690,18 @@ def main():
         stage, info = stage_of(given, args.jar_sha, args.other_build)
         if info["seed"] in stage_batch["worlds"]:
             sys.exit("Two stage worlds of seed %s" % info["seed"])
-        runs = ["%s-r%d" % (info["seed"], i) for i in range(1, args.repeat + 1)]
+        named = memory_arms.runs(info["seed"], args.repeat, args.arms)
+        runs = list(named)
         stage_batch["worlds"][info["seed"]] = {"line": info["line"], "sha256": info["sha256"], "runs": runs,
                                                    "madeBy": info["jarSha256"], "sameBuild": info["jarSha256"] == args.jar_sha}
         args.stages.update({run: (stage, info) for run in runs})
+        if args.arms:
+            try:
+                sets = memory_arms.plan(info["seed"], args.arms, stage / "world" / "kindred")
+            except ValueError as refused:
+                sys.exit("%s: %s" % (given, refused))
+            args.memories.update({run: (arm, sets[arm]) for run, arm in named.items()})
+            stage_batch["worlds"][info["seed"]]["memoryArms"] = memory_arms.said(args.arms, sets)
     seed_list = (list(args.stages) if args.stages else [s.strip() for s in args.seeds.split(",") if s.strip()] if args.seeds
                  else [s.strip() for s in Path(args.seed_file).read_text().splitlines() if s.strip() and not s.startswith("#")])
     start = launcher(cache, minecraft, loader)
@@ -719,6 +746,8 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
                     args.difficulty)
             if stage:
                 start_from(folder, stage)
+            if seed in args.memories:
+                memory_arms.put(args.memories[seed][1], folder / "world" / "kindred")
             console = open(folder / "console.txt", "w", encoding="utf-8")
             env = environment(args.scenario, args.experience)
             if getattr(args, "view", "off") != "off":
@@ -795,6 +824,8 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
                 note_stall(folder, stalls[seed][2])
             if outcome:
                 note_stage(folder, outcome, reached.get(seed))
+            if seed in args.memories:
+                note_memory(folder, args.memories[seed][0])
             try:
                 index_episode(folder, seed, args.scenario, args.jar_sha, bool(args.stop_on or args.from_stage),
                               args.stages.get(seed, (None, None))[1])
