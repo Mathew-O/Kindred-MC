@@ -103,6 +103,10 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         int[] struck = {0}, blows = {0}, offs = {0}, hitAt = {-1000}, left = {-1};
         double[] farthest = {0}, taken = {0}, began = {0};
         float[] health = {20}, mobLow = {1000};
+        int[] walking = {0}, walkingLate = {0};
+        double[] walked = {0};
+        Vec3d[] last = {null};
+        List<String> hits = new ArrayList<>();
         String[] skill = {"no step"}, broke = {null};
         Map<String, Integer> skills = new TreeMap<>();
         context.createTimedTaskRunner()
@@ -163,6 +167,8 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                             struck[0]++;
                             taken[0] += health[0] - player.getHealth();
                             hitAt[0] = ticks;
+                            var by = player.getRecentDamageSource();
+                            hits.add(String.format(Locale.ROOT, "%d %s %.1f", ticks, by == null ? "unknown" : by.getName(), health[0] - player.getHealth()));
                         }
                         if (!now.equals(skill[0])) {
                             if (scene == Scene.SKELETON && mobThen[0] != null && began[0] - mobThen[0].distanceTo(player.getPos()) > 1 && ticks - hitAt[0] > 20)
@@ -173,6 +179,12 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                             mobThen[0] = now.equals("no step") || mobs.isEmpty() ? null : mobs.getFirst().getPos();
                             began[0] = mobThen[0] == null ? 0 : mobThen[0].distanceTo(player.getPos());
                         }
+                        if (now.equals("native_goto")) {
+                            walking[0]++;
+                            if (ticks > TICKS - 300) walkingLate[0]++;
+                        }
+                        if (last[0] != null) walked[0] += player.getPos().subtract(last[0]).horizontalLength();
+                        last[0] = player.getPos();
                         skill[0] = now;
                         health[0] = player.getHealth();
                         farthest[0] = Math.max(farthest[0], near);
@@ -193,7 +205,8 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                     };
                     String said = String.format(Locale.ROOT, "%s %d ticks after the mob was set down, struck %d times for %.1f; its foe at %.1f at the lowest, never more than %.1f blocks off; steps begun %s%s",
                             dead ? "dead" : "alive", ticks, struck[0], taken[0] + (dead ? health[0] : 0), mobLow[0], farthest[0], skills, (left[0] < 0 ? "" : "; left the shelf at " + left[0]) + (broke[0] == null ? "" : "; " + broke[0]));
-                    if (counted) KindredMod.LOGGER.info("F-25c4ik count arm={} scene={} play={} {}: {}", arm, scene, play, passes ? "pass" : "FAIL", said);
+                    if (counted) KindredMod.LOGGER.info("F-25c4ik count arm={} scene={} play={} {}: {}; walked {} blocks, ended {} from where it stood, walking {} of {} ticks, {} of the last 300; hits {}", arm, scene, play,
+                            passes ? "pass" : "FAIL", said, Math.round(walked[0]), last[0] == null ? 0 : Math.round(last[0].subtract(stood[0]).horizontalLength()), walking[0], ticks, walkingLate[0], hits);
                     else {
                         KindredMod.LOGGER.info("F-25c4ik scene: {}", said);
                         if (!passes) FixtureGround.failNow(context, "Killed by one husk: " + said);

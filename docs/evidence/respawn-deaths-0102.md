@@ -122,6 +122,8 @@ Written before any play of a count, 2027-01-02. One commit, a switch (`kindred.u
 **Against it:** a red guard; or plays of C and D that end with more harm taken than the same play of B.
 No play is left out or repeated. Plays are local.
 
+**Second round, written after the first was read and before any of its plays.** In the first, A alone kept nobody alive and B met the bar, which leaves open whether B needs A. So one more arm, **B without A** (the walk off; the one-block step as on main), plays every scene and guard under the same bar: NORTH 40, each other 20. If it meets the bar with every guard 20 of 20, and isn't hurt in more LEDGE or SKELETON plays than B, A is left out. Read beside it, with no bar: what each hit was, how far it walked, and how much of the time.
+
 ## Limits
 
 - The repair is a guess until built. A bare-handed fight was not tried. The goal's own comment calls one with a zombie lost.

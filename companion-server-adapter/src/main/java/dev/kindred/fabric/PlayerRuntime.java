@@ -4039,6 +4039,8 @@ final class PlayerRuntime {
      * it doesn't wait its injury out while one is after it. A switch, so that each was counted from one build.
      */
     static final int STEP_FROM_THREAT = 1, WALKS_OFF = 2, HAND_COUNTS = 3, NO_WAIT_HUNTED = 4;
+    /** {@link #WALKS_OFF} without {@link #STEP_FROM_THREAT}. */
+    static final int ONLY_WALKS_OFF = 5;
     int unarmedArm = Integer.getInteger("kindred.unarmedArm", 0);
     /** Below this health its bare hand is not raised: it walks off or steps back. The health the run's own fights break off below. */
     private static final float HAND_HEALTH = 6;
@@ -4324,7 +4326,7 @@ final class PlayerRuntime {
         int held = player.getInventory().selectedSlot;
         if (fp != entry.cachedWeaponFingerprint || held != entry.cachedWeaponHeldSlot) {
             entry.cachedWeapons = NativeTacticalObserver.scanWeaponProfiles(player);
-            if (unarmedArm >= HAND_COUNTS && entry.cachedWeapons.isEmpty()) entry.cachedWeapons = List.of(NativeTacticalObserver.hand(player));
+            if (unarmedArm >= HAND_COUNTS && unarmedArm != ONLY_WALKS_OFF && entry.cachedWeapons.isEmpty()) entry.cachedWeapons = List.of(NativeTacticalObserver.hand(player));
             entry.cachedWeaponFingerprint = fp;
             entry.cachedWeaponHeldSlot = held;
         }
@@ -5418,7 +5420,7 @@ final class PlayerRuntime {
                     boolean asideHere = server.getTicks() < entry.retreatAsideUntil && entry.retreatAsideFrom != null
                             && entry.retreatAsideFrom.getManhattanDistance(player.getBlockPos()) <= 1;
                     // From the nearest mob it sees (F-25c4ik): asked with no threat, the first free side from the north was taken, often toward it.
-                    var nearest = unarmedArm >= STEP_FROM_THREAT ? world.getEntity(entry.lastTacticalObservation.observedMobs().getFirst().entityId()) : null;
+                    var nearest = unarmedArm >= STEP_FROM_THREAT && unarmedArm != ONLY_WALKS_OFF ? world.getEntity(entry.lastTacticalObservation.observedMobs().getFirst().entityId()) : null;
                     String escapeDir = findBestEscapeDirection(player, nearest == null ? null : nearest.getPos(), 0, asideHere ? entry.retreatAside : java.util.Set.of());
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
@@ -9732,7 +9734,7 @@ final class PlayerRuntime {
         }
 
         // Waiting out an injury with a mob after it (F-25c4ik): the wait gives way.
-        if (unarmedArm >= NO_WAIT_HUNTED && usable && busy && "native_wait".equals(entry.skillId) && injuredWaitId(entry).equals(entry.currentTaskId)
+        if (unarmedArm == NO_WAIT_HUNTED && usable && busy && "native_wait".equals(entry.skillId) && injuredWaitId(entry).equals(entry.currentTaskId)
                 && huntedWithNoGoal(entry, body.entity())) {
             entry.runner.lease().ifPresent(entry.arbiter::cancel);
             entry.runner.abort("A mob is after it");
@@ -9902,7 +9904,7 @@ final class PlayerRuntime {
 
         // 2. Scheduled routine candidates (cached from scheduler slices)
         List<NativeTaskCandidate> routineCandidates = autonomyAdmitted ? entry.cachedRoutineCandidates : List.of();
-        if (unarmedArm >= NO_WAIT_HUNTED && !routineCandidates.isEmpty() && huntedWithNoGoal(entry, body.entity())) {
+        if (unarmedArm == NO_WAIT_HUNTED && !routineCandidates.isEmpty() && huntedWithNoGoal(entry, body.entity())) {
             UUID wait = injuredWaitId(entry);
             routineCandidates = routineCandidates.stream().filter(c -> !c.candidate().id().equals(wait)).toList();
         }
