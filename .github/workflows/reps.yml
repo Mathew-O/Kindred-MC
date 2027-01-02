@@ -1,4 +1,4 @@
-# Throwaway (World & Social): F-26e3 experience class x40. Never merged.
+# Throwaway (World & Social): E-73 slice 2 count, bars as on docs/proposals/wants-first-slice.md at 64ab2183e. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,8 +13,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: needs-1, ref: 173e61e6ba456bfb8a5b1d4ae252c210f4bcea6d, cls: NativeExperienceGameTests, runs: 20}
-          - {name: needs-2, ref: 173e61e6ba456bfb8a5b1d4ae252c210f4bcea6d, cls: NativeExperienceGameTests, runs: 20}
+          - {name: on-1, ref: 64ab2183e1e8b4768ed8350e0dd07ffc76451228, cls: NativeWantsBarsGameTests NativeWantsGameTests, runs: 20}
+          - {name: on-2, ref: 64ab2183e1e8b4768ed8350e0dd07ffc76451228, cls: NativeWantsBarsGameTests NativeWantsGameTests, runs: 20}
+          - {name: off, ref: d032a4c7ea48b8af03ed9f8c790fa88847ec44a7, cls: NativeWantsBarsGameTests NativeWantsGameTests, runs: 20}
+          - {name: fixed, ref: f24c771c14d92039e1e61d4fe30124b3c6c5bbdd, cls: NativeWantsBarsGameTests NativeWantsGameTests, runs: 20}
+          - {name: nearest, ref: 24fbdbf38385d898a2158bc40771bbcba18d3427, cls: NativeWantsBarsGameTests NativeWantsGameTests, runs: 20}
+          - {name: nopen, ref: 3fd04eb71b7135ad52745b87efc92ce049648c7f, cls: NativeWantsBarsGameTests NativeWantsGameTests, runs: 20}
+          - {name: forgetful, ref: 973ae49c607d8baa660b5fabd8c3f11220d0cd3a, cls: NativeWantsBarsGameTests NativeWantsGameTests, runs: 20}
+          - {name: steps-main, ref: 936437194b0a11c6ea97679e6ef2a29cbc83cd5a, cls: NativeExperienceGameTests, runs: 20}
+          - {name: steps-branch, ref: 64ab2183e1e8b4768ed8350e0dd07ffc76451228, cls: NativeExperienceGameTests, runs: 20}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,6 +40,8 @@ jobs:
           d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
           PY
           mkdir -p out
+          git rev-parse HEAD > out/head.txt
+          echo "${{ matrix.name }} head $(cat out/head.txt) plays ${{ matrix.runs }}" >> out/summary.txt
           for i in $(seq 1 ${{ matrix.runs }}); do
             rm -f companion-server-adapter/build/gametest-results.xml
             t0=$(date +%s); bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true; echo "${{ matrix.name }} run $i took $(( $(date +%s) - t0 )) s" | tee -a out/summary.txt
@@ -48,7 +57,7 @@ jobs:
               if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:200].replace('\n', ' ') + '}')
           print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
           PY
-            grep -aE 'F-25c4ia fixture|Retreat needs|F-25c4ia: |GAME TESTS COMPLETE|required tests failed|^.*   - native|Hoglin stop fixture' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-300 | tee -a out/summary.txt || true
+            grep -aE 'E-73 |F-26e1 steps|F-25c4ia fixture|Retreat needs|F-25c4ia: |GAME TESTS COMPLETE|required tests failed|^.*   - native|Hoglin stop fixture' out/run-$i.log | sed -E 's/^.*\(Kindred\) /    /' | cut -c1-300 | tee -a out/summary.txt || true
             gzip -f out/run-$i.log
           done
           cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
