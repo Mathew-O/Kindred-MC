@@ -4,7 +4,7 @@ Updated 2027-01-02 by Claude (dashboard and training data) → next agent · F-2
 
 ## Resume prompt
 
-> Read this note and `ExperienceRecorder`, `ExperienceTap` and `tools/eval/experience.py`. Measure the recorder off and on, on the same build and fresh development seeds (not E-40's, E-73's or Kindred-50's): tick time, bytes a player-hour, events lost, and any difference in decisions or results. Keep it off by default. Stop and report if play differs beyond the off/off spread; do not widen what is recorded until that is known.
+> Read this note and `ExperienceRecorder`, `ExperienceTap` and `tools/eval/experience.py`. The off/on comparison below passed. Add deaths and respawns as `outcome` events, reason codes for blocked skills and the scenario and staged flags, off by default, with no change to play.
 
 ## State and recovery
 
@@ -26,7 +26,7 @@ Branch `claude/experience-recorder-0102`, draft PR against main. Nothing is merg
 
 ## Evidence and decisions
 
-Linux container, JDK 21, 2027-01-02. These are unit tests and staged fixtures. There is no earned play, overhead measurement or off/on comparison here.
+Linux container, JDK 21, 2027-01-02. These are unit tests and staged fixtures. The earned off/on comparison is recorded below.
 
 - `./gradlew :companion-core:test --rerun`: 1,769 tests, none failing, 20 of them the recorder's. They cover order, overflow with the writer held up, rotation, the size cap, one folder one writer, a process killed while writing, a shard cut every few bytes, damage, and refusal of names, UUIDs and free text.
 - `python3 -m unittest discover -s tools/eval`: 125 tests, none failing. Java and Python also gave the same verdict on 18,000 altered copies of the golden shard (a scratch script, not kept); a first pass had found the Python reader taking `true` for 1 and whole numbers past 64 bits, now fixed.
@@ -60,6 +60,29 @@ Linux container, JDK 21, 2027-01-02. These are unit tests and staged fixtures. T
 
 **What a pass means.** No large difference was seen at this size. It is not proof of equal play: 20 plays a side cannot see a small effect.
 
+## The off/on comparison: result
+
+2027-01-02 by Research Data. **Passes the bar above.** Earned plays from one jar built at `c8d84016` (the same jar hash in all eight runs), before main was merged back into the branch. Runs, off and on in turn: 53244471252, 53244644833, 53244649554, 53244654468, 53244659416, 53244664278, 53244669228, 53244674291.
+
+**Integrity.** 40 of 40 plays completed 72,000 ticks. 20 of 20 shards with it on passed `experience.py`, none truncated, no event lost; none written with it off. No recorder warning in any console.
+
+**Play**, mean a play over 20 a side, permutation within seed (10,000 shuffles):
+
+| Outcome | Off | On | p | Holm |
+| --- | --- | --- | --- | --- |
+| Deaths | 1.00 | 0.60 | 0.24 | 0.57 |
+| Stuck spells | 3.10 | 1.95 | 0.28 | 0.57 |
+| Minutes to first iron pickaxe | 20.61 | 22.54 | 0.11 | 0.46 |
+| Players with an iron pickaxe | 2.90 | 2.65 | 0.19 | 0.57 |
+
+No difference reached the bar. With it on, the first iron pickaxe came 1.9 minutes later and fewer players had one; too small to tell from chance here, and worth watching in a larger read.
+
+**Tick time.** Mean tick 9.18 ms off, 9.59 ms on (+0.41 ms, bar 0.5). Ticks over 50 ms 158.5 off, 152.2 on (0.96 times, bar 1.10). Worst tick, no bar: mean 1,525 ms off, 1,340 ms on.
+
+**Cost.** 6,326 events and 4.29 MB over 60 player-hours: 105 events and 0.07 MB a player-hour (highest play 190 events, 0.13 MB; bar 50 MB). By kind: 3,163 decisions, 3,161 action ends, 2 outcomes. By skill tag: 5,678 combat, 648 recovery.
+
+The run artifacts expire 30 days after the runs.
+
 ## Next action
 
-The off/on comparison in the resume prompt. Then deaths and respawns as `outcome` events, reason codes for blocked skills, and the scenario and staged flags from `EvalScenario`. Blocked on nothing. Update this note with the first measurement.
+The off/on comparison is recorded above. Next, deaths and respawns as `outcome` events, reason codes for blocked skills, and the scenario and staged flags from `EvalScenario`. Blocked on nothing. The recorder stays off by default.

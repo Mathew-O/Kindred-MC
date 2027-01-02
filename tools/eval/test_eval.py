@@ -7,6 +7,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -795,6 +796,23 @@ class StageBatchTest(unittest.TestCase):
                 f.write('tress\n' + 'later\n' * 50000)
             self.assertEqual('Sol stands in the fortress', watch.look())
             self.assertIsNone(watch.look(), 'each byte read once')
+
+    def test_01a_a_console_command_is_sent_once_when_its_line_first_comes(self):
+        import io
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'console.txt'
+            send = run.ConsoleSend(path, 'Done \\(=>spark profiler start')
+            process = SimpleNamespace(stdin=io.BytesIO())
+            path.write_text('Starting\n', encoding='utf-8')
+            send.look(process)
+            self.assertEqual(b'', process.stdin.getvalue(), 'nothing before its line')
+            with open(path, 'a', encoding='utf-8') as f:
+                f.write('Done (3.2s)! For help\nDone (again)\n')
+            send.look(process)
+            send.look(process)
+            self.assertEqual(b'spark profiler start\n', process.stdin.getvalue(), 'once, whatever comes after')
+        with self.assertRaises(SystemExit):
+            run.ConsoleSend(Path('x'), 'no command')
 
     def test_02_what_counts_as_saved(self):
         self.assertTrue(run.saved_cleanly('Saving worlds\nAll dimensions are saved\n', False, 0))

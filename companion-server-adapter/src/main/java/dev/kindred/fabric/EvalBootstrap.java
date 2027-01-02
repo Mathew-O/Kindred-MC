@@ -181,6 +181,19 @@ final class EvalBootstrap implements RunObserver {
                         }
                     }
                 }
+                // Each player resumed as its operator would (E-73): the resume command's own path, which takes a new player out
+                // of idle observing into the playstyle the runtime gives it, and sets no goal. Not asked for, none is resumed.
+                if (scenario.resume()) {
+                    for (var status : here) {
+                        if (scenario.everyone().stream().noneMatch(n -> n.equalsIgnoreCase(status.name()))) continue;
+                        if (runtime.nativeLifecycle(server.getCommandSource(), "resume", status.id()) == 1) {
+                            KindredMod.LOGGER.info("Evaluation run: resumed {} (the eval's operator policy); playstyle {}", status.name(), runtime.playstyleOf(status.id()));
+                        } else {
+                            KindredMod.LOGGER.warn("Evaluation run: resume refused for {}", status.name());
+                            note += (note.isEmpty() ? "" : "; ") + "resume refused for " + status.name();
+                        }
+                    }
+                }
                 if (scenario.goal() != EvalScenario.Goal.NONE) {
                     var goal = switch (scenario.goal()) {
                         case NETHER -> dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL;
@@ -202,6 +215,11 @@ final class EvalBootstrap implements RunObserver {
                 if ((scenario.strategist() || scenario.voice()) && System.getenv("KINDRED_STRATEGIST") == null) {
                     note += (note.isEmpty() ? "" : "; ") + (scenario.strategist() ? "strategist" : "voice") + " asked for, the strategist not configured";
                 }
+                var playstyles = new java.util.TreeMap<String, String>();
+                for (var status : here) {
+                    if (scenario.everyone().stream().anyMatch(n -> n.equalsIgnoreCase(status.name()))) playstyles.put(status.name(), runtime.playstyleOf(status.id()));
+                }
+                record.playstyles(playstyles);
                 startTick = lastTick;
                 if (worldRules) view = ViewRecorder.open(scenario);
                 if (view != null) view.capture(server, runtime, 0, false);

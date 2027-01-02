@@ -72,6 +72,23 @@ class EvalScenarioTest {
     }
 
     @Test
+    void aResumeIsAskedForOpenlyAndOffUnlessSaid() {
+        String before = "starters=Kindred; goal=none; edits=on; ticks=288000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on;"
+                + " rescue=on; advice=on; cap=24";
+        assertFalse(EvalScenario.parse(before).resume(), "Off unless the scenario says so (E-73)");
+        assertEquals(before, EvalScenario.parse(before).asText(), "A line without the key reads back to the letter");
+        assertEquals(EvalScenario.parse(before), EvalScenario.parse(before + "; resume=off"), "Said off is the same scenario");
+        var s = EvalScenario.parse(before + "; resume=on");
+        assertTrue(s.resume());
+        assertEquals(EvalScenario.Goal.NONE, s.goal(), "It sets no goal");
+        assertTrue(s.earned(), "It hands nothing out");
+        assertEquals(before + "; resume=on", s.asText());
+        assertEquals(s, EvalScenario.parse(s.asText()));
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("resume=yes"), "on or off only");
+        assertThrows(IllegalArgumentException.class, () -> EvalScenario.parse("resume=OPTIMAL_SURVIVAL"), "no playstyle is chosen here");
+    }
+
+    @Test
     void aFactionWorldIsAModeOfItsOwnAndReadsBack() {
         var s = EvalScenario.parse("goal=none; mode=factions; ticks=288000");
         assertEquals(EvalScenario.Mode.FACTIONS, s.mode());

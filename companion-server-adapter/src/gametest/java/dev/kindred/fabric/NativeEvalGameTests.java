@@ -111,6 +111,25 @@ public final class NativeEvalGameTests implements FabricGameTest {
                             .map(s -> context.getWorld().getServer().getPlayerManager().getPlayer(s.nativeId())).orElse(null);
                     context.assertTrue(kindred != null && kindred.getBlockY() <= origin.getY() + 1, "Made on the ground beside the tree: "
                             + (kindred == null ? "not in the world" : kindred.getBlockPos().toShortString()));
+                    // Not resumed, a new player with no goal still only looks on (E-73).
+                    context.assertTrue("IDLE_OBSERVING".equals(result.getAsJsonObject("playstyles").get("Kindred").getAsString()), "Looking on: " + result);
+                    // The same player in a second run that asks for the operator's resume: set to play, and still no goal.
+                    ended[0] = false;
+                    run[0] = EvalBootstrap.forTest("starters=Kindred; goal=none; ticks=40; sprint=off; resume=on", out, () -> ended[0] = true, origin);
+                })
+                .createAndAdd(() -> context.assertTrue(ended[0], "The resumed run has not ended"))
+                .createAndAdd(() -> {
+                    JsonObject result;
+                    try {
+                        result = JsonParser.parseString(Files.readString(out)).getAsJsonObject();
+                    } catch (Exception unreadable) {
+                        throw new net.minecraft.test.GameTestException("No readable result at " + out + ": " + unreadable);
+                    }
+                    context.assertTrue("OPTIMAL_SURVIVAL".equals(result.getAsJsonObject("playstyles").get("Kindred").getAsString()), "Set to play: " + result);
+                    context.assertTrue(!result.get("build").getAsString().contains("refused"), "The resume was taken: " + result.get("build"));
+                    context.assertTrue(result.get("scenario").getAsString().contains("goal=none") && f.runtime.panelBots(dev.kindred.core.Actor.console()).stream()
+                                    .allMatch(b -> b.goal() == dev.kindred.core.survival.SurvivalGoal.NONE),
+                            "And given no goal: " + result.get("scenario"));
                     run[0] = null;
                     f.runtime.stop();
                 })
