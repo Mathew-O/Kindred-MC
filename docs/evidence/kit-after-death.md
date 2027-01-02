@@ -104,6 +104,41 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 - The planner isn't given the way: it searches the loaded ground itself, seen or not. So these say that a way is found, not that it is remembered. What the player remembers of its way in is cleared at its death.
 - One walk may aim 160 blocks off at most. Of the twelve far kits, six lay farther (164 to 256). Those need more than one walk.
 
+## F-25c4iq: back the way it came
+
+Engineering, 2027-01-02, after the four scenes. **The planner searching loaded ground the player has never seen is a server-only reading, in all walking and not only here. This repair doesn't change it.** It leans on it as little as it can.
+
+**What it goes by.** A player remembers its way in step by step from the last open sky (`waysIn`), and a death clears that. A person remembers it. So the last way in to where it died is kept over the death, and the walk back follows it.
+
+**The rule.**
+1. Dead in the Overworld with armor or a pickaxe on it: the place, its way in and the time are kept, whether the ground is loaded or not and however far off it wakes.
+2. By night and unarmed: its shelter first, the walk in the morning.
+3. To where its way in began, or to the place itself if it died under the open sky: by the planner, in walks of 128 blocks at most.
+4. Down its own way, by the steps it remembers, a leg at a time.
+5. In sight of the place it looks. What goes in is F-25c4ip's; until that is built, as on main.
+6. **It ends for good,** with the reason said: the pieces had; none seen there; a leg of the way not walked in three tries; a second death on the walk or within sight of the kit; or 12,000 ticks since the death.
+
+**What only the server knows:** the planner's ground in step 3, as in all walking. Nothing else: no drop, no loaded ground, no drop's age.
+
+### Bar, written before the code
+
+STAGED, a player that dies with an iron chestplate on, the Dragon goal, by day unless said, forty starts; both arms from one commit. The scenes are to be committed before the first counted play.
+
+| Case | Main, 20 | With it, 40 |
+|---|---|---|
+| FAR: open ground, 147 off | its chestplate back in 2 or fewer | 38 or more, within 3,000 ticks of waking |
+| MINE: dead at the foot of a stair it walked down itself, 34 under the grass, waking about 150 off | 2 or fewer | 38 or more, within 3,000 |
+| BLOCKED, a guard: the stair filled partway after its death | told | 40: given up with the reason said, in three tries or fewer, alive, and never set out for it again in 2,400 more |
+| EMPTY, a guard: the pieces gone | told | 40: looked once, let go, not walked to again |
+| AGAIN, a guard: dead a second time on the walk | told | 40: no third walk |
+| NIGHT, a guard: waking unarmed at night | told | 40: sheltered first, no step of the walk before day |
+
+- Every failure is read before anything is merged. A walk over 160 blocks isn't staged, as no fixture's field is that wide: a unit test shows its legs.
+- `NativeKitBeforeNight`, `NativeArmFirst`, the hand-over and the food classes, three times each.
+- **Deaths on the walk are told in every case.**
+
+**What would count against it,** ten full games: a player that dies twice or more going back for one kit, 1 or more; deaths on the walk, 2 or more in ten walks; kits reached in fewer than half of the walks; a place found empty walked to again, 1 or more.
+
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.
