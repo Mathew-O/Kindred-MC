@@ -64,6 +64,12 @@ operator guide.
      `--recipes` or `--factions`. A world made by another jar is refused too, unless `--other-build` says it is meant: two
      builds compared, both on the same worlds. The summary then says which jar made each. Make the worlds on the older of
      the two: an older build may not open what a newer one saved.
+     `--memory-arm NAME=WHAT` (F-26h), once an arm, runs each world `--repeat` times in every arm, named `<seed>-<arm>-r1`: the
+     copy's memory files are taken out and put back as they were (`own:atlas`), empty (`empty:atlas`) or from a folder holding
+     a named set under `memory/` or `model-context/`. Every arm must write the same files, and reserved or held-out seeds are
+     refused. `run.json` says the arm, the sha256 of everything else the copy started with (blocks, bodies, records: checked against the
+     kept world before each start, so the same in every arm) and how many sightings were recalled at the start: **a cleared run that recalled any, or a
+     kept one that recalled none of those it had, is invalid.** The workflow takes the first two as `memory_arms`.
   - **Labelled:** `-stage` is added to the batch's name, `build.json` and the summary say "stage batch, non-qualifying",
     and `compare.py` refuses it. No rung and no exit batch counts one.
   - **Read by world:** runs from one world are not independent, so the summary gives a row for each world.
@@ -94,6 +100,9 @@ operator guide.
   seed's `teamInstantRepeatSeconds` (null if any of its players' is), the team's `instantRepeatSeconds` with the seeds it was read on, and the
   two limits it counts from, `instantRepeatLimits`: 0 means under them, not never. It stands beside the stuck minutes and is never added to them: in the four eight-player games 12% of it lay inside
   counted stuck spells. `instant_repeats.py <run dir or seed folder> [...]` prints it alone; its rule is in its head.
+- **What held a stuck player (F-22c281).** `stuck_options.py <run dir or console.txt> [...]` sorts each stuck spell's own line into waiting,
+  refused by the place, under way or not told, with the minutes. It shows the split only when at most a quarter of them is not told. An older
+  build has no such line: that reads as unknown, not zero. Its rule is in its head.
 - **Stuck minutes by change in hand.** `stuck_by_change.py <run dir> [--landed ID,ID] [--played FILE] [--csv OUT]` says how many lie where a
   change's own condition is met. That is an upper bound, not a forecast: [the page](../../docs/evidence/eval/stuck-by-change/README.md).
 - **What an unassigned player spent its run on (E-73).** `open_play.py <seed folder> [--view <view folder>]` prints the ticks with a skill running and without, by skill, from a
