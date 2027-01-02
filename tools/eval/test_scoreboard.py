@@ -44,15 +44,18 @@ class ScoreboardTests(unittest.TestCase):
         for changes in ({"complete": False}, {"kind": "staged"}, {"policy": {"freeItems": True}}, {"seed": 174715391}):
             with self.subTest(changes), self.assertRaises(SystemExit):
                 self.seed("x%d/5" % len(list(self.root.iterdir())), **changes)
-                S.seed_folders(sorted(self.root.iterdir())[-1])
+                S.seed_folders(sorted(self.root.iterdir())[-1], 1)
         self.seed("staged/5", build={"stageBatch": {"worlds": {}}})
         with self.assertRaisesRegex(SystemExit, "stage batch"):
-            S.seed_folders(self.root / "staged")
+            S.seed_folders(self.root / "staged", 1)
         self.seed("good/5", build={"build": "one"})
-        self.assertEqual(list(S.seed_folders(self.root / "good")), ["5"])
+        self.assertEqual(list(S.seed_folders(self.root / "good", 1)), ["5"])
+        (self.root / "good" / "6").mkdir()
+        with self.assertRaisesRegex(SystemExit, "2 worlds started, 1 with a result"):
+            S.seed_folders(self.root / "good", 2)
         self.seed("good/again")
         with self.assertRaisesRegex(SystemExit, "twice"):
-            S.seed_folders(self.root / "good")
+            S.seed_folders(self.root / "good", 2)
 
 
 if __name__ == "__main__":

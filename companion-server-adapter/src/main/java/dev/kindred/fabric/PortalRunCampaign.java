@@ -335,6 +335,24 @@ final class PortalRunCampaign {
      */
     static final int KIT_WALK_MOST = 40, KIT_HOSTILE_SIGHT = 24, DROP_LIFE = 6_000, KIT_TICKS_A_BLOCK = 5, KIT_WALKS_LEFT = 4;
     private String progress = "Starting";
+    /** F-26e2, written for the record and read by no decision: the plan's steps, the one last given, and one set aside. */
+    private List<PortalRunPlanner.Step> planned = List.of();
+    private PortalRunPlanner.Step givenStep;
+    private String asidePurpose;
+
+    private static String purposeWord(PortalRunPlanner.Step step) {
+        String item = step.item() == null ? "" : step.item().substring(step.item().indexOf(':') + 1);
+        return step.action().name().toLowerCase(java.util.Locale.ROOT) + (item.isEmpty() ? "" : "." + item);
+    }
+
+    /** The purpose of the step the plan last gave a task for, or null where it has given none. */
+    String givenPurpose() { return givenStep == null ? null : purposeWord(givenStep); }
+
+    /** How a purpose stands: {@code set_aside}, {@code left_plan} where the plan no longer holds it, or null where it does. */
+    String endOfPurpose(String purpose) {
+        if (purpose.equals(asidePurpose)) return "set_aside";
+        return planned.stream().anyMatch(step -> purposeWord(step).equals(purpose)) ? null : "left_plan";
+    }
     private PortalRunPlanner.Stage stage = PortalRunPlanner.Stage.WOOD;
     private long lastTick;
     // A walk back along its trail that ended where it began (a step up it cannot walk), or was refused: retracing waits a while.
@@ -1682,6 +1700,7 @@ final class PortalRunCampaign {
         if (!(staleRetried && task.label().startsWith("Cast: ")) && repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
             setAside.put(task, tick + 1200);
+            if (givenStep != null) asidePurpose = purposeWord(givenStep);
             if ("native_goto".equals(task.skill())) refusedFrom.refused(task, lastFeet.toImmutable(), tick);
         }
         // A step over the water that did not go is its own count's to judge (F-22c233): its opening set aside here, a second try at closing it was never made.
@@ -5136,6 +5155,7 @@ final class PortalRunCampaign {
                 return down;
             }
         }
+        planned = List.copyOf(steps); // F-26e2, for the record only.
         StringBuilder refusedSteps = new StringBuilder(); // F-25c4do: the stage's steps and why each gave nothing, for "waiting".
         if (!legActive) options.begin(); // F-22c281, log only, with each line of it below.
         for (PortalRunPlanner.Step step : steps) {
@@ -5169,6 +5189,8 @@ final class PortalRunCampaign {
             if (task.isPresent()) {
                 progress = stageLabel(stage) + ": " + step.why() + " - " + task.get().label();
                 options.gave(step.action().name(), step.why(), tick);
+                givenStep = step;
+                if (purposeWord(step).equals(asidePurpose)) asidePurpose = null; // Worked at again.
                 for (var later : steps.subList(steps.indexOf(step) + 1, steps.size())) options.notAsked(later.action().name(), later.why(), tick);
                 return task;
             }
@@ -7510,6 +7532,8 @@ final class PortalRunCampaign {
             cookBetween = Long.MIN_VALUE;
             cookLit = tick;
         }
+        // Set aside for want of a sight of it (E-75a): the cooking is let go, or it would stand by it asking nothing.
+        if (furnaceWalk.aside(cookAt, lastTick)) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "no sight of its furnace", tick);
         if (!(world.getBlockEntity(cookAt) instanceof AbstractFurnaceBlockEntity furnace)) {
             if (player.getInventory().count(Items.FURNACE) > 0) {
                 if (cookIn > 0) return cookOver(dev.kindred.core.survival.CookFirst.End.COOKED, "", tick);
@@ -7821,7 +7845,8 @@ final class PortalRunCampaign {
         // after a walk beside it failed was not "nearby", so the plan sent it for logs to make another and the table was
         // picked straight back up, 113 times in one live run (B7's second pairs).
         return knowledge.nearest(player.getServerWorld(), kind, feet, p -> p.getSquaredDistance(feet) <= radius * radius
-                && ownWorkstations.contains(p.asLong()) && (eyeDistance(player, p) <= 4.5 || !blocked(p) && !unreachable(p)));
+                && ownWorkstations.contains(p.asLong()) && !furnaceWalk.aside(p, lastTick)
+                && (eyeDistance(player, p) <= 4.5 || !blocked(p) && !unreachable(p)));
     }
 
     // ------------------------------------------------------------------ steps
@@ -8805,10 +8830,26 @@ final class PortalRunCampaign {
         return NativeBreakAction.bestTool(body, state) != -2;
     }
 
-    private Optional<Task> atWorkstation(ServerPlayerEntity player, BlockPos station, Task use) {
-        if (eyeDistance(player, station) <= 4.0) return Optional.of(use);
-        return Optional.of(go(station, 2.5, false, "Walk to the workstation"));
+    Optional<Task> atWorkstation(ServerPlayerEntity player, BlockPos station, Task use) {
+        if (eyeDistance(player, station) > 4.0) return Optional.of(go(station, 2.5, false, "Walk to the workstation"));
+        // A furnace is used only in sight (E-75a); what is mined, it looks at for itself.
+        if (!use.skill().equals("native_smelt")) return Optional.of(use);
+        if (furnaceWalk.aside(station, lastTick)) return Optional.empty();
+        if (NativePlayerBody.seen(player.getServerWorld(), player.getEyePos(), station, net.minecraft.block.ShapeContext.of(player))) {
+            furnaceWalk.seen(station);
+            return Optional.of(use);
+        }
+        furnaceWalk.ended(); // Asked again only once what it asked has ended.
+        var stand = furnaceWalk.next(player, station, lastTick);
+        if (stand.isEmpty()) {
+            event("its furnace at " + station.toShortString() + " set aside a while: " + furnaceWalk.why());
+            return Optional.empty();
+        }
+        return Optional.of(go(stand.get(), 0.5, false, "Walk to where its furnace is in sight"));
     }
+
+    private final SightWalk furnaceWalk = new SightWalk();
+
 
     /**
      * Break the nearest seen block of a kind, walking into reach first and clearing whatever blocks the view
@@ -19416,7 +19457,7 @@ final class PortalRunCampaign {
     }
 
     /** Room for the player to stand: solid ground under two open cells, no liquid. */
-    private static boolean standable(ServerWorld world, BlockPos pos) {
+    static boolean standable(ServerWorld world, BlockPos pos) {
         return sturdy(world, pos.down()) && world.getBlockState(pos).isAir() && world.getBlockState(pos.up()).isAir();
     }
 
@@ -21172,7 +21213,8 @@ final class PortalRunCampaign {
         var near = player.getBoundingBox().expand(8, 3, 8);
         var holding = Valuables.holding(player, lootWanted(player));
         // On its way into its lit portal flint is left lying (F-25c6k24e).
-        Predicate<ItemEntity> left = drop -> drop.getStack().isOf(Items.FLINT) && stronghold.leavesFlint(player, drop.getBlockPos());
+        // What it tossed to someone is theirs to pick up (F-25c4ij).
+        Predicate<ItemEntity> left = drop -> drop.getStack().isOf(Items.FLINT) && stronghold.leavesFlint(player, drop.getBlockPos()) || NativePlayerBody.leavesGift(player, drop);
         var drops = world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(LOOSE_REACH, 4, LOOSE_REACH),
                 drop -> (keep(drop.getStack(), saplings) && near.contains(drop.getPos()) || worthTheWay(player, drop, holding))
                         // In sight, or a drop of its own break out of sight where it fell (F-22c94a): in the hole its lava
@@ -21624,8 +21666,13 @@ final class PortalRunCampaign {
      * animals {@code spare} names (those it is penning).
      */
     Optional<Task> huntFood(NativePlayerBody body, java.util.function.Predicate<PassiveEntity> spare) {
+        // With no goal its plan never runs, and the hunt's own times (the look for food that fell, what it set aside) stood still (F-25c4il).
+        if (huntKeepsTime) standing(body);
         return hunt(body, spare);
     }
+
+    /** F-25c4il; turned off only by a fixture, for its control. */
+    static volatile boolean huntKeepsTime = true;
 
     private Optional<Task> hunt(NativePlayerBody body) {
         return hunt(body, animal -> false);
@@ -21698,7 +21745,7 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         return world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(8, 4, 8),
                 drop -> drop.getStack().contains(DataComponentTypes.FOOD) && safeFood(drop.getStack()) && player.canSee(drop)
-                        && !blocked(drop.getBlockPos()) && !watched(player, drop));
+                        && !blocked(drop.getBlockPos()) && !watched(player, drop) && !NativePlayerBody.leavesGift(player, drop));
     }
 
     // ------------------------------------------------------------------ where it saw animals (F-25c4ey)

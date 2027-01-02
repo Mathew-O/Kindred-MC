@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install huggingface_hub==1.10.0
+      - run: python -m pip install huggingface_hub==1.10.0 pynacl==1.5.0
       - name: Check archive configuration
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -51,10 +51,18 @@ jobs:
             echo "::error::Configure the HF_TOKEN environment secret in kindred-archive. See tools/eval/README.md."
             exit 1
           fi
+      # Public by nature: what records are sealed to. Shown so that it can be put into tools/eval/record-key.txt.
+      - name: The public key of the players' records
+        env:
+          RECORD_KEY: ${{ secrets.RECORD_KEY }}
+        run: |
+          [ -n "$RECORD_KEY" ] || { echo "No RECORD_KEY yet: no record is kept"; exit 0; }
+          python tools/eval/sealed.py public | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Backfill and archive retained evaluation artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          RECORD_KEY: ${{ secrets.RECORD_KEY }}
           HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'Mathew-K/Kindred-MC-experience' }}
           HF_HUB_DISABLE_TELEMETRY: '1'
           HF_HUB_DISABLE_PROGRESS_BARS: '1'

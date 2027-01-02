@@ -96,7 +96,9 @@ jobs:
       - name: Test offline validation tools
         run: python3 -m unittest discover -s tools/support-batch-01 -v
       - name: Test the evaluation engine's scoring and comparison
-        run: python3 -m unittest discover -s tools/eval -v
+        run: |
+          python3 -m pip install -q pynacl==1.5.0
+          python3 -m unittest discover -s tools/eval -v
       - name: Test the corpus gate's confirm ref and the scenes' layout
         run: python3 -m unittest discover -s tools/corpus -v
       - name: Test the restart soak's checks

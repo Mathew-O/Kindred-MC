@@ -2,6 +2,8 @@
 
 **Status:** plan, written before any run. **Changed 2027-01-02: one player a game, not three**, decided by Engineering after the owner set the direction, one player first and teamwork later. Engineering runs it. No result yet.
 
+**The reference is played with the players' record off** (F-26e), as the pilot was. [Why](#the-players-record-is-off).
+
 **Why.** e40c22's median is 6.5 deaths a game, interval 5 to 9. A target inside that can be met by luck, and a real gain of that size can be missed.
 
 ## The plan: one player a game
@@ -16,7 +18,8 @@ Decided 2027-01-02 by Engineering. The question is now what one player does alon
 | Build | One commit, one jar for all: #1324, #1305, the respawn repair (#1319; no effect on a player with a goal), F-25c4ij if it passes, and E-75a's two fairness repairs. Its SHA is written here before the first counted game |
 | When | Nights and quiet hours, in jobs that leave at least six runners free for a suite. Merges come first. They wait for E-75a's repairs, which change goal play, and not for #1319 |
 | Halves | Two, each with every world and every name equally often. Neither is read before both are complete |
-| Unit | The world. Its plays in a half are averaged, so the result is ten differences |
+| Unit | The world. **Its twelve games are averaged first and count as one, so every interval is over ten worlds, never 120 games.** Between the halves it is six games a world each, and ten differences |
+| Read by | `tools/eval/one_player.py`, written before the first game. The scoreboard couldn't do it: it refuses a batch with the same world twice, and so has never averaged any |
 | First measure | Deaths a game, one player |
 | Shown, with no claim | Minutes stuck, and how far the player gets: first iron pickaxe, portal, the Nether, dragon |
 | Left out | Nothing. An unfinished game is run again under its own name and reported; if it fails again it is listed as missing |
@@ -81,7 +84,49 @@ All six ran their 288,000 ticks. None was run again.
 - The other estimate we have, fifty three-player games, gives N = 125. If it is nearer the truth, 60 games would miss a real fall of 3 in 10 about half the time, and every later build would be compared at that number.
 - Raising the number before any counted game cannot favour an answer. It is never changed again: later builds are compared at 120.
 - The cost is about 22 more runner hours on the repository's own runners, once for the reference and again for each build compared. That is why builds are compared rarely, and several repairs at a time.
-- One jar for all 120: the pilot built the same commit three times and got three different files. The counted games use the first batch's jar for every game, and its hash is recorded.
+- One jar for all 120: the pilot built the same commit three times and got three different files. The counted games use the first batch's jar for every game, and its hash is recorded. The reader refuses the whole set if any game ran another.
+
+**How they are sent:** twelve batches of ten worlds, each one player's one play, named `f26f-ref-<player>-p<1 to 4>`. Plays 1 and 2 are the first half, 3 and 4 the second. A game that doesn't finish is played again in a batch ending `-again`; both are reported. **The site holds a planned set back until the whole of it is played** (`tools/dashboard/sets.json`). GitHub's own run pages stay public, so nobody here looks them up, says them or acts on them before then.
+
+- **No game ends early by doing well.** Each runs its 288,000 ticks whatever happens, the dragon's death included.
+- **A game played again could hide a bad one,** if it was the play that brought the server down. So each that didn't finish is named with how it ended, and the result says how many there were. With three or more, nothing is read until Engineering has looked at them.
+
+### What the reference won't tell
+
+**Whether a build that stood back from its storage is finished later** (`claude/body-build-resume-0102`). A player with the dragon goal starts no build: not one build line in the 16 such games read, e40c22's ten and the pilot's six. That is known beforehand. The 120 are searched for those lines all the same.
+
+### The players' record is off
+
+- **What happened, 2027-01-02.** Engineering decided to play the reference with the record on. Before any game, it was found to hold what the public console doesn't: a player's options and their scores, its health and food at each choice, and what the server knew of a mob. This repository's run files are public, and only sanitized aggregates may be published. So it is off until the owner decides.
+- **Nothing the reference is for needs it:** not deaths, the stuck clock or how far a world moves by itself.
+- **`one_player.py` refuses a set that has it on in some games and off in others,** and one where a game doesn't say. `run.json` says it (`recorder`).
+- **If the owner allows it:** thirty games on this same jar with it on, `f26f-record-<player>-p1`: ten worlds × Kindred, Sol, Echo × one. They are paired with the reference's play 1 by world and player (`--with 1 … --record-differs`), on deaths a game, one look: that is the record's first whole-game set, and a test of whether it changes play. Thirty pairs show only a large change.
+
+## A "before" beside the reference: sixty games on the build before today's repairs
+
+Asked for by Design, accepted in part by Engineering, 2027-01-02. **Written before any game of either build.** Played after the 120, when runners are free, and before the [memory pilot](F-26h-pilot.md).
+
+| | Fixed at |
+| --- | --- |
+| Build | `c8967efe`, main just before #1314, one jar for all sixty |
+| Games | 60: the same ten worlds × Kindred, Sol, Echo × two, with the same scenario line. Batches `f26f-before-<player>-p<1 or 2>` |
+| Against which of the 120 | **Plays 1 and 2 only,** each game paired with the reference's of the same world, player and play. **Plays 3 and 4 are not used in this comparison.** Fixed 2027-01-02, before any game; `one_player.py --plays 4 … --with 2 …` reads exactly those |
+| Statistic | The mean over the ten worlds of this build's deaths a game less the reference's in the same world |
+| Claim | Only if its 95% interval lies wholly on one side of zero. Otherwise "not shown", and never "no change" |
+| Also shown | Minutes stuck by the official clock, with no claim. That build has none of the lines the other readers need |
+| The players' record | Off, as in the reference |
+| Looks | One, when all sixty are in |
+
+**Prediction (Engineering's, and mine): no difference is shown.**
+
+**What it can show.** With sixty games against sixty, a difference of about 30% in deaths if games scatter as the pilot's six did, or about 44% if they scatter as the fifty three-player games did. That is at 80% power. (Against all 120 it would have been 26% and 38%.)
+
+**What it can't:**
+- **Which repair did it.** Everything merged between the two builds is in the one difference.
+- **That the repairs did nothing, if none is shown.** Two of the changes take advantages away from the players (E-75a and E-75b), which should cost deaths, while the repairs should save them. They can cancel out.
+- **That the players got better or worse at a fair game.** The older build still has the two advantages.
+- **More than these ten worlds,** which have been worked on for weeks.
+- The two builds aren't played side by side, but one after the other. A game's length is counted in ticks, so a slower runner shouldn't matter to it, but that isn't tested here.
 
 ## What earlier pairs already say
 
@@ -115,7 +160,7 @@ Written for the three-player run. For one player, read "batch" as "half".
 For each measure, over the ten worlds' differences (second batch minus first):
 
 1. The mean difference between the batches. No cause is ever given for it: nothing changed.
-2. The typical difference of one world: the root mean square, with its 95% interval by chi-square. Ten worlds fix it only to within about 0.7 to 1.8 times itself, so it is read beside the twelve pairs above.
+2. The typical difference of one world: the root mean square, with its 95% interval by chi-square. It takes that difference as centred on zero; a drift from the first plays to the second would show in the mean difference of point 1, given beside it with its own interval. With one jar there should be none. Ten worlds fix it only to within about 0.7 to 1.8 times itself, so it is read beside the twelve pairs above.
 3. **The smallest change a batch can show:** 2.8 × that difference ÷ √(worlds), for 80% power at 5%, two-sided. It is given for 10, 20 and 30 worlds.
 
 The two batches' 20 games together become the new reference.

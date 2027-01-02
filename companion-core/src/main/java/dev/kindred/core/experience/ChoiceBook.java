@@ -69,40 +69,60 @@ public final class ChoiceBook {
     }
 
     /** What was under way and what it was decided by. */
-    public record Open(String kind, long sequence) { }
+    public record Open(String kind, long sequence, String purpose) {
+        Open(String kind, long sequence) { this(kind, sequence, null); }
+    }
 
     /**
      * A start: what it cut short, if that was still open; the earlier start it takes up again, or 0; and what it replaced
      * that was neither open nor seen to end.
      */
-    public record Change(Optional<Open> interrupted, long resumes, Optional<Open> unseen) { }
+    public record Change(Optional<Open> interrupted, long resumes, Optional<Open> unseen, Optional<Open> passed) { }
 
     private static final class Play {
         Open current;
-        final Map<String, Long> interrupted = new HashMap<>();
+        final Map<String, Open> interrupted = new HashMap<>();
     }
 
     private final Map<UUID, Play> plays = new HashMap<>();
 
     /** Empty where {@code kind} is what it was already at: a further step, not a start. */
     public Optional<Change> chose(UUID player, String kind, Set<String> stillOpen) {
+        return chose(player, kind, null, stillOpen);
+    }
+
+    /**
+     * As {@link #chose(UUID, String, Set)}, for a kind that has purposes (F-26e2): another purpose of the same kind is a
+     * start, and the one before it is {@code passed}, for the caller to say how it ended. A null purpose is the one before.
+     */
+    public Optional<Change> chose(UUID player, String kind, String purpose, Set<String> stillOpen) {
         var play = plays.computeIfAbsent(player, ignored -> new Play());
-        if (play.current != null && play.current.kind().equals(kind)) return Optional.empty();
-        Optional<Open> cut = Optional.empty(), unseen = Optional.empty();
-        if (play.current != null) {
+        Optional<Open> cut = Optional.empty(), unseen = Optional.empty(), passed = Optional.empty();
+        if (play.current != null && play.current.kind().equals(kind)) {
+            if (purpose == null || purpose.equals(play.current.purpose())) return Optional.empty();
+            passed = Optional.of(play.current);
+        } else if (play.current != null) {
             if (stillOpen.contains(play.current.kind())) {
                 cut = Optional.of(play.current);
-                play.interrupted.put(play.current.kind(), play.current.sequence());
+                play.interrupted.put(play.current.kind(), play.current);
             } else unseen = Optional.of(play.current);
         }
         play.current = null;
-        Long earlier = play.interrupted.remove(kind);
-        return Optional.of(new Change(cut, earlier == null ? 0 : earlier, unseen));
+        Open earlier = play.interrupted.remove(kind);
+        if (earlier != null && purpose != null && !purpose.equals(earlier.purpose())) {
+            passed = Optional.of(earlier);
+            earlier = null;
+        }
+        return Optional.of(new Change(cut, earlier == null ? 0 : earlier.sequence(), unseen, passed));
     }
 
     /** The start just reported was written as {@code sequence}. */
     public void started(UUID player, String kind, long sequence) {
-        plays.computeIfAbsent(player, ignored -> new Play()).current = new Open(kind, sequence);
+        started(player, kind, null, sequence);
+    }
+
+    public void started(UUID player, String kind, String purpose, long sequence) {
+        plays.computeIfAbsent(player, ignored -> new Play()).current = new Open(kind, sequence, purpose);
     }
 
     /** The player died: everything it was at, and everything it had put down, is over. */
@@ -111,8 +131,8 @@ public final class ChoiceBook {
         var over = new ArrayList<Open>();
         if (play == null) return over;
         if (play.current != null) over.add(play.current);
-        play.interrupted.forEach((kind, sequence) -> {
-            if (play.current == null || !play.current.kind().equals(kind)) over.add(new Open(kind, sequence));
+        play.interrupted.forEach((kind, open) -> {
+            if (play.current == null || !play.current.kind().equals(kind)) over.add(open);
         });
         return over;
     }
@@ -121,12 +141,12 @@ public final class ChoiceBook {
     public Optional<Open> ended(UUID player, String kind) {
         var play = plays.get(player);
         if (play == null) return Optional.empty();
-        Long waiting = play.interrupted.remove(kind);
+        Open waiting = play.interrupted.remove(kind);
         if (play.current != null && play.current.kind().equals(kind)) {
             var open = play.current;
             play.current = null;
             return Optional.of(open);
         }
-        return waiting == null ? Optional.empty() : Optional.of(new Open(kind, waiting));
+        return Optional.ofNullable(waiting);
     }
 }

@@ -144,6 +144,9 @@ public final class NativeExperienceGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
                     f.player().getInventory().setStack(9, new ItemStack(Items.IRON_CHESTPLATE));
+                    // Hurt and too hungry to heal, with nothing to eat or to fight with (F-26e3).
+                    f.player().setHealth(10);
+                    f.player().getHungerManager().setFoodLevel(12);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     tap[0] = record(f, "staged_choice");
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
@@ -163,6 +166,12 @@ public final class NativeExperienceGameTests implements FabricGameTest {
                             "What was chosen and whose it was: " + both);
                     context.assertTrue(choice.get("goal_from").getAsString().equals("assigned") && choice.get("label_rule").getAsString().equals("v2") && choice.get("others").getAsString().equals("not_evaluated"), "By which rule: " + both);
                     context.assertTrue(starts.stream().noneMatch(e -> e.get("intention").getAsString().equals("project:other")), "Every start has a kind: " + starts);
+                    var needs = choice.getAsJsonObject("needs");
+                    context.assertTrue(needs != null && Math.abs(needs.get("food").getAsDouble() - 0.75) < 0.01 && needs.get("defence").getAsDouble() >= 0.29
+                            && needs.get("past").isJsonNull() && needs.get("source").getAsString().equals("own_state") && needs.get("for").getAsString().equals("self"),
+                            "Its needs from its state, beside the start: " + both);
+                    context.assertTrue(events.stream().anyMatch(e -> e.get("kind").getAsString().equals("checkpoint") && e.get("privileged").isJsonObject()
+                            && e.getAsJsonObject("privileged").has("needs")), "And apart from its starts: " + events);
                     context.assertTrue(!chosen.equals("chore:equip") || events.stream().anyMatch(e -> e.get("kind").getAsString().equals("outcome")
                             && !e.get("outcomeOf").isJsonNull() && e.get("outcomeOf").getAsLong() == both.get("sequence").getAsLong()
                             && e.get("result").getAsString().equals("completed")), "And how it ended: " + events);
@@ -180,6 +189,46 @@ public final class NativeExperienceGameTests implements FabricGameTest {
 
     private static List<String> actions(JsonObject decision) {
         return decision.getAsJsonArray("candidates").asList().stream().map(c -> c.getAsJsonObject().get("action").getAsString()).toList();
+    }
+
+    /** A goal's step for logs, then the logs given: the record says what the step was for and that the plan went on from it (F-26e2). */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experiencePurpose", tickLimit = 600)
+    public void aGoalStepIsRecordedByItsPurposeAndHowItEnded(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 590);
+        ExperienceTap[] tap = new ExperienceTap[1];
+        String[] first = {null};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Fetcher"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    tap[0] = record(f, "staged_purpose");
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                })
+                .createAndAdd(() -> {
+                    String work = f.runtime.nativeActivityStatus(Actor.console(), f.id).work();
+                    context.assertTrue(work.contains("native_"), "A step under way or over: " + work);
+                    first[0] = work;
+                    f.player().getInventory().setStack(9, new ItemStack(Items.OAK_LOG, 32));
+                })
+                .createAndAdd(() -> context.assertTrue(f.player().getInventory().count(Items.OAK_LOG) < 32, "It goes on to use the logs: "
+                        + f.runtime.nativeActivityStatus(Actor.console(), f.id).work()))
+                .createAndAdd(() -> {
+                    var events = readBack(context, f, tap[0], "Fetcher");
+                    var starts = events.stream().filter(e -> e.get("kind").getAsString().equals("decision") && e.get("privileged").isJsonObject()
+                            && e.getAsJsonObject("privileged").has("choice") && e.get("intention").getAsString().equals("goal:step")).toList();
+                    context.assertTrue(starts.size() >= 2 && starts.stream().allMatch(e -> e.getAsJsonObject("privileged").getAsJsonObject("choice").has("purpose")),
+                            "A start for each purpose: " + starts);
+                    long one = starts.get(0).get("sequence").getAsLong();
+                    context.assertTrue(events.stream().anyMatch(e -> e.get("kind").getAsString().equals("outcome") && !e.get("outcomeOf").isJsonNull()
+                            && e.get("outcomeOf").getAsLong() == one && !e.get("result").isJsonNull() && e.get("result").getAsString().equals("completed")),
+                            "The first purpose ended completed: " + events);
+                    KindredMod.LOGGER.info("F-26e2 purposes: {}", starts.stream().map(e -> e.getAsJsonObject("privileged").getAsJsonObject("choice").get("purpose").getAsString()).toList());
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
     }
 
     /** The same shut-in player with and without a recording; the two step lines in the log are compared outside the game (F-26e1). */
