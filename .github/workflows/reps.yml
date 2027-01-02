@@ -1,0 +1,77 @@
+# Throwaway (client body): the E-75a build-mend count. Removed after; never merged.
+name: e75a build mend count
+on:
+  push:
+    branches: [claude/client-body-0102]
+    paths: [.github/workflows/reps.yml]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: mend-1, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-2, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-3, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-4, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: off-1, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'yes'}
+          - {name: off-2, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests, runs: 10, off: 'yes'}
+          - {name: classes-1, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+          - {name: classes-2, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+          - {name: classes-3, ref: 227f4a893d4b6972bc4e73be0c8282d82ad6acfc, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Take the mend out
+        if: matrix.off == 'yes'
+        run: |
+          python3 - <<'PY'
+          p='companion-server-adapter/src/main/java/dev/kindred/fabric/BuildRunner.java'
+          s=open(p).read()
+          old='if (supply.storage() != null && storageWalk.gaveUp() < 2'
+          assert s.count(old)==1
+          open(p,'w').write(s.replace(old,'if (false && supply.storage() != null && storageWalk.gaveUp() < 2'))
+          PY
+      - name: Runs
+        run: |
+          echo "ref: $(git rev-parse HEAD)"
+          python3 - ${{ matrix.cls }} <<'PY'
+          import json, sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'
+          d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.'+c for c in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          PY
+          mkdir -p out
+          for i in $(seq 1 ${{ matrix.runs }}); do
+            rm -f companion-server-adapter/build/gametest-results.xml
+            t0=$(date +%s); bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/run-$i.log 2>&1 || true; echo "${{ matrix.name }} run $i took $(( $(date +%s) - t0 )) s" | tee -a out/summary.txt
+            cp companion-server-adapter/build/gametest-results.xml out/run-$i.xml 2>/dev/null || true
+            python3 - out/run-$i.xml "${{ matrix.name }} run $i" <<'PY' | tee -a out/summary.txt
+          import os, sys, xml.etree.ElementTree as ET
+          p, tag = sys.argv[1], sys.argv[2]
+          if not os.path.exists(p): print(tag, 'no xml'); sys.exit()
+          cases = list(ET.parse(p).iter('testcase'))
+          fails = []
+          for c in cases:
+              f = c.find('failure') if c.find('failure') is not None else c.find('error')
+              if f is not None: fails.append(c.get('name').split('.')[-1] + '{' + (f.get('message') or '')[:300].replace('\n', ' ') + '}')
+          print(tag, len(cases), 'cases', len(fails), 'failed', ' | '.join(fails))
+          PY
+            gzip -f out/run-$i.log
+          done
+          cat out/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: count-${{ matrix.name }}
+          path: out/
+          retention-days: 7
