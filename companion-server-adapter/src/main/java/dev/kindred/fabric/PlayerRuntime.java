@@ -19942,7 +19942,6 @@ final class PlayerRuntime {
         return entry == null ? null : entry.nativeBody;
     }
 
-    /** Its goal's campaign, made as its first plan would make it, for a fixture to stage what the player saw before. */
     /**
      * A walk over, however: ended, refused as it was sent out or dropped. If it was a step to a sight (E-75a), the next ask
      * judges it; one never counted was asked for again without end.
@@ -19963,6 +19962,7 @@ final class PlayerRuntime {
     /** For fixtures: a step of the player's own choosing that it says yes to is refused as it is sent out. */
     java.util.function.BiPredicate<UUID, Map<String, String>> refuseForTest;
 
+    /** Its goal's campaign, made as its first plan would make it, for a fixture to stage what the player saw before. */
     PortalRunCampaign campaignForTest(UUID id) {
         requireThread();
         Entry entry = entries.get(id);
