@@ -1826,6 +1826,7 @@ final class NativePlayerBody implements BodyAdapter {
                         plan.furnacePos().getY() + 0.5, plan.furnacePos().getZ() + 0.5) > 20.25) {
             return false;
         }
+        sayUse(plan.furnacePos(), "furnace");
         return execute(lease, Intent.SMELT, plan.furnacePos(), () -> {
             var entity = world.getBlockEntity(plan.furnacePos());
             if (!(entity instanceof AbstractFurnaceBlockEntity furnace)) return;
@@ -2264,6 +2265,7 @@ final class NativePlayerBody implements BodyAdapter {
         if (count <= 0 || !world.isChunkLoaded(chest) || !(world.getBlockEntity(chest) instanceof Inventory container)) return 0;
         if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) > 4.5 * 4.5) return 0;
         int[] moved = {0};
+        sayUse(chest, "take");
         boolean done = execute(lease, Intent.TAKE, chest, () -> {
             for (int slot = 0; slot < container.size() && moved[0] < count; slot++) {
                 ItemStack stack = container.getStack(slot);
@@ -2315,6 +2317,7 @@ final class NativePlayerBody implements BodyAdapter {
                 || player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(chest)) > 4.5 * 4.5) {
             return null;
         }
+        if (cart == null) sayUse(chest, "open");
         Looted[] looted = {null};
         BlockPos at = vehicle != null ? vehicle.getBlockPos() : chest;
         boolean done = execute(lease, Intent.TAKE, at, () -> {
@@ -2984,6 +2987,7 @@ final class NativePlayerBody implements BodyAdapter {
         if (!world.isChunkLoaded(chestPos)) return false;
         BlockEntity entity = world.getBlockEntity(chestPos);
         if (!(entity instanceof Inventory container)) return false;
+        sayUse(chestPos, "chest sort");
         int from = move.fromSlot();
         int to = move.toSlot();
         if (from < 0 || from >= container.size() || to < 0 || to >= container.size() || from == to) return false;
@@ -3137,6 +3141,66 @@ final class NativePlayerBody implements BodyAdapter {
         BlockHitResult hit = world.raycast(new RaycastContext(player.getEyePos(), Vec3d.ofCenter(target), RaycastContext.ShapeType.OUTLINE,
                 RaycastContext.FluidHandling.NONE, player));
         return hit.getType() == HitResult.Type.BLOCK && !hit.getBlockPos().equals(target) ? hit.getBlockPos().toImmutable() : null;
+    }
+
+    /**
+     * Whether the eyes see some part of a block it means to open or use: a furnace or a chest behind a wall is not used,
+     * however close (E-75a).
+     */
+    boolean seesBlock(BlockPos target) {
+        requireThread();
+        return seen(player.getServerWorld(), player.getEyePos(), target, net.minecraft.block.ShapeContext.of(player));
+    }
+
+    /**
+     * Whether some part of {@code target} is seen from {@code eyes}: points over its own shape, on the faces turned that
+     * way, so that a chest's edge past a corner counts; a double chest by either of its halves, as one click opens both.
+     */
+    static boolean seen(ServerWorld world, Vec3d eyes, BlockPos target, net.minecraft.block.ShapeContext shapes) {
+        if (!world.isChunkLoaded(target)) return false;
+        if (seenAlone(world, eyes, target, shapes)) return true;
+        BlockState state = world.getBlockState(target);
+        if (!(state.getBlock() instanceof net.minecraft.block.ChestBlock)
+                || state.get(net.minecraft.block.ChestBlock.CHEST_TYPE) == net.minecraft.block.enums.ChestType.SINGLE) return false;
+        BlockPos other = target.offset(net.minecraft.block.ChestBlock.getFacing(state));
+        return world.isChunkLoaded(other) && world.getBlockState(other).isOf(state.getBlock()) && seenAlone(world, eyes, other, shapes);
+    }
+
+    private static boolean seenAlone(ServerWorld world, Vec3d eyes, BlockPos target, net.minecraft.block.ShapeContext shapes) {
+        var shape = world.getBlockState(target).getOutlineShape(world, target);
+        if (shape.isEmpty()) return false;
+        var box = shape.getBoundingBox().offset(target);
+        Vec3d middle = box.getCenter();
+        if (meets(world, eyes, middle, target, shapes)) return true;
+        double[] half = {box.getLengthX() / 2, box.getLengthY() / 2, box.getLengthZ() / 2};
+        for (Direction face : Direction.values()) {
+            int axis = face.getAxis().ordinal();
+            int out = face.getDirection().offset();
+            double[] at = {middle.x, middle.y, middle.z};
+            double[] from = {eyes.x, eyes.y, eyes.z};
+            // Just inside the face, and only a face the eyes are in front of.
+            if ((from[axis] - (at[axis] + out * half[axis])) * out <= 0) continue;
+            at[axis] += out * (half[axis] - 0.01);
+            int u = (axis + 1) % 3, v = (axis + 2) % 3;
+            for (double a : new double[]{0, -0.8, 0.8}) for (double b : new double[]{0, -0.8, 0.8}) {
+                double[] point = at.clone();
+                point[u] += a * half[u];
+                point[v] += b * half[v];
+                if (meets(world, eyes, new Vec3d(point[0], point[1], point[2]), target, shapes)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean meets(ServerWorld world, Vec3d eyes, Vec3d point, BlockPos target, net.minecraft.block.ShapeContext shapes) {
+        var hit = world.raycast(new RaycastContext(eyes, point, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, shapes));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(target);
+    }
+
+    /** E-75a's control: nothing is refused; every use of a chest or furnace is said, in sight or out of it. */
+    private void sayUse(BlockPos target, String use) {
+        KindredMod.LOGGER.info("E-75a control: {} used {} sight: {} at {}", player.getGameProfile().getName(),
+                seesBlock(target) ? "in" : "out of", use, target.toShortString());
     }
 
     private boolean canMine(BlockPos target) {
