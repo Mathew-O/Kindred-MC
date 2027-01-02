@@ -57,11 +57,11 @@ Five neighboring classes with it in (`NetherWayHome`, `PickaxeFirst`, `PickaxeBe
 
 ## Cases and bars, before anything is built
 
-A guard is 40 plays and the other side 20 ([the rule](README.md)). Each play a server of its own, past the 60 ticks after joining in which nothing can hurt it. "Main" is the same case with the change out.
+A guard is 40 plays and the other side 20 ([the rule](README.md)). **Counted by rounds, at the lead's word before the first play:** a round is the whole class on one server of its own, as the suite plays it, 40 rounds with the change and 20 without. **Each case is judged by its own 40 and 20,** never by the round. Every case begins past the 60 ticks after joining in which nothing can hurt it. "Main" is the same case with the change out.
 
 **Change 1, all seven in `NativeNetherStemGameTests`,** one commit, two builds:
 
-| Case | Passes when | With it, 40 each | The change out, 20 each |
+| Case | Passes when | With it, 40 rounds | The change out, 20 rounds |
 | --- | --- | --- | --- |
 | **ECHO,** its kept moment of tick 192,340, mobs as kept | a pickaxe in hand and alive within 1,200 ticks | 36 or more, every death told: mobs kill here too, which this doesn't mend | fails 14 or more |
 | **STEM,** staged: open netherrack, one stem eight off, its pack as Echo's | the same; its table in its pack within 400 more; a step of its trip within 600 of the pickaxe | 40 | fails 14 or more |
