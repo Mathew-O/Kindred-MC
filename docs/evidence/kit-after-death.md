@@ -75,3 +75,9 @@ They know where they died, what they carried, and that things left lying vanish 
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.
+
+## Engineering's choice
+
+2027-01-02: **A, in the two steps above and in that order.** F-25c4ip is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
+
+The walk gets an end, in the rule and in its bar: it looks before it goes in; a second death within sight of the kit ends it for good; a place it can't get to, or finds empty, is let go and never walked to again; by night and unarmed it shelters first. No rule reads whether ground is loaded or how old a drop is. The spare set is left for the open-play work, as a want and not a rule.

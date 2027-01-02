@@ -1,6 +1,6 @@
 # Lead engineering state · Claude → next lead
 
-Updated 2027-01-02 by Claude (lead) · F-22c277, E-74, F-26-index · experimental validity for every [research pillar](../research.md)
+Updated 2027-01-02 11:20 UTC by Claude (lead) · F-22c277, E-74, F-26-index · experimental validity for every [research pillar](../research.md)
 
 The outgoing lead's [transition note](lead-transition.md) (PR #1289) is the source for E-40, the ladder method, the twelve unfinished fix branches, the eight decisions waiting for Mathew and what not to repeat. This page does not copy it: it holds the state across all topics and the order of work. Short on purpose. Long notes stay in the topic handoffs and evidence pages linked here. Verify every line against GitHub before acting: this is a dated snapshot.
 
@@ -21,17 +21,22 @@ Set by the owner on 2027-01-02 and kept through every change of lead. [Joining t
 
 ## State
 
-| Item | State on 2027-01-02 |
+The newest state is always the description of [#1299](https://github.com/Mathew-O/Kindred-MC/issues/1299). This table is the fallback.
+
+| Item | State on 2027-01-02, 11:20 UTC |
 | --- | --- |
-| main | `b8166096` (#1288). Run 53220040295 on `eb08e9dd`: 2,289 of 2,290 native fixtures; the one red is a pre-existing staging miss ([F-22c277](../evidence/F-22c277.md)), not re-run |
-| #1288 private archive (Codex) | Merged 2027-01-02 at `b8166096`, squash of tested head `7b0fa45e` (all checks green; shard 5 passed on its one re-run after `NativeBlazeRhythm`, a ledger-listed fixture the diff cannot reach). The merge push starts the first authenticated backfill; a second run must add nothing. 337 retained artifacts (773 MB) were eligible |
-| #1279 Kindred-50 / E-74 (docs) and #1289 lead transition (docs) | Both reviewed and carried into #1290 by merge, so one suite run lands all three under the up-to-date rule; close them when #1290 merges |
-| #1283 adaptive pacing | Hold stays. The comparison has to be by rate, not by exact match ([F-22c277](../evidence/F-22c277.md#consequence-for-the-pacing-comparison-1283)). Remove its probe workflow before any merge |
-| Experience recorder (specialist, `claude/experience-recorder-0102`) | In progress: contract, validator, bounded writer and tests first; the adapter hook stays off by default. See [experiential learning](experiential-learning.md) |
-| Parked, not to be revived without new code | #996 (blaze fire counted: fortress batch p 0.39), #930 (climb kept in the air: corpus gate p 0.026), #501, #254 (corpus gates), #1020 (stuck-minutes page, clean, tools only, undecided) |
-| E-40 | Exit bar not met: stuck time and deaths. Newest batch e40c22 (run 52355177573 on `4f8f7c9a`) unpublished: stuck 77.2 mean, no seed under 24, 68 deaths; its seed artifacts expire 2027-01-27. No batch has run since #1272 changed route code. Reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture. Details in the [transition note](lead-transition.md) |
-| Scheduled tasks outside Git | At Mathew's word (2027-01-02) the old fleet's hourly "Fleet check-in" and its 3 January one-off were turned off (not deleted). One "Kindred lead check-in" runs every three hours into the lead session |
-| E-73 | First baseline run, read and recorded on main 2027-01-02 ([evidence](../evidence/E-73.md), #1300): 0 projects in 5 of 5 worlds, a skill running 0.4% to 15.1% of the time, 4 to 266 deaths. Hold on further runs lifted by the owner the same day; the baseline and the five held-out seeds are preserved. Cause of the death loops: draft #1307 |
+| main | `89050884e` (#1324). Merged this day: #1314 (two behavior repairs, F-25c4ig a vine it is shut in behind and F-25c4ea5 the climb by night; they aim at about 217 of e40c22's 740 stuck minutes, and no full game has shown it), #1320 (onboarding), #1324 (no change in play: steadier scenes, the stuck line, lost time, the scoreboard, hand-over outcomes) |
+| **One player first** | The owner, 2027-01-02 10:45 UTC: one player is brought as far as it goes; teamwork is taken up later. Existing teamwork stays. No new teamwork behavior after F-25c4ij and #1305. E-40 keeps its three-player protocol and reserved seeds. The reference for comparisons is one-player games ([plan](../evidence/F-26f-same-build.md)): a six-game pilot on `89050884e`, then 60 or 120 games on ten worlds and one build |
+| How work lands | One suite for several pieces ([merge guide](merge.md)): a specialist pushes a branch and sends its SHA and description lines; the lead reads it, opens one combined PR, and squashes it pinned to the tested head. A full suite is green at the first try about every second time ([count](../evidence/ci-intermittents-0102.md) once scoreboard-2 is merged) |
+| Counting places | Three at once. Now: the two hand-over repairs together (F-25c4ij with #1305, 40 rounds on `1b53dbbac`), the pickaxe from a Nether stem (F-25c4io), the builder below its floor (E-08c1, its guard counted again from a bar written first). Waiting: F-25c4il (food walk, counting started earlier), F-25c6n34a (lava), F-25c4ip (a walk back for its kit is finished), E-75a (sight), E-75b (swing) |
+| Next combined PR | #1305 with F-25c4ij when their joint 40 pass; `claude/scoreboard-2-0102`; E-08c1; `claude/choice-record-endings-0102` (#1325) when its 40 and five worlds are in; #1319 (respawn repair) when its guards, 40 of 40 and the five E-73 worlds against its written prediction are done |
+| Open play (E-73) | Baseline recorded: 0 projects in 5 of 5 worlds. The recorder shows why: 68 of 105 starts had one kind on offer, and no pair went both ways. Design for the first self-directed slice: `docs/proposals/wants-first-slice.md` on `claude/slice2-design-0102`, approved with five changes (wants named by reason, staying with a choice, both controls play the pairs). It needs #1319 and F-25c4il on main first. The five held-out seeds are unrun |
+| Fairness (E-75a, E-75b) | Two advantages over people found by Client body: furnaces and chests used through walls, and full-strength hits straight after digging or placing. Both are being removed; past scores were earned with them |
+| Client body (E-75) | Steps 1 and 2 accepted. Step 3, the proof, waits for the owner's own word to the lead on the SYS-01 and D1 wording; a board post saying he approved is not that word |
+| Waiting for the owner | The SYS-01 and D1 wording; later, Minecraft's terms for a client body. Not urgent: whether the 22 December simulator labels are retired or kept beside the new ones, and the recorder on by default |
+| Scheduled tasks outside Git | Hourly: the lead at :58, and Client body :48, Research Data :50, Intelligence :52, Simulation :54, World & Social :56. A session's reminder can't be edited from another session |
+| Parked, not to be revived without new code | #996, #930, #501, #254 (corpus gates), #1020, #1283 (pacing: compare by rate, and remove its probe workflow before any merge), #1296 (paused at 18 a side), #1316 (bar missed) |
+| E-40 | Exit bar not met: stuck time and deaths. Newest batch e40c22: 68 deaths, 740 stuck minutes of 7,200 player-minutes. Reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture |
 
 ## Verified evidence
 
@@ -61,12 +66,13 @@ Simulator: unconditional swim-up (four new false passes), depth-6 breathe search
 
 ## Next actions
 
-1. Read the first archive run's summary (archived, already archived, expired, failed, bytes); dispatch it a second time and require zero new sources. Record the counts in the experiential-learning handoff.
-2. Land #1291 (the load read's inputs) and claim E-74's first slice; repeat the eight-player baseline on current main exactly as [compute.md](compute.md) states before changing anything.
-3. Counted repetitions of the five most variable fixtures at unchanged pacing, then the admission trace (hypothesis 1).
-4. Review the specialist's recorder PR: no behavior change, no tick-path IO, privileged world data kept apart from observations.
-5. E-40, from the transition note, in its order: publish e40c22 on its card (reading only), read the weekly main-against-main gate of 3 January (the first with #1272), then land F-25c6i10 and F-25c4eo11. No ladder batch without Mathew's word.
-6. Mathew left these to the lead (2027-01-02): runner time for the fresh cohort capture, the next ladder batch, and the eight test-scene decisions in the transition note. Decide each with its bar written first, and record the decision here. Agents are started per task as needed, sparingly.
+1. Read each count as it ends against its written bar; a miss stays on the page, and a guard missed as written is counted again from a bar written first, never explained away.
+2. Open the next combined PR when a behavior piece is ready, with every waiting docs and tools branch in it.
+3. #1319: review the worker's hand-back, run the five E-73 baseline worlds on its final head against its written prediction (about 90 quick later deaths; 188 or more counts against), then merge.
+4. Slice 2: read World & Social's second version of the design, then review its build. Test 1's columns are agreed with two changes (the gap between mornings must be wider with the past than without; giving up is not following through).
+5. Kit after a death ([read](../evidence/kit-after-death.md)): Intelligence builds F-25c4ip, then F-25c4iq. The walk needs its end: a second death within sight of the kit ends it for good.
+6. Every merged repair names the run that will read what would count against it, and brings its reader (`docs/evidence/marks-0102/read.py` for #1314's two). The one-player reference games are that run.
+7. Weekly corpus gate: its first verdict on or after 2027-01-03 04:17 UTC.
 
 ## Blockers
 
