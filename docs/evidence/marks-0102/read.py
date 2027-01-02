@@ -4,12 +4,14 @@
 In plain terms: F-25c4ig lets a player cut a vine it stands in; it must not fall from that. F-25c4ea5 lets a player held at its
 portal for food climb by night; it must not die on that climb. This lists every such fall, hold and death, for a person to read.
 
-    python3 read.py CONSOLE [CONSOLE ...]        (plain or .gz)
+    python3 read.py [--marked] CONSOLE [CONSOLE ...]        (plain or .gz)
 
 Met and gone wrong are told apart for each repair, by the rule agreed with Intelligence on 2027-01-02, before any game with them was read:
 - F-25c4ig is met when a player brushes off the climbable plant its feet are in, told by the "F-25c4go: ... brushes the" line, which is said
   once a spell, so spells are counted and not cuts. Such a plant at its head alone can be either rule's: F-25c4go cut one in e40c22 (505,
   18:42:08), before F-25c4ig was written. Those are told apart, to be read. The line's other plants are F-25c4go's own.
+  From the build that ends the line with "(F-25c4ig: it stands in a vine itself)" that ending alone decides: give --marked for its games, as
+  a console with no such ending can't say whether its build had it.
 - A dig refused for such a plant is F-25c4ig's moment too, but not helped. One or two before the cut are ordinary; over 1,200 ticks is a fault.
 - F-25c4ea5 is met when a player climbs by night while held for food. "Asked by night for a way up and found none" is listed to be read: it is
   F-25c4ea5's only if the player was then held at its portal for food, as the climb for logs says the same. It is not added to "met".
@@ -27,6 +29,7 @@ import sys
 
 CLIMBABLE = re.compile(r'(?:cave |weeping |twisting )?vines?(?: plant)?')
 SPELL = re.compile(r'F-25c4go: (\w+) at (-?\d+), (-?\d+), (-?\d+) brushes the ([a-z ]+) off at (-?\d+), (-?\d+), (-?\d+) first')
+MARK = re.compile(r'\(F-25c4ig: [^()]*\)\s*$')
 ASKED = re.compile(r'(\w+) asked by night for a way up from .* and found none')
 BRUSHED = re.compile(r'(\w+) native_break COMPLETED \[.*: brush off the ([a-z ]+) at (-?\d+), (-?\d+), (-?\d+)')
 REFUSED = re.compile(r'(\w+) native_break (?:refused|BLOCKED): .*out of sight from (-?\d+), (-?\d+), (-?\d+): the line to its middle meets '
@@ -45,7 +48,7 @@ def own(feet, cell):
     return cell[0] == feet[0] and cell[2] == feet[2] and cell[1] - feet[1] in (0, 1)
 
 
-def read(name):
+def read(name, marked=False):
     opened = gzip.open(name, 'rt', errors='replace') if name.endswith('.gz') else open(name, errors='replace')
     tick, n, holds, found, last_cut, climbing = 0, dict.fromkeys(('ig', 'either', 'go', 'refused', 'climbs', 'asked'), 0), {}, [], {}, {}
     with opened as lines:
@@ -55,7 +58,7 @@ def read(name):
                 tick = int(at[1] or at[2])
             if m := SPELL.search(line):
                 feet, cell = tuple(map(int, m.group(2, 3, 4))), tuple(map(int, m.group(6, 7, 8)))
-                rule = 'go' if not CLIMBABLE.fullmatch(m[5]) or not own(feet, cell) else 'ig' if cell == feet else 'either'
+                rule = 'ig' if MARK.search(line) else 'go' if marked or not CLIMBABLE.fullmatch(m[5]) or not own(feet, cell) else 'ig' if cell == feet else 'either'
                 n[rule] += 1
                 if rule == 'either':
                     found.append(f'  climbable plant at its head cut, read whose (F-25c4ig if its feet were in one too): {m[1]}, line {number}')
@@ -106,6 +109,7 @@ def told(games):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2:
+    names = [a for a in sys.argv[1:] if a != '--marked']
+    if not names:
         sys.exit(__doc__)
-    print(*told([read(name) for name in sys.argv[1:]]), sep='\n')
+    print(*told([read(name, '--marked' in sys.argv[1:]) for name in names]), sep='\n')
