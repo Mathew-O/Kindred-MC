@@ -104,6 +104,10 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 - The planner isn't given the way: it searches the loaded ground itself, seen or not. So these say that a way is found, not that it is remembered. What the player remembers of its way in is cleared at its death.
 - One walk may aim 160 blocks off at most. Of the twelve far kits, six lay farther (164 to 256). Those need more than one walk.
 
+**The scene's own fault, found in the reference build's first count** (run [53309828780](https://github.com/Mathew-O/Kindred-MC/actions/runs/53309828780), `8ffc7a7ad`, 40 servers): **BEYOND 39 of 40,** the other three 40 of 40. Given up at tick 6 with the player not yet off. Its walk was taken and had not begun, as no work begins before its admission is stored. The scene read "nothing running" as "the walk ended, no nearer", asked again, was refused, and after four such ticks gave up. In 158 of that run's 160 plays this gap was one tick or none, in one two, and in the red one four. Engineering and I read it alike, apart.
+
+**Mended, staging only:** a walk has ended only if it was seen running and is running no more; an ask refused is no walk; one not seen running within 60 ticks fails in its own words, "its walk never began", which I saw in all four cases with a task that doesn't exist. No other class of ours has this shape: `NativeKitFar` alone reads the running skill as empty. Counted again from zero beside the other five classes of the build; the 39 of 40 stays as it is.
+
 ## F-25c4iq: back the way it came
 
 Engineering, 2027-01-02, after the four scenes. **The planner searching loaded ground the player has never seen is a server-only reading, in all walking and not only here. This repair doesn't change it.** It leans on it as little as it can.
