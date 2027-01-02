@@ -76,14 +76,13 @@ Nothing is written on the item, no owner set.
 | GONE: its teammate killed as the sword flies: nothing recorded as handed over, the giver has it again | told | 20 of the 20 even starts, and told for all 40 |
 | FULL: a teammate with no room: nothing recorded, six tosses, then let go | told | the same |
 | STACK: five ingots brought to where three lie: all eight with the other, none with the giver | told | the same |
-| OWN: three ingots it dropped itself it picks up within 400 ticks | 20 of 20 | the same |
-| FOUND: three ingots nobody gave, the same | 20 of 20 | the same |
+| FOUND: three ingots nobody gave it picks up within 400 ticks | 20 of 20 | the same |
 | HUSK: a husk set five blocks off as it stands by: it fights or leaves within 60 ticks | 20 of 20 | the same |
 
 - **Intervals:** 38 of 40 is 83.5 to 98.6%, 10 of 20 is 29.9 to 70.1% (95%, Wilson): they don't meet. Main had the piece with the teammate in 8 of 20 in F-25c4ih's count, so fewer than 10 can't be asked.
 - **How long it stands by** is told: the middle and the longest, in all plays.
 - The classes of hand-overs there are (`NativeHandOverCorner`, `NativeTeamShare`) pass, three times each.
 
-Trial plays before this, single ones while the scenes were made, count for nothing. In them main's rule had TEAM wrong in 5 of 5. The guard OWN was a sword first; main leaves a loose sword lying about as often as not, so it says nothing of this change.
+Trial plays before this, single ones while the scenes were made, count for nothing. In them main's rule had TEAM wrong in 5 of 5. A guard for what it dropped itself was asked for and is left out: main leaves lying what a player threw down itself (`PortalRunCampaign`, a drop that has an owner), so there is nothing to keep.
 
 **What would count against it,** ten full games: a hand-over recorded that the teammate did not pick up, 1 or more; pieces left lying at a game's end, more than 2.

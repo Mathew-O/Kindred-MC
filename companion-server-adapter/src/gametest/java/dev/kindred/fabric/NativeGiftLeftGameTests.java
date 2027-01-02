@@ -35,7 +35,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
     private static final int START = System.getenv("KINDRED_TEST_GIFT_START") == null ? 0 : Integer.parseInt(System.getenv("KINDRED_TEST_GIFT_START").trim());
     private static final boolean OFF = "off".equals(System.getenv("KINDRED_TEST_GIFT_LEFT"));
 
-    private enum Kind { TEAM, GONE, FULL, STACK, OWN, FOUND, HUSK }
+    private enum Kind { TEAM, GONE, FULL, STACK, FOUND, HUSK }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeam", tickLimit = WITHIN + 600)
     public void aTeammateHasWhatWasHandedOver(TestContext context) { play(context, Kind.TEAM); }
@@ -50,10 +50,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftStack", tickLimit = WITHIN + 600)
     public void aGiftThatFellInWithALooseStackIsLeftWithIt(TestContext context) { play(context, Kind.STACK); }
 
-    /** The guards: ingots it dropped itself, and ingots nobody gave anyone, it picks up as ever. */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftOwn", tickLimit = WITHIN + 600)
-    public void whatItDroppedItselfItPicksUp(TestContext context) { play(context, Kind.OWN); }
-
+    /** The guard: ingots nobody gave anyone it picks up as ever. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftFound", tickLimit = WITHIN + 600)
     public void whatNobodyGaveItPicksUp(TestContext context) { play(context, Kind.FOUND); }
 
@@ -74,7 +71,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
         FixtureGround.whenDone(context, () -> GiftsLeft.on = true);
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (kind == Kind.FULL ? SIX : WITHIN) + 500);
         BlockPos mid = context.getAbsolutePos(new BlockPos(20, 4, 20)).toImmutable();
-        double angle = Math.toRadians(36 * (START % 10)), off = 4 + (kind == Kind.OWN || kind == Kind.FOUND ? 0.5 : 2) * (START / 10);
+        double angle = Math.toRadians(36 * (START % 10)), off = 4 + (kind == Kind.FOUND ? 0.5 : 2) * (START / 10);
         Vec3d there = mid.toBottomCenterPos(), here = there.add(Math.cos(angle) * off, 0, Math.sin(angle) * off);
         UUID[] other = new UUID[2];
         long[] since = {-1}, tossed = {-1};
@@ -110,19 +107,18 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
                     giver.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
                     giver.getInventory().setStack(8, new ItemStack(Items.BREAD, 4));
                     if (kind == Kind.HUSK) giver.getInventory().setStack(1, new ItemStack(Items.STONE_SWORD));
-                    if (kind != Kind.OWN && kind != Kind.FOUND) giver.getInventory().setStack(20, new ItemStack(given, kind == Kind.STACK ? 5 : 1));
+                    if (kind != Kind.FOUND) giver.getInventory().setStack(20, new ItemStack(given, kind == Kind.STACK ? 5 : 1));
                     if (kind == Kind.FULL || kind == Kind.HUSK) for (int slot = 0; slot < 36; slot++) taker.getInventory().setStack(slot, new ItemStack(Items.COBBLESTONE, 64));
                     giver.refreshPositionAndAngles(here.x, here.y, here.z, (float) Math.toDegrees(angle) + 90, 0);
                     giver.setVelocity(Vec3d.ZERO);
                     if (f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) != 1) throw new GameTestException("Goal not accepted");
                     if (kind == Kind.STACK) {
                         context.assertTrue(f.runtime.nativeDeliver(f.source, f.id, "minecraft:iron_ingot", 5, other[1]) == 1, "Asked to bring 5 iron");
-                    } else if (kind == Kind.OWN || kind == Kind.FOUND) {
+                    } else if (kind == Kind.FOUND) {
                         // Come to rest on its far side from the other, whose reach is well off.
                         var loose = new ItemEntity(context.getWorld(), here.x + Math.cos(angle) * 2.5, here.y, here.z + Math.sin(angle) * 2.5,
                                 new ItemStack(Items.IRON_INGOT, 3));
                         loose.setVelocity(Vec3d.ZERO);
-                        if (kind == Kind.OWN) loose.setThrower(giver);
                         context.getWorld().spawnEntity(loose);
                     } else f.runtime.swordPromisedForTest(f.id, other[0]);
                     since[0] = context.getTick();
@@ -171,7 +167,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
                                 : in >= SIX ? "neither kept nor let go" : null;
                         case STACK -> tossed[0] < 0 ? in >= WITHIN ? "never tossed" : null : had == 8 && has == 0 ? "ok" : in - tossed[0] >= HAVE ? "not all with the other" : null;
                         case HUSK -> !turned[0].isEmpty() ? "ok" : husk[0] >= 0 && in - husk[0] >= TURNS || in >= WITHIN ? "stood by its gift" : null;
-                        case OWN, FOUND -> giver.getInventory().count(Items.IRON_INGOT) == 3 ? "ok" : in >= 400 ? "left lying" : null;
+                        case FOUND -> giver.getInventory().count(Items.IRON_INGOT) == 3 ? "ok" : in >= 400 ? "left lying" : null;
                     };
                     if (verdict == null) throw new GameTestException("Watching: " + told);
                     KindredMod.LOGGER.info("GIFT {} (start " + START + ", rule " + (OFF ? "off" : "on") + ") {}: {}; {}", kind, verdict.equals("ok") ? "held" : "FAILED", verdict, told);
