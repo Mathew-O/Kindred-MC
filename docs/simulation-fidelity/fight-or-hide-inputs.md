@@ -78,9 +78,20 @@ So "fight when backing off is refused" isn't one line. It is two memories: backi
 5. **"After me" as a judgment, not a fact,** with why: struck me, faces me and comes on, draws on me.
 6. **The cells round it,** and the ways off by eighths, each open, shut, or unseen.
 
+## The mob's fields, checked with Client Body
+
+2027-01-02. Client Body checked these against its port design by reading; what a client is sent is from its knowledge of 1.21.1, not verified. No code is written.
+
+- **NOT_KNOWN has one meaning in both:** this body has no way to tell, or hasn't looked. It is never written as false, 0 or null, and the rule says what it does with it.
+- **`targetsMe`: YES, NO or NOT_KNOWN.** No fourth value "inferred": that would mix where an answer came from with the answer. What a watcher can go on gets fields of its own, filled from sight by both bodies: comes nearer, faces me, attack pose. The rule infers from those.
+- **`inSight`: YES or NO. `placeFrom`: SEEN, REMEMBERED or SERVER,** in place of `throughWall`, which said little more than "not in sight". A mob out of sight may be known by where it was last seen, which is fair, or by where the server has it now, which isn't. SERVER marks today's unfair reads; a client never fills it.
+- **Health is the believed one by our own rule,** not by a client's limit: a client is sent the real health of living mobs. To be said at the field, so that nobody "mends" it.
+- **Near a teammate and near a shelter become two fields.** Today's one reads other players only; the shelter is NOT_KNOWN until something reads it.
+- Fuse, armor and toughness fill on a client.
+
 ## What the move must do first, and what it mustn't
 
-- **No change of play is the bar, so the first move has to carry the unknowable inputs over as they are,** in fields of their own, named as what they are (`targetsMe`, `throughWall`). Otherwise the old and new rules differ on the first ask.
+- **No change of play is the bar, so the first move has to carry the unknowable inputs over as they are,** in fields of their own, named as what they are (`targetsMe`, and `placeFrom` with SERVER). Otherwise the old and new rules differ on the first ask.
 - **Taking them out is a second change, of behavior,** with its own count. Expect it to cost at first: the player will be surprised by what it couldn't have known. That is F-22c135l's matter, and worth keeping apart.
 - **The simulator reads the same two things,** and has no walls problem of its own making: its mobs know the player by sight, and its `nearestOther` asks for sight. It would fill the fields from its own mobs.
 - **Comparing on every ask:** the rule changes memory as it answers (holds begin, spells are told). Run twice, the second would see the first's marks. So the choice has to be split from its memory before the two can run side by side: the rule returns its answer and what to remember, and the caller keeps it. That split is most of the work.
