@@ -20,8 +20,8 @@ The outgoing lead's [transition note](lead-transition.md) (PR #1289) is the sour
 | Parked, not to be revived without new code | #996 (blaze fire counted: fortress batch p 0.39), #930 (climb kept in the air: corpus gate p 0.026), #501, #254 (corpus gates), #1020 (stuck-minutes page, clean, tools only, undecided) |
 | #1289 lead transition (outgoing lead, docs) | Read. Merge on green |
 | E-40 | Exit bar not met: stuck time and deaths. Newest batch e40c22 (run 52355177573 on `4f8f7c9a`) unpublished: stuck 77.2 mean, no seed under 24, 68 deaths; its seed artifacts expire 2027-01-27. No batch has run since #1272 changed route code. Reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture. Details in the [transition note](lead-transition.md) |
-| Scheduled tasks outside Git | Two are still enabled from the old fleet: an hourly "Fleet check-in" that tells the old coordinator to resume sessions and merge, and a one-off on 2027-01-03 04:20 UTC that would push to a branch and start a 40-run corpus gate. Neither was changed; Mathew decides |
-| E-73 | Open, unclaimed, untouched. No baseline recorded |
+| Scheduled tasks outside Git | At Mathew's word (2027-01-02) the old fleet's hourly "Fleet check-in" and its 3 January one-off were turned off (not deleted). One "Kindred lead check-in" runs every three hours into the lead session |
+| E-73 | Authorized by Mathew on 2027-01-02. Audit and pinned baseline protocol in progress on `claude/e73-audit-0102`; no run yet, no behavior changed |
 
 ## Verified evidence
 
@@ -56,7 +56,7 @@ Simulator: unconditional swim-up (four new false passes), depth-6 breathe search
 3. Counted repetitions of the five most variable fixtures at unchanged pacing, then the admission trace (hypothesis 1).
 4. Review the specialist's recorder PR: no behavior change, no tick-path IO, privileged world data kept apart from observations.
 5. E-40, from the transition note, in its order: publish e40c22 on its card (reading only), read the weekly main-against-main gate of 3 January (the first with #1272), then land F-25c6i10 and F-25c4eo11. No ladder batch without Mathew's word.
-6. Ask Mathew: the two scheduled tasks above; runner time for the fresh cohort capture; whether E-73's baseline may start.
+6. Mathew left these to the lead (2027-01-02): runner time for the fresh cohort capture, the next ladder batch, and the eight test-scene decisions in the transition note. Decide each with its bar written first, and record the decision here. Agents are started per task as needed, sparingly.
 
 ## Blockers
 
