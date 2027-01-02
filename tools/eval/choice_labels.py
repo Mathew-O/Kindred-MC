@@ -15,6 +15,7 @@ KINDS = {
     "patch_mine_candidates": "project:mine", "store_candidates": "project:store", "trade_candidates": "project:trade",
     "brew_candidates": "project:brew", "enchant_candidates": "project:enchant", "equip_candidate": "chore:equip",
     "gold_candidate": "chore:gold", "life_candidates": "need:life", "night_candidates": "need:night",
+    "want_food": "want:food", "want_night": "want:night", "want_defence": "want:defence", "want_past": "want:past",
 }
 ORIGINS = {"assigned": "assigned", "default_routine": "default", "ranked_first": "unknown",
            "composed": "self_selected", "unknown": "unknown"}

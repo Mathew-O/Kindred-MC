@@ -86,7 +86,7 @@ final class ExperienceTap {
 
     /** What the runtime knows of a choice that the candidates do not say: {@link ChoiceBook#source}'s inputs. */
     record Standing(ExperienceEvent.GoalOrigin goalFrom, Boolean asked, Set<String> open, String purpose,
-                    java.util.function.Function<String, String> endOfPurpose, Facts needs) { }
+                    java.util.function.Function<String, String> endOfPurpose, Facts needs, List<Facts> wants) { }
 
     /** How often a goal player's needs are written apart from its starts (F-26e3). */
     static final int NEEDS_EVERY = 600;
@@ -147,6 +147,7 @@ final class ExperienceTap {
             if (change.resumes() > 0) how.put("resumes", change.resumes());
             if (purpose != null) how.tokenIfAny("purpose", purpose);
             if (standing.needs() != null) how.facts("needs", standing.needs());
+            if (kind.startsWith("want:") && !standing.wants().isEmpty()) how.list("wants", standing.wants());
             if (source == ChoiceBook.Source.RANKED_FIRST) how.put("rank", 1).put("of", kinds.size());
             var event = ExperienceEvent.builder(actor, ExperienceEvent.Kind.DECISION, tick).intention(kind).candidates(open)
                     .privileged(Facts.builder().facts("choice", how.build()).build());

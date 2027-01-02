@@ -113,3 +113,17 @@ Beside them: the number of waits before it, and moments where no earlier commitm
 ## What I doubt
 
 Four hand-written wants with hand-written weights may go both ways in a staged pair and still be an authored table. This slice shows that a player can hold several things at once and take one for a reason it can state. It shows nothing about where wants come from.
+
+## Built (2027-01-02): the switch and the first staged pair
+
+The setting is `KINDRED_WANTS=on`, off by default. The code is `core/wants/Wants` (needs, reach, keep-unless-15-higher) and `PlayerRuntime.wantCandidates`, reached only where the routine chain ends empty for a player with no goal and no open project. The bars above are not counted yet, and the predictions are unchanged.
+
+Where the build differs from the design:
+
+- **The director is given the winner only.** Asking a skill for its step has effects, so the wants are scored among themselves and only the first with a step is asked and handed on. The record still lists every want offered, with its need, distance and score.
+- **No separate claim or reserved-stock check was added.** Every way goes through the goal's own hunting, gathering and crafting, and none takes from a store.
+- **Night has one way:** a bed (3 wool and 3 planks). Digging in is not built.
+- **"Nothing new" in the past want** is the time since wants began, not since something new was last seen.
+- **A threat** for the defence want is a current attacker.
+
+Staged pair (`NativeWantsGameTests`, local, 5 runs of each): switched on, an unarmed player by a tree made a wooden sword 5 of 5; switched off, it made nothing 5 of 5. With the recorder on, the want is written as `want:defence` (`default_routine`), with every want offered, each `for` self and from its own state. The recorder's own `offered` count is 1, as the director is given one.

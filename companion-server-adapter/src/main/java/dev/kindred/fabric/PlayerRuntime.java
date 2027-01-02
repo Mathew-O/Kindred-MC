@@ -5762,6 +5762,16 @@ final class PlayerRuntime {
     }
 
     private List<NativeTaskCandidate> evaluateScheduledRoutineCandidates(Entry entry, NativePlayerBody body) {
+        var routine = routineChain(entry, body);
+        // Where the chain comes to its end with nothing, a player with no goal and no open project may want something.
+        if (!routine.isEmpty() || !wants || goalOf(entry) != dev.kindred.core.survival.SurvivalGoal.NONE || entry.build != null || entry.ranch != null
+                || entry.ranchOpenElsewhere()) {
+            return routine;
+        }
+        return wantCandidates(entry, body);
+    }
+
+    private List<NativeTaskCandidate> routineChain(Entry entry, NativePlayerBody body) {
         var candidates = new java.util.ArrayList<NativeTaskCandidate>();
         var player = body.entity();
         var world = player.getServerWorld();
@@ -6871,6 +6881,11 @@ final class PlayerRuntime {
         if (entry.campaign == null) return;
         var task = entry.activeCampaignTask;
         entry.activeCampaignTask = null;
+        if (wants && goalOf(entry) == dev.kindred.core.survival.SurvivalGoal.NONE) {
+            // A want's step over: its next is asked for, not the same one offered again.
+            entry.routineRefreshPending = true;
+            entry.cachedRoutineCandidates = List.of();
+        }
         if (task != null && entry.campaignFightInterrupt) {
             entry.campaignFightInterrupt = false;
             entry.campaign.taskInterrupted(task, entry.runner.reason().orElse(""));
@@ -9673,7 +9688,7 @@ final class PlayerRuntime {
             entry.seenGround.sweep(body.entity());
             standCheck(entry, body.entity());
             // A goal looks around as it goes, and so does a build, for the trees and stone its needs may send it to (E-08c).
-            if (goalOf(entry) != dev.kindred.core.survival.SurvivalGoal.NONE || entry.build != null || entry.bringIron > 0) {
+            if (goalOf(entry) != dev.kindred.core.survival.SurvivalGoal.NONE || entry.build != null || entry.bringIron > 0 || wants) {
                 if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
                 entry.campaign.atlas(atlasOn ? entry.atlas : null); // What it sees goes into its atlas from the first look (F-30).
                 if (entry.atlasRecall && atlasOn && entry.atlas != null) { entry.campaign.recall(entry.atlas); entry.atlasRecall = false; }
@@ -19968,6 +19983,98 @@ final class PlayerRuntime {
                 .unknown("past").token("for", "self").token("source", "own_state").build();
     }
 
+    /** Authored wants for a player with no goal (E-73 slice 2), off unless the server is started with {@code KINDRED_WANTS=on}. */
+    private boolean wants = "on".equalsIgnoreCase(System.getenv("KINDRED_WANTS"));
+
+    void wantsForTest(boolean on) {
+        wants = on;
+    }
+
+    /** One thing wanted now: how strongly, how far the way to it is, and the skill asked for its step only if it wins. */
+    private record Want(dev.kindred.core.wants.Wants.Kind kind, double need, double blocks, boolean known,
+                        java.util.function.Supplier<Optional<PortalRunCampaign.Task>> begin) { }
+
+    private List<NativeTaskCandidate> wantCandidates(Entry entry, NativePlayerBody body) {
+        if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
+        var campaign = entry.campaign;
+        campaign.policy(edits); // Never planned by a goal, the run's steps would otherwise be refused every edit.
+        var player = body.entity();
+        var inventory = player.getInventory();
+        boolean bed = false, armed = false;
+        int wool = 0;
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            var stack = inventory.getStack(slot);
+            if (stack.isIn(ItemTags.BEDS)) bed = true;
+            if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) armed = true;
+            if (stack.isIn(ItemTags.WOOL)) wool += stack.getCount();
+        }
+        var offers = new ArrayList<Want>();
+        double food = dev.kindred.core.experience.WantNeeds.food(player.getHealth(), player.getMaxHealth(), player.getHungerManager().getFoodLevel());
+        Double game = nearestSeen(entry, player.getBlockPos(), null);
+        if (food > 0) offers.add(new Want(dev.kindred.core.wants.Wants.Kind.FOOD, food, game == null ? dev.kindred.core.wants.Wants.EDGE : game, game != null,
+                () -> campaign.huntFood(body, animal -> false).or(() -> campaign.lookFor(body, "food"))));
+        double night = dev.kindred.core.experience.WantNeeds.night(player.getServerWorld().getTimeOfDay(), bed);
+        Double sheep = nearestSeen(entry, player.getBlockPos(), dev.kindred.core.survival.Ranch.Kind.SHEEP);
+        int held = wool;
+        if (night > 0) offers.add(new Want(dev.kindred.core.wants.Wants.Kind.NIGHT, night, held >= 3 ? 0 : sheep == null ? dev.kindred.core.wants.Wants.EDGE : sheep,
+                held >= 3 || sheep != null,
+                () -> held >= 3 ? madeFor(campaign, body, "white_bed", 3, 0)
+                        : campaign.huntFor(player, net.minecraft.entity.passive.SheepEntity.class, "wool").or(() -> campaign.lookFor(body, "sheep"))));
+        double defence = dev.kindred.core.experience.WantNeeds.defence(armed, player.getAttacker() != null);
+        var log = campaign.knowledge().nearest(player.getServerWorld(), WorldKnowledge.Kind.LOG, player.getBlockPos(), at -> !campaign.blocked(at));
+        if (defence > 0) offers.add(new Want(dev.kindred.core.wants.Wants.Kind.DEFENCE, defence,
+                log.map(at -> Math.sqrt(at.getSquaredDistance(player.getBlockPos()))).orElse(dev.kindred.core.wants.Wants.EDGE), log.isPresent(),
+                () -> madeFor(campaign, body, "wooden_sword", 2, 1).or(() -> campaign.gather(body, WorldKnowledge.Kind.LOG, 64, "logs"))
+                        .or(() -> campaign.lookFor(body, "logs"))));
+        if (entry.wantSince == 0) entry.wantSince = server.getTicks();
+        offers.add(new Want(dev.kindred.core.wants.Wants.Kind.PAST, dev.kindred.core.wants.Wants.past(server.getTicks() - entry.wantSince), 32, true,
+                () -> campaign.lookFor(body, "new country")));
+        offers.sort(java.util.Comparator.comparingDouble((Want w) -> dev.kindred.core.wants.Wants.ranked(w.kind(), w.need(), w.blocks(), entry.wantBegun)).reversed());
+        entry.wantFacts = offers.stream().map(w -> dev.kindred.core.experience.Facts.builder()
+                .token("want", w.kind().name().toLowerCase(java.util.Locale.ROOT)).put("need", w.need()).put("blocks", w.blocks()).put("way_known", w.known())
+                .put("score", dev.kindred.core.wants.Wants.score(w.need(), w.blocks())).put("begun", w.kind() == entry.wantBegun)
+                .token("for", "self").token("source", "own_state").build()).toList();
+        for (var want : offers) {
+            var step = want.begin().get();
+            if (step.isEmpty()) continue; // No step for it now: the next in order.
+            var task = step.get();
+            if (want.kind() != entry.wantBegun) {
+                KindredMod.LOGGER.info("{} wants {} (need {}, {} blocks), was {}", entry.data.displayName(), want.kind().name().toLowerCase(java.util.Locale.ROOT),
+                        String.format(java.util.Locale.ROOT, "%.2f", want.need()), Math.round(want.blocks()), entry.wantBegun == null ? "nothing" : entry.wantBegun.name().toLowerCase(java.util.Locale.ROOT));
+                entry.wantBegun = want.kind();
+            }
+            UUID id = UUID.nameUUIDFromBytes(("want:" + entry.data.id() + ":" + task.skill() + ":" + new java.util.TreeMap<>(task.args())).getBytes(StandardCharsets.UTF_8));
+            var candidate = new dev.kindred.core.TaskPreferences.Candidate(id, dev.kindred.core.TaskPreferences.Priority.PROJECT,
+                    Math.max(1, Math.min(99, dev.kindred.core.wants.Wants.score(want.need(), want.blocks()))),
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+            entry.campaignTasks.put(id, task);
+            return List.of(new NativeTaskCandidate(candidate, task.skill(), task.args(), "want_" + want.kind().name().toLowerCase(java.util.Locale.ROOT)));
+        }
+        return List.of();
+    }
+
+    /**
+     * The next craft towards {@code item}, of {@code planks} planks and {@code sticks} sticks: planks from a log, sticks, a
+     * table where it has none to use, then the item at it. Empty where the makings have still to be gathered.
+     */
+    private static Optional<PortalRunCampaign.Task> madeFor(PortalRunCampaign campaign, NativePlayerBody body, String item, int planks, int sticks) {
+        var inventory = body.entity().getInventory();
+        int held = 0;
+        for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PLANKS)) held += inventory.getStack(slot).getCount();
+        boolean stickShort = inventory.count(Items.STICK) < sticks;
+        int table = inventory.count(Items.CRAFTING_TABLE) > 0 || body.findNearbyBlock(Blocks.CRAFTING_TABLE, 4.5).isPresent() ? 0 : 4;
+        if (held < planks + (stickShort ? 2 : 0) + table) return campaign.craft(body, "planks");
+        if (stickShort) return campaign.craft(body, "stick");
+        if (table > 0) return campaign.craft(body, "crafting_table");
+        return campaign.craftOrPlaceTable(body, item);
+    }
+
+    /** Blocks to the nearest grown animal it has seen, of {@code kind} or any it keeps; null where it has seen none. */
+    private static Double nearestSeen(Entry entry, BlockPos feet, dev.kindred.core.survival.Ranch.Kind kind) {
+        return entry.herd.values().stream().filter(s -> kind == null || s.kind() == kind)
+                .map(s -> Math.sqrt(s.at().getSquaredDistance(feet))).min(Double::compare).orElse(null);
+    }
+
     /** What the record of a choice is told besides the candidates (F-26e1). Read only for the record. */
     private ExperienceTap.Standing standing(Entry entry, NativeTaskCandidate chosen) {
         var goal = goalOf(entry);
@@ -19991,7 +20098,8 @@ final class PlayerRuntime {
         };
         var campaign = entry.campaign;
         return new ExperienceTap.Standing(from, asked, open, campaign == null ? null : campaign.givenPurpose(),
-                purpose -> campaign == null ? null : campaign.endOfPurpose(purpose), goal == dev.kindred.core.survival.SurvivalGoal.NONE ? null : needs(entry));
+                purpose -> campaign == null ? null : campaign.endOfPurpose(purpose), goal == dev.kindred.core.survival.SurvivalGoal.NONE ? null : needs(entry),
+                goal == dev.kindred.core.survival.SurvivalGoal.NONE ? entry.wantFacts : List.of());
     }
 
     /** What the players' fights and recoveries are recorded with from now on (F-26e), its own to close; null for nothing. */
@@ -23834,6 +23942,14 @@ final class PlayerRuntime {
         String ranchNote = "";
         /** Its own ranch's pen while that ranch runs (M-01a), or null for none or an operator's. */
         PlayerMemoryStore.Pen ownRanch;
+        /** The want begun (E-73 slice 2), since when wants were first weighed, and the last offers, for the record. */
+        dev.kindred.core.wants.Wants.Kind wantBegun;
+        int wantSince;
+        List<dev.kindred.core.experience.Facts> wantFacts = List.of();
+
+        boolean ranchOpenElsewhere() {
+            return seeding != null || stable != null || growing != null || field != null;
+        }
         /** Seeds being earned from the grass for chickens of its own (M-01a), or null. */
         SeedRunner seeding;
         /** The horse it is taming to keep (M-01a), or none. */

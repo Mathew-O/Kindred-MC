@@ -45,7 +45,8 @@ public final class ChoiceBook {
             Map.entry("storeCandidates", "project:store"), Map.entry("tradeCandidates", "project:trade"),
             Map.entry("brewCandidates", "project:brew"), Map.entry("enchantCandidates", "project:enchant"),
             Map.entry("equipCandidate", "chore:equip"), Map.entry("goldCandidate", "chore:gold"),
-            Map.entry("lifeCandidates", "need:life"), Map.entry("nightCandidates", "need:night"));
+            Map.entry("lifeCandidates", "need:life"), Map.entry("nightCandidates", "need:night"),
+            Map.entry("want_food", "want:food"), Map.entry("want_night", "want:night"), Map.entry("want_defence", "want:defence"), Map.entry("want_past", "want:past"));
 
     /** The kind of what {@code offeredBy}, a method's name, offers; {@link #OTHER} for one not named. */
     public static String kindOf(String offeredBy) {

@@ -30,7 +30,7 @@ import java.util.List;
  */
 public final class NativeExperienceGameTests implements FabricGameTest {
     /** A recording beside a fixture's own files. */
-    private static ExperienceTap record(NativePaidSkillsGameTests.Fixture f, String staged) {
+    static ExperienceTap record(NativePaidSkillsGameTests.Fixture f, String staged) {
         var pseudonyms = new Pseudonyms();
         var episode = new ExperienceEpisode("fixture", null, null, null, null, "java_native", null, staged, ExperienceEpisode.Provenance.FIXTURE, true, List.of(staged));
         var tap = new ExperienceTap(ExperienceRecorder.open(f.directory, episode, pseudonyms, ExperienceRecorder.Limits.DEFAULT), pseudonyms);
@@ -39,7 +39,7 @@ public final class NativeExperienceGameTests implements FabricGameTest {
     }
 
     /** The recording ended and read back whole: its events, in order. */
-    private static List<JsonObject> readBack(TestContext context, NativePaidSkillsGameTests.Fixture f, ExperienceTap tap, String name) {
+    static List<JsonObject> readBack(TestContext context, NativePaidSkillsGameTests.Fixture f, ExperienceTap tap, String name) {
         var summary = tap.close();
         context.assertTrue(summary.finished() && summary.failure() == null && summary.lost() == 0, "Written without loss: " + summary);
         Path shard = f.directory.resolve(ExperienceRecorder.FOLDER).resolve("fixture-00000.jsonl");
