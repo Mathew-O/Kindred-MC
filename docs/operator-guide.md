@@ -382,6 +382,12 @@ itself, so the server never sends them. With `KINDRED_HEARING_AMBIENCE=on` in th
 off by default), an AI player hears those by the client's own rule: lava only with air above it, water only where it
 runs, never through stone. It costs about 0.1 ms a tick a player.
 
+### Recording what players go through (F-26e)
+Off unless the server is started with `KINDRED_EXPERIENCE=on`. It then writes each choice to fight, back off, eat or save
+itself, with what the player knew and how it went, to `experience/` in the server's folder, at most 256 MB a run. Players
+are `a1`, `a2` and so on; no name, account id or chat is written. The world's seed is. Nothing is sent anywhere. Check a
+recording with `python3 tools/eval/experience.py <folder>`. What it costs a server has not been measured yet.
+
 ### Rescue plans (F-29)
 
 With the strategist on, a player that has made no progress on its goal for a minute of game time (F-29b; before, its
