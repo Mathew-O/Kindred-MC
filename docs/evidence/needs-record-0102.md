@@ -12,3 +12,7 @@ With each start of a goal player, and every 600 ticks at a decision: `needs` wit
 | 2 | Recorder off against on (the shut-in case) | the same steps |
 
 **Limits:** checkpoints fall only where a decision is made, so a player long at one skill is sampled less. A threat is known only from its own choice to fight or fall back. A bed of its own further than 64 blocks counts as none.
+
+## Results
+
+2027-01-02, [run 53303227301](https://github.com/Mathew-O/Kindred-MC/actions/runs/53303227301), `173e61e6`: `NativeExperienceGameTests` 40 times, 280 of 280 cases, the staged needs among them (bar 1); the shut-in player's steps the same off and on in 40 of 40 (bar 2). `choice_labels.py` relabels 80 starts from the logs, none differing. Not run: any earned play, so how often a player passes a need is not yet known.
