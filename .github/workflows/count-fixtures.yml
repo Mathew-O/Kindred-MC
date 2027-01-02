@@ -1,0 +1,62 @@
+# Throwaway (Simulation): F-22c280's repairs counted at unchanged pacing. Never merged. Bars: docs/evidence/F-22c280.md, "The repairs".
+name: Fixture repairs count (F-22c280)
+on:
+  push:
+    branches: [claude/f22c280-repairs-count-0102]
+permissions:
+  contents: read
+env:
+  CODE: "9efa6fb30ad48251db26c38c340c2d593ba8bdf2"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        side: [repaired]
+        what: [FrameAgain, ShutIn, HoglinBlazeCover, KnownWay]
+        part: [1, 2, 3, 4]
+        n: [15]
+        include:
+          - {side: undone, what: FrameAgain, part: 1, n: 10}
+          - {side: undone, what: ShutIn, part: 1, n: 10}
+          - {side: undone, what: HoglinBlazeCover, part: 1, n: 10}
+          - {side: undone, what: KnownWay, part: 1, n: 10}
+          - {side: asis, what: WayInAbove, part: 1, n: 20}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: tools-branch}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CODE }}
+          path: code
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Runs
+        working-directory: code
+        run: |
+          set -u
+          git log -1 --format='%H %s'; mkdir -p out; A=companion-server-adapter; J=$A/src/gametest/resources/fabric.mod.json
+          if [ "${{ matrix.side }}" = undone ]; then python3 ../tools-branch/docs/evidence/F-22c280-scripts/undo.py ${{ matrix.what }} || exit 1; git diff | tee out/undone.diff; fi
+          python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests' % sys.argv[2]]; json.dump(d,open(p,'w'),indent=2)" $J ${{ matrix.what }}
+          bash ./gradlew --max-workers=2 :companion-server-adapter:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          for i in $(seq 1 ${{ matrix.n }}); do
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml; a=$(date +%s)
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/$i.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$i.xml 2>/dev/null || echo "$i NO RESULT"
+            echo "$i $(($(date +%s)-a)) s $(grep -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$i.log)" | tee -a "$GITHUB_STEP_SUMMARY" out/times.txt; gzip -f out/$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rx-${{ matrix.side }}-${{ matrix.what }}-${{ matrix.part }}
+          path: code/out/
+          retention-days: 14
