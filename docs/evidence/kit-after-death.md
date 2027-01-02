@@ -209,6 +209,7 @@ STAGED, `NativeKitMobGameTests`: open grass by day, killed by a zombie in an iro
 | STANDS: the zombie by the kit, let loose as the player wakes | no death in 40; the chestplate back within 5,000 ticks in at least as many plays as on main |
 | TURNS: the zombie still, by turns in the open and behind a wall, gone when the player is 24 off | the chestplate back in at least as many as on main |
 
+- **A gain is claimed only if main dies in 6 or more of its 40 plays of STANDS and the rule in none** (p = 0.03, two-sided). I would be surprised not to see it: in the trials main went 15 and 17 times to and fro with the zombie after it, and died in 1 of 3. Asked by Engineering and written before the count. With fewer deaths on main the bar for a gain is missed. Then it is a change for fairness alone, told as that, and goes to Engineering.
 - Told for both, whatever they are: the ticks until it has its chestplate, and how often it left its walk. It is a change for fairness, so its cost is told.
 - `NativeKitBeforeNight`, `NativeArmFirst` and `NativeKitWay`, three times each.
 
