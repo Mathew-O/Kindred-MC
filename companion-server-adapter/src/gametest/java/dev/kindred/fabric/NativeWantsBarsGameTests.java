@@ -22,6 +22,8 @@ import net.minecraft.util.math.BlockPos;
 public final class NativeWantsBarsGameTests implements FabricGameTest {
     /** Half a day on with night hardly a worry, and 3,000 ticks before dusk. */
     private static final long EARLY = 6600, DUSK_NEAR = 9000;
+    /** A bed's need 0.27 against a weapon's 0.3, both with nothing in sight: scores 10.7 and 12. */
+    private static final long NEAR_EVEN = 7600;
 
     // A sheep is meat too, so the sheep and the cow both stand 24 blocks off: food's way is the nearest of either.
     // The hurt pair: health 10 against 20 at food 12, dusk near, a sword held.
@@ -81,6 +83,48 @@ public final class NativeWantsBarsGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "wantsForgetful", tickLimit = 900)
     public void controlWithWhatWasBegunHiddenLosesTheNight(TestContext context) {
         commitment(context, "forgetful", false, "food");
+    }
+
+    // Staying: a bed and a weapon wanted within 5 of each other, nothing of either in sight, for 2,000 ticks.
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "wantsStaying", tickLimit = 2600)
+    public void twoWantsNearEachOtherKeepTheirPlace(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 2500);
+        long[] set = {0}, from = {0};
+        int[] changes = {0};
+        String[] held = {"none"};
+        var seen = new java.util.ArrayList<String>();
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Wanter"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(NEAR_EVEN);
+                    BlockPos o = ground(context);
+                    var player = f.player();
+                    player.getInventory().clear();
+                    player.refreshPositionAndAngles(o.getX() + 0.5, o.getY(), o.getZ() + 2.5, 0, 0);
+                    f.runtime.wantsForTest(true);
+                })
+                .createAndAdd(() -> play(context, f, set))
+                .createAndAdd(() -> {
+                    if (from[0] == 0) from[0] = context.getWorld().getTime();
+                    String now = f.runtime.wantBegunForTest(f.id);
+                    if (!now.equals("none") && !now.equals(held[0])) {
+                        if (!held[0].equals("none")) changes[0]++;
+                        held[0] = now;
+                        seen.add(now + " at " + (context.getWorld().getTime() - from[0]));
+                    }
+                    context.assertTrue(context.getWorld().getTime() - from[0] >= 2000, "Watching");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("E-73 staying: {} changes of mind; {}; time of day {}", changes[0], seen, context.getWorld().getTimeOfDay());
+                    context.assertTrue(!seen.isEmpty(), "It wanted something");
+                    context.assertTrue(changes[0] <= 1, "At most one change of mind: " + seen);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
     }
 
     private static BlockPos ground(TestContext context) {

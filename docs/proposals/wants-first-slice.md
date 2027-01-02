@@ -162,4 +162,6 @@ Staged pair (`NativeWantsGameTests`, local, 5 runs of each): switched on, an una
 | Commitment | night begun | night after the fight | what was begun hidden: food |
 | Commitment | food begun | food after the fight | |
 
-Each case reads the choice once. The player is set playing after five seconds of looking about. All 11 passed in 5 local runs of 5. This is not the 16-of-20 count, and the staying bar, the endings bar and the earned read are not built or run.
+Each case reads the choice once. The player is set playing after five seconds of looking about. All 11 passed in 5 local runs of 5. This is not the 16-of-20 count.
+
+**Staying and endings** (added the same day, before any count). Staying: a bed and a weapon wanted at scores 10.7 and 12 with nothing of either in sight, watched 2,000 ticks from tick 7600, at most one change of mind (2 of 2 local runs: none). The night's score rises to about 25 in that time, still under what would be needed to take over (27). Endings: the switched-on case (`NativeWantsGameTests`) requires at most the last start left without an end, and the sword's want ending `completed` (5 of 5 local runs). The 14 cases are counted together, with their controls. The earned read comes after #1319 is on main.
