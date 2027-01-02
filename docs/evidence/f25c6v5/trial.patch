@@ -1,0 +1,215 @@
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V5TrialGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V5TrialGameTests.java
+new file mode 100644
+index 000000000..368da50f7
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/V5TrialGameTests.java
+@@ -0,0 +1,47 @@
++package dev.kindred.fabric;
++
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.TestContext;
++import net.minecraft.util.math.BlockPos;
++import net.minecraft.world.World;
++
++/** THROWAWAY (F-25c6v5): CENSUS 2's eight searches of 6,000 ticks on the Nether's own ground, how far out each came. */
++public class V5TrialGameTests implements FabricGameTest {
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v5trial0", tickLimit = 9000)
++    public void pace0(TestContext context) { run(context, "Vara"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v5trial1", tickLimit = 9000)
++    public void pace1(TestContext context) { run(context, "Vero"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v5trial2", tickLimit = 9000)
++    public void pace2(TestContext context) { run(context, "Vidar"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v5trial3", tickLimit = 9000)
++    public void pace3(TestContext context) { run(context, "Vilma"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v5trial4", tickLimit = 9000)
++    public void pace4(TestContext context) { run(context, "Vonn"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v5trial5", tickLimit = 9000)
++    public void pace5(TestContext context) { run(context, "Vala"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v5trial6", tickLimit = 9000)
++    public void pace6(TestContext context) { run(context, "Vesk"); }
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "v5trial7", tickLimit = 9000)
++    public void pace7(TestContext context) { run(context, "Vim"); }
++
++    private static void run(TestContext context, String name) {
++        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 8900);
++        long[] set = {-1};
++        BlockPos[] from = {null}, last = {null};
++        double[] most = {0};
++        NativeNetherCoverageGameTests.crossed(context, f, name, stand -> { }, stand -> { set[0] = context.getTick(); from[0] = f.player().getBlockPos().toImmutable(); }, () -> {
++            var player = f.player();
++            boolean there = player != null && player.isAlive() && player.getServerWorld().getRegistryKey() == World.NETHER;
++            if (there) {
++                last[0] = player.getBlockPos().toImmutable();
++                most[0] = Math.max(most[0], Math.hypot(last[0].getX() - from[0].getX(), last[0].getZ() - from[0].getZ()));
++                if (context.getTick() - set[0] < 6000) throw new net.minecraft.test.GameTestException("Searching");
++            }
++            KindredMod.LOGGER.info("V5TRIAL {}: from {}, {} ticks, {}, {} out at the end, {} at the most, fortress {}", name, from[0].toShortString(), context.getTick() - set[0],
++                    player == null || !player.isAlive() ? "DIED" : there ? "searching" : "left the Nether", String.format(java.util.Locale.ROOT, "%.0f", Math.hypot(last[0].getX() - from[0].getX(), last[0].getZ() - from[0].getZ())),
++                    String.format(java.util.Locale.ROOT, "%.0f", most[0]), NativeNetherCoverageGameTests.progress(f));
++            f.runtime.stop();
++        });
++    }
++}
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/audit/TestStructurePlacerMixin.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/audit/TestStructurePlacerMixin.java
+index 56d2f6505..4c9896365 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/audit/TestStructurePlacerMixin.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/audit/TestStructurePlacerMixin.java
+@@ -29,6 +29,8 @@ import java.util.Optional;
+ abstract class TestStructurePlacerMixin {
+     @Shadow @Final private BlockPos.Mutable mutablePos;
+ 
++    private static final boolean[] FIXED = {false}; // THROWAWAY
++
+     /** The reach of the test being placed, while its placing runs, for the plot box the placer steps by. */
+     private static final ThreadLocal<int[]> PLACING = new ThreadLocal<>();
+ 
+@@ -36,6 +38,7 @@ abstract class TestStructurePlacerMixin {
+     private Optional<GameTestState> kindred$withItsReach(GameTestState state, Operation<Optional<GameTestState>> original) {
+         int[] reach = FixtureReach.reservation(state.getTemplatePath());
+         // Its west reach left free behind it in the row, and its plot stood its north reach into the row.
++        if (!FIXED[0]) { FIXED[0] = true; String o = System.getenv().getOrDefault("V5_AT", "400000"); mutablePos.set(Integer.parseInt(o), mutablePos.getY(), Integer.parseInt(o)); } // THROWAWAY
+         mutablePos.move(reach[0], 0, reach[2]);
+         PLACING.set(reach);
+         try {
+diff --git a/companion-server-adapter/src/gametest/resources/fabric.mod.json b/companion-server-adapter/src/gametest/resources/fabric.mod.json
+index 19e1f61b8..c0a40f08b 100644
+--- a/companion-server-adapter/src/gametest/resources/fabric.mod.json
++++ b/companion-server-adapter/src/gametest/resources/fabric.mod.json
+@@ -462,6 +462,7 @@
+       "dev.kindred.fabric.NativeSealsOnceGameTests",
+       "dev.kindred.fabric.NativeFightsFromDigGameTests",
+       "dev.kindred.fabric.NativeShutInGameTests",
++      "dev.kindred.fabric.V5TrialGameTests",
+       "dev.kindred.fabric.NativeStandLetGoGameTests",
+       "dev.kindred.fabric.NativeUnreachedFoeGameTests",
+       "dev.kindred.fabric.NativeLowFoeGameTests",
+diff --git a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+index 22409466a..47e70ed5a 100644
+--- a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
++++ b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+@@ -31,6 +31,54 @@
+  ],
+  "elsewhere_enforced": true,
+  "nether": {
++  "v5trialgametests.pace0": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace1": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace2": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace3": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace4": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace5": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace6": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace7": [
++   24,
++   24,
++   24,
++   24
++  ],
+   "nativealightgoesongametests.alightwithnothingtoputitoutitwalksonoutoftheblazessight": [
+    44,
+    32
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+index 812b36ffd..41a801627 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+@@ -1223,6 +1223,7 @@ final class StrongholdLeg {
+      */
+     void taskStarted(PortalRunCampaign.Task task) {
+         if (task == null || !task.equals(pickaxeStep)) elsewhere(); // F-25c6n31.
++        stepUnderWay = task;
+         searchWalks.started(task); // One of the search's own, for its turn back to end (F-25c6v).
+         runningOnward = task != null && task == givenOnward ? task : null;
+         runningLook = task != null && task.equals(heldLook) ? task : null;
+@@ -1240,6 +1241,7 @@ final class StrongholdLeg {
+     void taskEnded(PortalRunCampaign.Task task) { over(task, false); }
+ 
+     private void over(PortalRunCampaign.Task task, boolean completed) {
++        stepUnderWay = null;
+         if (task != null && task == runningOnward) runningOnward = null;
+         // The hold's look walked to its end (F-25c4ea1): what it found is asked on the next pass. Refused, or cut short by a mob or the night, it is no look.
+         if (task != null && task == runningLook) {
+@@ -5797,6 +5799,9 @@ final class StrongholdLeg {
+             if (!covering || !turned.pending()) exploreSince = campaign.lastTick();
+         }
+         long now = campaign.lastTick();
++        // Once a pass, on the ground too: a jump's time begins with its first look in the air (F-25c6v5).
++        boolean inTheAir = turns == 0 && searchAir.holds(now, PortalRunCampaign.inTheAir(player));
++        if (turns == 0 && !PortalRunCampaign.inTheAir(player)) searchAirSaid = false;
+         explored.add(net.minecraft.util.math.ChunkPos.toLong(feet.getX() >> 4, feet.getZ() >> 4));
+         if (turns == 0 && editOnlyPasses > 0) editOnlyPasses--;
+         double gained = along(exploreFrom, feet);
+@@ -5954,9 +5959,12 @@ final class StrongholdLeg {
+                 return made;
+             }
+         }
++        // Asked in mid-jump the planners answer nothing, which is not "no way on" (F-25c6v5): it lands first.
++        if (inTheAir) return Optional.of(landsFirst(player, what));
+         // No way on along this heading at all, not even through the rock: another heading from here. With none on any,
+         // a moment to look round, never nothing: the campaign's last resort is a jump down, and in the Nether that
+         // led toward the lava sea (staged End run 7).
++        if (covering) KindredMod.LOGGER.info("V4|{}|{}|{}|{}|{}|{}|{}", player.getName().getString(), now, turns, heading.asString(), PortalRunCampaign.inTheAir(player), feet.toShortString(), tried.size()); // THROWAWAY
+         if (turns == 0) tried.add(heading.getOpposite());
+         tried.add(heading);
+         exploreFrom = null;
+@@ -5981,6 +5989,26 @@ final class StrongholdLeg {
+         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));
+     }
+ 
++    /** A look for the way on taken in the air, on the search across the Nether, and whether it was said for this jump (F-25c6v5). */
++    private final dev.kindred.core.route.AirHold searchAir = new dev.kindred.core.route.AirHold();
++    private boolean searchAirSaid;
++    /** The step under way, of whatever kind; null between two. */
++    private PortalRunCampaign.Task stepUnderWay;
++
++    /**
++     * In plain terms: a player looking for a fortress doesn't change its mind about the way in the middle of a jump.
++     *
++     * Technical: F-25c6v5. {@link #explore} is asked as the player walks. In the air {@code buildRoute} answers nothing, and with a drop ahead the tunnel does too;
++     * taken for no way on, the heading was given up and the unseen ground it was after counted as missed: 464 of 1,085 turns in thirty games at the least.
++     * The step under way goes on as it is; a skill that runs is not ended by an answer in any case. With none, it waits until it stands, and neither steers nor turns.
++     */
++    private PortalRunCampaign.Task landsFirst(ServerPlayerEntity player, String what) {
++        if (!searchAirSaid) KindredMod.LOGGER.info("F-25c6v5: {} in the air at {}, no way on {} to be seen from there for {}: lands first, {}", player.getName().getString(),
++                player.getBlockPos().toShortString(), heading.asString(), what, stepUnderWay == null ? "no step under way" : "goes on with: " + stepUnderWay.label());
++        searchAirSaid = true;
++        return stepUnderWay != null ? stepUnderWay : new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1", "landed", "true"), "Explore: land first");
++    }
++
+     /** Twelve blocks or more on along the heading, by the cheapest way with digging, bridging and pillaring. */
+     private Optional<PortalRunCampaign.Task> makeWay(NativePlayerBody body, int floor, String what) {
+         BlockPos from = body.entity().getBlockPos();

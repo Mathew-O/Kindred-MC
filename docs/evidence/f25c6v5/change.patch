@@ -1,0 +1,66 @@
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+index 812b36ffd..4843cc169 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+@@ -1223,6 +1223,7 @@ final class StrongholdLeg {
+      */
+     void taskStarted(PortalRunCampaign.Task task) {
+         if (task == null || !task.equals(pickaxeStep)) elsewhere(); // F-25c6n31.
++        stepUnderWay = task;
+         searchWalks.started(task); // One of the search's own, for its turn back to end (F-25c6v).
+         runningOnward = task != null && task == givenOnward ? task : null;
+         runningLook = task != null && task.equals(heldLook) ? task : null;
+@@ -1240,6 +1241,7 @@ final class StrongholdLeg {
+     void taskEnded(PortalRunCampaign.Task task) { over(task, false); }
+ 
+     private void over(PortalRunCampaign.Task task, boolean completed) {
++        stepUnderWay = null;
+         if (task != null && task == runningOnward) runningOnward = null;
+         // The hold's look walked to its end (F-25c4ea1): what it found is asked on the next pass. Refused, or cut short by a mob or the night, it is no look.
+         if (task != null && task == runningLook) {
+@@ -5797,6 +5799,9 @@ final class StrongholdLeg {
+             if (!covering || !turned.pending()) exploreSince = campaign.lastTick();
+         }
+         long now = campaign.lastTick();
++        // Once a pass, on the ground too: a jump's time begins with its first look in the air (F-25c6v5).
++        boolean inTheAir = turns == 0 && searchAir.holds(now, PortalRunCampaign.inTheAir(player));
++        if (turns == 0 && !PortalRunCampaign.inTheAir(player)) searchAirSaid = false;
+         explored.add(net.minecraft.util.math.ChunkPos.toLong(feet.getX() >> 4, feet.getZ() >> 4));
+         if (turns == 0 && editOnlyPasses > 0) editOnlyPasses--;
+         double gained = along(exploreFrom, feet);
+@@ -5954,6 +5959,8 @@ final class StrongholdLeg {
+                 return made;
+             }
+         }
++        // Asked in mid-jump the planners answer nothing, which is not "no way on" (F-25c6v5): it lands first.
++        if (inTheAir) return Optional.of(landsFirst(player, what));
+         // No way on along this heading at all, not even through the rock: another heading from here. With none on any,
+         // a moment to look round, never nothing: the campaign's last resort is a jump down, and in the Nether that
+         // led toward the lava sea (staged End run 7).
+@@ -5981,6 +5988,26 @@ final class StrongholdLeg {
+         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));
+     }
+ 
++    /** A look for the way on taken in the air, on the search across the Nether, and whether it was said for this jump (F-25c6v5). */
++    private final dev.kindred.core.route.AirHold searchAir = new dev.kindred.core.route.AirHold();
++    private boolean searchAirSaid;
++    /** The step under way, of whatever kind; null between two. */
++    private PortalRunCampaign.Task stepUnderWay;
++
++    /**
++     * In plain terms: a player looking for a fortress doesn't change its mind about the way in the middle of a jump.
++     *
++     * Technical: F-25c6v5. {@link #explore} is asked as the player walks. In the air {@code buildRoute} answers nothing, and with a drop ahead the tunnel does too;
++     * taken for no way on, the heading was given up and the unseen ground it was after counted as missed: 464 of 1,085 turns in thirty games at the least.
++     * The step under way goes on as it is; a skill that runs is not ended by an answer in any case. With none, it waits until it stands, and neither steers nor turns.
++     */
++    private PortalRunCampaign.Task landsFirst(ServerPlayerEntity player, String what) {
++        if (!searchAirSaid) KindredMod.LOGGER.info("F-25c6v5: {} in the air at {}, no way on {} to be seen from there for {}: lands first, {}", player.getName().getString(),
++                player.getBlockPos().toShortString(), heading.asString(), what, stepUnderWay == null ? "no step under way" : "goes on with: " + stepUnderWay.label());
++        searchAirSaid = true;
++        return stepUnderWay != null ? stepUnderWay : new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1", "landed", "true"), "Explore: land first");
++    }
++
+     /** Twelve blocks or more on along the heading, by the cheapest way with digging, bridging and pillaring. */
+     private Optional<PortalRunCampaign.Task> makeWay(NativePlayerBody body, int floor, String what) {
+         BlockPos from = body.entity().getBlockPos();

@@ -1,0 +1,240 @@
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/audit/TestStructurePlacerMixin.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/audit/TestStructurePlacerMixin.java
+index 56d2f6505..4c9896365 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/audit/TestStructurePlacerMixin.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/audit/TestStructurePlacerMixin.java
+@@ -29,6 +29,8 @@ import java.util.Optional;
+ abstract class TestStructurePlacerMixin {
+     @Shadow @Final private BlockPos.Mutable mutablePos;
+ 
++    private static final boolean[] FIXED = {false}; // THROWAWAY
++
+     /** The reach of the test being placed, while its placing runs, for the plot box the placer steps by. */
+     private static final ThreadLocal<int[]> PLACING = new ThreadLocal<>();
+ 
+@@ -36,6 +38,7 @@ abstract class TestStructurePlacerMixin {
+     private Optional<GameTestState> kindred$withItsReach(GameTestState state, Operation<Optional<GameTestState>> original) {
+         int[] reach = FixtureReach.reservation(state.getTemplatePath());
+         // Its west reach left free behind it in the row, and its plot stood its north reach into the row.
++        if (!FIXED[0]) { FIXED[0] = true; String o = System.getenv().getOrDefault("V5_AT", "400000"); mutablePos.set(Integer.parseInt(o), mutablePos.getY(), Integer.parseInt(o)); } // THROWAWAY
+         mutablePos.move(reach[0], 0, reach[2]);
+         PLACING.set(reach);
+         try {
+diff --git a/companion-server-adapter/src/gametest/resources/fabric.mod.json b/companion-server-adapter/src/gametest/resources/fabric.mod.json
+index 19e1f61b8..c0a40f08b 100644
+--- a/companion-server-adapter/src/gametest/resources/fabric.mod.json
++++ b/companion-server-adapter/src/gametest/resources/fabric.mod.json
+@@ -462,6 +462,7 @@
+       "dev.kindred.fabric.NativeSealsOnceGameTests",
+       "dev.kindred.fabric.NativeFightsFromDigGameTests",
+       "dev.kindred.fabric.NativeShutInGameTests",
++      "dev.kindred.fabric.V5TrialGameTests",
+       "dev.kindred.fabric.NativeStandLetGoGameTests",
+       "dev.kindred.fabric.NativeUnreachedFoeGameTests",
+       "dev.kindred.fabric.NativeLowFoeGameTests",
+diff --git a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+index 22409466a..47e70ed5a 100644
+--- a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
++++ b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+@@ -31,6 +31,54 @@
+  ],
+  "elsewhere_enforced": true,
+  "nether": {
++  "v5trialgametests.pace0": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace1": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace2": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace3": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace4": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace5": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace6": [
++   24,
++   24,
++   24,
++   24
++  ],
++  "v5trialgametests.pace7": [
++   24,
++   24,
++   24,
++   24
++  ],
+   "nativealightgoesongametests.alightwithnothingtoputitoutitwalksonoutoftheblazessight": [
+    44,
+    32
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+index c41cf6ba5..8b0b23283 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+@@ -11728,9 +11728,21 @@ final class PortalRunCampaign {
+      * a walk up to the first change it makes, or that change. {@code needEdit} refuses a way that only walks, for a
+      * caller whose walk there has just failed.
+      */
++    static String V4 = ""; static java.util.function.Supplier<String> V6; // THROWAWAY
++    private String v6(NativePlayerBody body, ServerWorld world, BlockPos feet, BlockPos target, java.util.function.Predicate<BlockPos> goal, boolean needEdit, int blocks) { // THROWAWAY: planned anew, nothing of it used
++        long t = System.nanoTime();
++        var route = new NativeRoutePlanner(new NativeNavigator(world), new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks)).find(feet, target, goal, ROUTE_NODES, 48);
++        long us = (System.nanoTime() - t) / 1000;
++        double here = Math.sqrt(feet.getSquaredDistance(target)), end = route.steps().isEmpty() ? here : Math.sqrt(route.steps().getLast().to().getSquaredDistance(target));
++        BlockPos to = route.steps().isEmpty() ? feet : route.steps().getLast().to();
++        return "anew steps=" + route.steps().size() + " whole=" + route.complete() + " edit=" + route.firstEdit() + " first=" + (route.steps().isEmpty() ? "none" : route.steps().getFirst().kind()) + " wantsEdit=" + needEdit + " nearer=" + String.format(java.util.Locale.ROOT, "%.1f", here - end)
++                + " off=" + Math.max(Math.abs(to.getX() - feet.getX()), Math.abs(to.getZ() - feet.getZ())) + " blocks=" + blocks + " nodes=" + route.expanded() + " us=" + us;
++    }
+     Optional<Task> buildRoute(NativePlayerBody body, BlockPos target, java.util.function.Predicate<BlockPos> goal, boolean needEdit, String label) {
+         standing(body);
+         var player = body.entity();
++        V4 = ""; V6 = null;
++        if (inTheAir(player)) V4 = "in the air";
+         if (inTheAir(player)) return Optional.empty(); // Mid-jump: plan on landing.
+         var world = player.getServerWorld();
+         BlockPos feet = SupportLevel.standsIn(player); // Not the soul sand it stands on (F-25c6n11a).
+@@ -11754,6 +11766,9 @@ final class PortalRunCampaign {
+                     wayCells.clear();
+                     wayCells.addAll(way);
+                 }
++                { final int b = blocks; final var m = memo; long age = world.getTime() - memo.v6at.getOrDefault(feet.asLong(), -1L); // THROWAWAY
++                V4 = "memo age=" + age + " row=" + memo.failures + " left=" + (memo.until - world.getTime()) + " cell=" + feet.toShortString() + " first=" + memo.from.toShortString();
++                if (world.getTime() - memo.v6asked.getOrDefault(feet.asLong(), -1000L) >= 100) V6 = () -> { m.v6asked.put(feet.asLong(), world.getTime()); return v6(body, world, feet, target, goal, needEdit, b); }; }
+                 return served;
+             }
+         }
+@@ -11765,6 +11780,8 @@ final class PortalRunCampaign {
+             wayCells.clear();
+             wayCells.addAll(held.way);
+             if (held.edits) lastRouteEdit = held.task.orElse(null); // As planning it again would: its failure sets its cell aside.
++            { final int b = blocks; final var h = held; V4 = "kept age=" + (world.getTime() - (held.until - HELD_TICKS)) + " cell=" + feet.toShortString(); // THROWAWAY
++            if (world.getTime() - h.v6asked >= 100) V6 = () -> { h.v6asked = world.getTime(); return v6(body, world, feet, target, goal, needEdit, b); }; }
+             return held.task;
+         }
+         var allowance = new NativeRoutePlanner.Allowance(cell -> diggableLater(body, cell), cell -> !blocked(cell), blocks);
+@@ -11784,6 +11801,7 @@ final class PortalRunCampaign {
+         if (millis >= 20) KindredMod.LOGGER.info("{} planned a way toward {} in {} ms ({} positions, {})", player.getName().getString(),
+                 target.toShortString(), millis, route.expanded(), route.complete() ? "complete" : "partial");
+         var task = routeTask(body, route, needEdit, label);
++        V4 = "planned steps=" + route.steps().size() + " whole=" + route.complete() + " edit=" + route.firstEdit() + " first=" + (route.steps().isEmpty() ? "none" : route.steps().getFirst().kind()) + " wantsEdit=" + needEdit + " blocks=" + blocks + " nodes=" + route.expanded(); // THROWAWAY
+         var judged = judgePlan(player, world, feet, target, needEdit, label, inputs, route);
+         if (judged != null) {
+             judged.tasks.put(feet.asLong(), task);
+@@ -11813,6 +11831,7 @@ final class PortalRunCampaign {
+         /** Its step is the change the way needs at once, {@link #lastRouteEdit} while it is asked for. */
+         final boolean edits;
+         final long until;
++        long v6asked = -1000; // THROWAWAY
+ 
+         HeldPlan(ServerWorld world, BlockPos feet, BlockPos target, boolean needEdit, String label, PlanInputs inputs, int slots,
+                  Predicate<Item> first, Predicate<Item> never, Optional<Task> task, Set<Long> way, boolean edits) {
+@@ -12009,6 +12028,7 @@ final class PortalRunCampaign {
+         /** The way's cells ({@link #wayCells}) each judged cell's plan kept from torches, put back when its task is given again. */
+         final Map<Long, Set<Long>> ways = new HashMap<>();
+         final Set<Long> servedFrom = new HashSet<>();
++        final Map<Long, Long> v6at = new HashMap<>(), v6asked = new HashMap<>(); // THROWAWAY
+         double best;
+         int failures, served;
+         long until;
+@@ -12098,6 +12118,7 @@ final class PortalRunCampaign {
+         long wait = Math.min((long) FUTILE_FIRST << Math.min(memo.failures - 1, 16), FUTILE_MAX);
+         memo.until = world.getTime() + wait;
+         memo.near.put(feet.asLong(), near(world, feet));
++        memo.v6at.put(feet.asLong(), world.getTime()); // THROWAWAY
+         KindredMod.LOGGER.info("{} route toward {} futile (partial, no gain; ends {} blocks off, it has stood {} off) {} in a row: no plan for {} s",
+                 player.getName().getString(), target.toShortString(), String.format(java.util.Locale.ROOT, "%.1f", end),
+                 String.format(java.util.Locale.ROOT, "%.1f", best), memo.failures, wait / 20);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+index 812b36ffd..0e6c7cd12 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+@@ -1223,6 +1223,7 @@ final class StrongholdLeg {
+      */
+     void taskStarted(PortalRunCampaign.Task task) {
+         if (task == null || !task.equals(pickaxeStep)) elsewhere(); // F-25c6n31.
++        stepUnderWay = task;
+         searchWalks.started(task); // One of the search's own, for its turn back to end (F-25c6v).
+         runningOnward = task != null && task == givenOnward ? task : null;
+         runningLook = task != null && task.equals(heldLook) ? task : null;
+@@ -1240,6 +1241,7 @@ final class StrongholdLeg {
+     void taskEnded(PortalRunCampaign.Task task) { over(task, false); }
+ 
+     private void over(PortalRunCampaign.Task task, boolean completed) {
++        stepUnderWay = null;
+         if (task != null && task == runningOnward) runningOnward = null;
+         // The hold's look walked to its end (F-25c4ea1): what it found is asked on the next pass. Refused, or cut short by a mob or the night, it is no look.
+         if (task != null && task == runningLook) {
+@@ -5797,6 +5799,9 @@ final class StrongholdLeg {
+             if (!covering || !turned.pending()) exploreSince = campaign.lastTick();
+         }
+         long now = campaign.lastTick();
++        // Once a pass, on the ground too: a jump's time begins with its first look in the air (F-25c6v5).
++        boolean inTheAir = turns == 0 && searchAir.holds(now, PortalRunCampaign.inTheAir(player));
++        if (turns == 0 && !PortalRunCampaign.inTheAir(player)) searchAirSaid = false;
+         explored.add(net.minecraft.util.math.ChunkPos.toLong(feet.getX() >> 4, feet.getZ() >> 4));
+         if (turns == 0 && editOnlyPasses > 0) editOnlyPasses--;
+         double gained = along(exploreFrom, feet);
+@@ -5954,9 +5959,13 @@ final class StrongholdLeg {
+                 return made;
+             }
+         }
++        // Asked in mid-jump the planners answer nothing, which is not "no way on" (F-25c6v5): it lands first.
++        if (inTheAir) return Optional.of(landsFirst(player, what));
+         // No way on along this heading at all, not even through the rock: another heading from here. With none on any,
+         // a moment to look round, never nothing: the campaign's last resort is a jump down, and in the Nether that
+         // led toward the lava sea (staged End run 7).
++        if (covering) { String why = turns == 0 ? PortalRunCampaign.V4 : "not asked", anew = turns == 0 && PortalRunCampaign.V6 != null ? PortalRunCampaign.V6.get() : "-"; // THROWAWAY
++            KindredMod.LOGGER.info("V4|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", player.getName().getString(), now, turns, heading.asString(), PortalRunCampaign.inTheAir(player), feet.toShortString(), tried.size(), why, anew, editOnlyPasses, makePasses, campaign.digRefusal()); }
+         if (turns == 0) tried.add(heading.getOpposite());
+         tried.add(heading);
+         exploreFrom = null;
+@@ -5981,6 +5990,26 @@ final class StrongholdLeg {
+         return Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way on"));
+     }
+ 
++    /** A look for the way on taken in the air, on the search across the Nether, and whether it was said for this jump (F-25c6v5). */
++    private final dev.kindred.core.route.AirHold searchAir = new dev.kindred.core.route.AirHold();
++    private boolean searchAirSaid;
++    /** The step under way, of whatever kind; null between two. */
++    private PortalRunCampaign.Task stepUnderWay;
++
++    /**
++     * In plain terms: a player looking for a fortress doesn't change its mind about the way in the middle of a jump.
++     *
++     * Technical: F-25c6v5. {@link #explore} is asked as the player walks. In the air {@code buildRoute} answers nothing, and with a drop ahead the tunnel does too;
++     * taken for no way on, the heading was given up and the unseen ground it was after counted as missed: 464 of 1,085 turns in thirty games at the least.
++     * The step under way goes on as it is; a skill that runs is not ended by an answer in any case. With none, it waits until it stands, and neither steers nor turns.
++     */
++    private PortalRunCampaign.Task landsFirst(ServerPlayerEntity player, String what) {
++        if (!searchAirSaid) KindredMod.LOGGER.info("F-25c6v5: {} in the air at {}, no way on {} to be seen from there for {}: lands first, {}", player.getName().getString(),
++                player.getBlockPos().toShortString(), heading.asString(), what, stepUnderWay == null ? "no step under way" : "goes on with: " + stepUnderWay.label());
++        searchAirSaid = true;
++        return stepUnderWay != null ? stepUnderWay : new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1", "landed", "true"), "Explore: land first");
++    }
++
+     /** Twelve blocks or more on along the heading, by the cheapest way with digging, bridging and pillaring. */
+     private Optional<PortalRunCampaign.Task> makeWay(NativePlayerBody body, int floor, String what) {
+         BlockPos from = body.entity().getBlockPos();
