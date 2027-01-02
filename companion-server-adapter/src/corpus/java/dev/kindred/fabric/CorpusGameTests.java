@@ -65,6 +65,33 @@ public final class CorpusGameTests implements FabricGameTest {
     static final int CLOCK_TOLERANCE = 200;
     static final int SPACER_WIDTH = 90, SPACER_DEPTH = 130;
 
+    private static boolean hitLinesOn;
+
+    /** Throwaway telemetry: a line for every hurt a player gives or takes. It changes nothing. */
+    private static synchronized void hitLines() {
+        if (hitLinesOn) return;
+        hitLinesOn = true;
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) ->
+                hitLine("hurt", entity, source, base, taken, blocked));
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
+                hitLine("died", entity, source, -1, -1, false));
+    }
+
+    private static void hitLine(String what, net.minecraft.entity.LivingEntity entity, net.minecraft.entity.damage.DamageSource source, float base, float taken, boolean blocked) {
+        var by = source.getAttacker();
+        boolean gives = by instanceof net.minecraft.server.network.ServerPlayerEntity;
+        if (!gives && !(entity instanceof net.minecraft.server.network.ServerPlayerEntity)) return;
+        var player = (net.minecraft.server.network.ServerPlayerEntity) (gives ? by : entity);
+        var other = gives ? entity : by;
+        boolean critical = gives && player.fallDistance > 0 && !player.isOnGround() && !player.isClimbing() && !player.isTouchingWater() && !player.isSprinting();
+        KindredMod.LOGGER.info("KHIT {} {} {} {} other={} how={} weapon={} base={} taken={} blocked={} critical={} distance={} health={} otherHealth={} armour={}",
+                player.getGameProfile().getName(), player.getServer().getTicks(), gives ? "gives" : "takes", what,
+                other == null ? "none" : net.minecraft.registry.Registries.ENTITY_TYPE.getId(other.getType()).getPath(), source.getName(),
+                net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).getPath(), base, taken, blocked, critical,
+                other == null ? -1 : Math.round(player.distanceTo(other) * 100) / 100.0, player.getHealth(),
+                other instanceof net.minecraft.entity.LivingEntity living ? living.getHealth() : -1, player.getArmor());
+    }
+
     @CustomTestProvider
     public Collection<TestFunction> scenes() {
         var tests = new ArrayList<TestFunction>();
@@ -113,6 +140,10 @@ public final class CorpusGameTests implements FabricGameTest {
                     tests.add(new TestFunction(batch, "corpus." + id, "kindred_corpus:corpus/" + id,
                             BlockRotation.NONE, ticks + 600, 0L, true, false, 1, 1, true, context -> {
                                 KindredMod.LOGGER.info("Corpus scene {} placed at {}", id, context.getAbsolutePos(net.minecraft.util.math.BlockPos.ORIGIN).toShortString());
+                                // The join-shield count (throwaway): KINDRED_CORPUS_DRY waits that long beside the scene first.
+                                String dry = System.getenv("KINDRED_CORPUS_DRY");
+                                if (dry != null && !dry.isBlank()) scene.addProperty("dryTicks", Integer.parseInt(dry.trim()));
+                                hitLines();
                                 ReplayGameTests.play(context, scene, id, 1, ticks);
                             }));
                 }

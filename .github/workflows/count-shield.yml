@@ -1,0 +1,45 @@
+# Throwaway (Simulation): the join shield's count. Never merged. Rule: docs/simulation-fidelity/join-shield.md on claude/join-shield-page-0102.
+name: Join shield count
+on:
+  push:
+    branches: [claude/join-shield-count-0102]
+permissions:
+  contents: read
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        run: [1, 2, 3, 4, 5, 6]
+        side: [without, with]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Run the sample once, from an empty world
+        run: |
+          set -u; mkdir -p out; A=companion-server-adapter
+          export KINDRED_CORPUS_ONLY=$(python3 -c "import json;print(','.join(json.load(open('sample.json'))['scenes']))")
+          if [ "${{ matrix.side }}" = with ]; then export KINDRED_CORPUS_DRY=80; fi
+          bash ./gradlew --max-workers=2 :$A:corpusClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          for try in 1 2; do
+            bash ./gradlew --max-workers=2 :$A:runCorpus > out/run-$try.log 2>&1 || true
+            if [ -f $A/build/corpus-results.xml ]; then cp $A/build/corpus-results.xml out/results.xml; grep -a -m1 "required tests" out/run-$try.log; break; fi
+            echo "try $try made no result"
+          done
+          gzip -f out/run-*.log; test -f out/results.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: js-${{ matrix.side }}-${{ matrix.run }}
+          path: out/
+          retention-days: 14
