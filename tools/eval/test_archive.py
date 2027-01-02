@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 from archive import (package, digest, artifact_source, remote_base, local_raw, Hub, is_candidate, relabelled,
-                     ROW_SCHEMA, relabel)
+                     ROW_SCHEMA, relabel, checked)
 
 
 class ArchiveTests(unittest.TestCase):
@@ -121,6 +121,22 @@ class ArchiveTests(unittest.TestCase):
                                  "jarSha256Changed": 1, "revisionBefore": "before", "revisionAfter": "after"})
         self.assertEqual(written, {"github/0/1-a.json": dict(current, episodes=[dict(current["episodes"][0],
                                                                                    jarSha256V1=None)])})
+
+    def test_hand_overs_come_from_the_console_and_no_line_is_kept(self):
+        console = ("[10:00:00] [Server thread/INFO]: Kindred handed over an iron sword for Sol\n"
+                   "[10:00:01] [Server thread/INFO]: Kindred picked up 1 minecraft:iron_sword\n")
+        self.write({"1/run.json": {"exit": 0}, "1/console.txt": console, "2/run.json": {"exit": 0}})
+        self.source["sourceSha256"] = digest(self.raw)
+        data = self.pack()
+        self.assertEqual(data["episodes"][0]["handOvers"],
+                         [{"item": "iron_sword", "recorded": True, "verified": False, "firstHolder": "giver", "seconds": 1}])
+        self.assertNotIn("handOvers", data["episodes"][1])
+        self.assertNotIn("Kindred", self.catalog.read_text())
+        before = dict(data, episodes=[{k: v for k, v in r.items() if k != "handOvers"} for r in data["episodes"]])
+        self.assertEqual(checked(before, self.raw), data)
+        self.assertIsNone(checked(data, self.raw))
+        with self.assertRaisesRegex(ValueError, "digest"):
+            checked(dict(before, source=dict(self.source, sourceSha256="0" * 64)), self.raw)
 
     def test_current_id_and_missing_result(self):
         self.write({"build.json": {"scenario": "test"}, "101/run.json": {"exit": 0},

@@ -16,6 +16,8 @@ import subprocess
 import tempfile
 import zipfile
 
+import hand_overs
+
 REPO = "Mathew-O/Kindred-MC"
 PREFIXES = ("e40-seed-", "e40-trial-", "e40-summary-", "kindred-eval-")
 EXACT = {"e40-plan", "episode-verification"}
@@ -136,6 +138,29 @@ def episode_row(z, root, source, names):
     }
 
 
+def with_hand_overs(z, root, row):
+    """The row with each recorded hand-over checked against the run's console (F-26g); as it was when there is none.
+
+    The console stays out of the bundle: what is kept of it is the item, who had it first by role, and the seconds."""
+    name = str(root / "console.txt")
+    if name not in z.NameToInfo:
+        return row
+    with z.open(name) as console:
+        found = hand_overs.hand_overs(line.decode("utf-8", "replace") for line in console)
+    return {**row, "handOvers": found}
+
+
+def checked(catalog, raw):
+    """The catalog with hand-overs read from its source artifact, or None when it has no console to read them from."""
+    source = catalog["source"]
+    if digest(raw) != source["sourceSha256"]:
+        raise ValueError("GitHub artifact digest mismatch")
+    with zipfile.ZipFile(raw) as z:
+        rows = [r if "handOvers" in r else with_hand_overs(z, PurePosixPath(r["sourceKey"][len(source["key"]) + 1:]), r)
+                for r in catalog["episodes"]]
+    return {**catalog, "episodes": rows} if rows != catalog["episodes"] else None
+
+
 def package(raw, bundle, catalog_file, source):
     """Copy allowlisted data and emit a catalog. Never extract to disk."""
     with zipfile.ZipFile(raw) as z:
@@ -163,7 +188,7 @@ def package(raw, bundle, catalog_file, source):
         rows, issues = [], []
         for root in sorted(roots):
             try:
-                rows.append(episode_row(z, root, source, keep))
+                rows.append(with_hand_overs(z, root, episode_row(z, root, source, keep)))
             except (ValueError, TypeError, KeyError, AttributeError):
                 issues.append({"path": str(root), "issue": "invalid episode metadata"})
         if not roots and source.get("expectsEpisodes"):
@@ -422,6 +447,52 @@ def relabel(hub, work):
     return stats
 
 
+def check_hand_overs(hub, work):
+    """Adds the checked hand-overs to catalogs archived without them, while GitHub still keeps their artifacts."""
+    stats = {"checked": 0, "alreadyChecked": 0, "noConsole": 0, "artifactGone": 0, "failed": 0,
+             **hand_overs.tally([]), "revisionBefore": hub.head}
+    sources = {a["id"]: a for a in github_sources()}
+    batch = []
+
+    def flush():
+        if batch:
+            stats["checked"] += hub.replace(batch)
+            for _, p in batch:
+                p.unlink()
+            batch.clear()
+
+    for path in sorted(p for p in hub.files if p.startswith("github/") and p.endswith(".json")):
+        try:
+            with tempfile.TemporaryDirectory(dir=work) as fetched:
+                catalog = json.loads(hub.fetch(path, fetched).read_text(encoding="utf-8"))
+                if all("handOvers" in r for r in catalog["episodes"]):
+                    stats["alreadyChecked"] += 1
+                    continue
+                artifact = sources.get(catalog["source"]["artifactId"])
+                if artifact is None or artifact["expired"]:
+                    stats["artifactGone"] += 1
+                    continue
+                raw = Path(fetched) / "source.zip"
+                github_api(f"repos/{REPO}/actions/artifacts/{artifact['id']}/zip", raw)
+                new = checked(catalog, raw)
+            if new is None:
+                stats["noConsole"] += 1
+                continue
+            local = work / PurePosixPath(path).name
+            local.write_text(json.dumps(new, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            batch.append((path, local))
+            for k, n in hand_overs.tally([h for r in new["episodes"] for h in r.get("handOvers", [])]).items():
+                stats[k] += n
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
+            print(f"Could not check {path}: {type(exc).__name__}", flush=True)
+            stats["failed"] += 1
+        if len(batch) >= 100:
+            flush()
+    flush()
+    stats["revisionAfter"] = hub.head
+    return stats
+
+
 def report(title, stats):
     print(json.dumps(stats, indent=2), flush=True)
     if os.getenv("GITHUB_STEP_SUMMARY"):
@@ -436,6 +507,7 @@ def main():
     parser.add_argument("--local-build", type=Path, help="archive one finalized local build instead of GitHub")
     parser.add_argument("--inventory-only", action="store_true", help="list eligible GitHub artifacts without Hub access")
     parser.add_argument("--relabel", action="store_true", help="rewrite archived catalogs to the current row schema")
+    parser.add_argument("--check-hand-overs", action="store_true", help="add checked hand-overs to catalogs archived without them")
     parser.add_argument("--cap-bytes", type=int, default=DEFAULT_CAP)
     args = parser.parse_args()
     if args.local_build and args.inventory_only:
@@ -452,10 +524,10 @@ def main():
     if not (0 < args.cap_bytes <= DEFAULT_CAP):
         parser.error("cap must be positive and at most 80 GB")
     hub = Hub(repo, token, args.cap_bytes)
-    if args.relabel:
+    if args.relabel or args.check_hand_overs:
         with tempfile.TemporaryDirectory() as temp:
-            stats = relabel(hub, Path(temp))
-        report("Private training evidence relabel", stats)
+            stats = (relabel if args.relabel else check_hand_overs)(hub, Path(temp))
+        report("Private training evidence " + ("relabel" if args.relabel else "hand-overs"), stats)
         if stats["failed"]:
             raise SystemExit(1)
         return
