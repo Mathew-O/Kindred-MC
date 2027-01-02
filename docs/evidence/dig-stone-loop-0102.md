@@ -32,3 +32,18 @@ The rule would also cover Echo's refused pillar in the same game. It would not c
 ## Not shown
 
 Why no first step existed (the blocks round Sol were not read), and how often either fault happens outside this game.
+
+## The repair's bar (E-08c1), written before any repair
+
+2027-01-02. Means only: a player below the floor that needs stone climbs out by `backUp` before it is sent on a walk. The retry rule is a separate change.
+
+**Staged case** (`NativeBuildBelowFloorGameTests`): three cobblestone to build and none held; the player at the foot of a one-wide shaft, four below the floor and two out from the build. On `c8967efe3` it fails, 3 of 3 locally: the wall is never begun, and one run asks for the walk over 2,000 times.
+
+| # | Measure | Bar |
+| --- | --- | --- |
+| 1 | Staged case on main, counted | fails at least 14 of 20 |
+| 2 | Staged case with the repair | passes 40 of 40 |
+| 3 | `NativeBuildGameTests` and `NativeBaseGameTests`, main and repair | no case fails more with the repair |
+| 4 | In the staged case: blocks gone under the three wall cells | none |
+
+**Against it:** the climb out breaks or digs under the build; or a builder working from a hollow beside its build (a crater, which line 546 leaves alone on purpose) now walks off and finishes later or not at all.
