@@ -1,8 +1,8 @@
-# Throwaway (World & Social): F-26e1 experience class x40 on the head to land. Never merged.
+# Throwaway (World & Social): E-08c1 suite cases 20 more on bd1da83f. Never merged.
 name: f25c4ia count
 on:
   push:
-    branches: [claude/f25c4ia-count-1228]
+    branches: [claude/count-e08c1-more-0102]
 permissions:
   contents: read
 jobs:
@@ -13,8 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: exp-1, ref: 378aa4bcc26a58b2c07a480de5380fb1e17505e6, cls: NativeExperienceGameTests, runs: 20}
-          - {name: exp-2, ref: 378aa4bcc26a58b2c07a480de5380fb1e17505e6, cls: NativeExperienceGameTests, runs: 20}
+          - {name: suite-more, ref: bd1da83f52b06e12f64d301bbe8945e974086c65, cls: NativeBuildBelowFloorGameTests, runs: 20}
     steps:
       - uses: actions/checkout@v4
         with:
