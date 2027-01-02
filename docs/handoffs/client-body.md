@@ -77,7 +77,7 @@ Each is a finding to report, not a reason to work around it.
 
 ## Step 1, done 2027-01-02
 
-The map is on `claude/client-body-0102` (`docs/evidence/E-75-map.md`, `E-75-server-only.md`); Engineering re-ran its script, got the same table, and asked for four small corrections.
+[The map](../evidence/E-75-map.md) and [what only the server knows](../evidence/E-75-server-only.md); Engineering re-ran its script, got the same table, and asked for four small corrections.
 
 - Of 10,392 places in decision code, 95% read something a client is sent or can work out, and 1.4% (150) something no client is told. Places are not decisions: one read can steer a whole behavior.
 - The real cost is the code, not the knowledge. Decisions read live server objects directly, and the server moves the body; a client moves its own.
@@ -85,13 +85,21 @@ The map is on `claude/client-body-0102` (`docs/evidence/E-75-map.md`, `E-75-serv
 
 ## Step 2, done 2027-01-02
 
-The design is on the same branch (`docs/evidence/E-75-port.md`), read and accepted by Engineering.
+[The design](../evidence/E-75-port.md), read and accepted by Engineering.
 
 - **Recommended: the ordinary Minecraft client running our code,** not a protocol library. By the compiler, 9,924 of 10,391 decision places (95.5%) use something a client's classes also have; a library has none of the game's classes. The session estimates that over 90% of the code would keep its text. That estimate is untested.
 - **The main risk is silence.** What no client is told still compiles there, and would most likely come back empty: nothing hunting the player, nothing in the chest. So every such fact goes through one interface that can answer "not known".
 - **The larger cost isn't in those figures:** `PlayerRuntime` both hosts the players and decides for them. A client needs the second without the first.
 - **Not known:** whether Minecraft's terms let a program drive the ordinary client. Minecraft's own pages answered with an error (503) on two tries by two readers. Nobody has guessed.
 
+## Step 2b, done 2027-01-02
+
+[What a watcher would see](../evidence/E-75-hands.md): ten things, ranked. First, the arm never moves when mining or placing; then the head jumps, and blocks are placed unseen. All can be mended in the native body, which counts against needing a client body for them. Read from code and logs; nobody has watched.
+
+## Step 2c, under way
+
+The session asked whether today's player uses things through walls. It does: three staged cases on main (a furnace, taking from a chest, storing in one) all act through a solid wall. Engineering approved a sight check and the arm swing, on `claude/body-integrity-0102`, with these limits: tests first; `atWorkstation` walks to a cell from which the furnace is seen, as the walk to a bed does, and never asks the same walk twice in a row; tables, beds and `useContainer` are a second change; no count before Engineering gives it a place.
+
 ## Next action
 
-Step 2b, which needs no rule change. Step 3 waits until the owner has answered the rule wording above: then the smallest proof, on our own test server. Before it: read Minecraft's terms and put the question to him, and Engineering's word on a way to run a client without a screen.
+Finish step 2c. Step 3 waits until the owner has answered the rule wording above: then the smallest proof, on our own test server. Before it: read Minecraft's terms and put the question to him, and Engineering's word on a way to run a client without a screen.
