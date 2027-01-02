@@ -194,7 +194,7 @@ Run [53301947096](https://github.com/Mathew-O/Kindred-MC/actions/runs/5330194709
 1. With a sword or an axe in its hotbar it goes in. The fight is the fight rules'.
 2. With neither, a hostile it sees by the kit keeps it away for 600 ticks after it last saw it. "A weapon first" comes next by itself. Then it looks again.
 3. It sees none: it goes.
-4. By night as well: whether a mob has the kit in sight isn't asked any more, only whether the player sees one.
+4. By night as well: whether a mob has the kit in sight isn't asked any more, only whether the player sees one. Seen once, it keeps the player in until day.
 
 A second death on the way ends it for good, by F-25c4iq.
 
@@ -223,6 +223,19 @@ It sends a player back 150 blocks to where it has just died, and the staged scen
 - **I expect** about one in eight to die so, armor had in about six of ten, and the rest mostly let go for want of a way down. Two of the four nearer walks in e40c22 ended for that. This is a guess from four walks.
 - **Nothing left there** more than once in five means that ten minutes is too long a time to set out in: pieces lie five minutes where the ground is loaded.
 - The two kinds of waking aren't alike, so their deaths are told side by side and not tested against each other.
+
+### The first count: both scenes met, a neighbor red
+
+Run [53305315938](https://github.com/Mathew-O/Kindred-MC/actions/runs/53305315938), `fa07b2991`, 83 servers started and 83 judged.
+
+| Case | Main, 40 | With the rule, 40 |
+|---|---|---|
+| STANDS | 31; **6 died,** 3 had it not back in 5,000 ticks | **40, no death** |
+| TURNS | 40 | 40 |
+
+**But `NativeKitBeforeNight` was red, 3 of 3, in its case with a husk by the kit, and the case is right.** The player saw the husk and began its shelter. Down in its hole it no longer saw it, and walked out at night with nothing in hand. Out of sight was out of mind: by day the rule remembers for 600 ticks, by night it didn't remember at all. **Mended:** a hostile seen by its things or about itself that night keeps it in until day. Main knew when the mob had gone; now a kit can be lost for a husk that went off, and that is part of the cost.
+
+**Counted again from zero,** the bars unchanged, the same starts as nothing was shaped on them, and `NativeKitBeforeNight` in all 40 rounds: 40 of 40 in its three cases. Main's six deaths were just the number asked. If it dies less often this time, the bar for a gain is missed, and the two counts aren't added.
 
 ## How it was read
 

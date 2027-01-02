@@ -1925,6 +1925,7 @@ final class PortalRunCampaign {
         kitWalkTold = false;
         dropsGuarded = killedByMob;
         mobByKitSeen = Long.MIN_VALUE / 2;
+        hostileTonight = false;
         unreachedDrops.clear();
         recoverMisses = 0;
         if (killedByMob) markDanger(pos, tick + DANGER_TICKS);
@@ -4968,6 +4969,7 @@ final class PortalRunCampaign {
         boolean night = night(here);
         if (!night) {
             nightShelterAt = null;
+            hostileTonight = false;
             closeInOver();
             coveredLines.clear();
         }
@@ -7189,14 +7191,15 @@ final class PortalRunCampaign {
      * At night, a walk back to the nearest piece of its own kit (armour or a pickaxe) dropped at its last death, before the
      * night's shelter, only when that piece lies within {@value #KIT_WALK_MOST} blocks of it, {@value #KIT_WALKS_LEFT} such
      * walks fit in what is left of its life on the ground, and no hostile within {@value #KIT_HOSTILE_SIGHT} of it or of the
-     * kit is in its sight (what a mob has in sight isn't asked, F-25c4ir). Its own: what lies round the spot the campaign marked at its own death,
+     * kit is in its sight, now or earlier this night (what a mob has in sight isn't asked, F-25c4ir). Its own: what lies round the spot the campaign marked at its own death,
      * as {@link #recoverDrops} goes back for. Otherwise empty, and the night goes on as before. Labelled "Recover", so a walk
      * that ends short passes that drop over, as {@link #recoverDrops}'s do.
      */
     private Optional<Task> kitBeforeNight(ServerPlayerEntity player, long tick) {
         if (dropSite == null || tick > dropSiteUntil) return Optional.empty();
         var world = player.getServerWorld();
-        if (!world.isChunkLoaded(dropSite)) return Optional.empty();
+        // Seen once, it is there for the night: down in its own hole the player no longer saw the husk, and walked out to its things with nothing in hand (F-25c4ir).
+        if (kitByEyes && hostileTonight || !world.isChunkLoaded(dropSite)) return Optional.empty();
         var kit = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8), drop -> drop.isAlive() && !drop.isInLava() && !underBubbles(player, drop)
                 && !unreachedDrops.contains(drop.getBlockPos().asLong()) && kitPiece(drop.getStack()));
         if (kit.isEmpty()) return Optional.empty();
@@ -7206,6 +7209,7 @@ final class PortalRunCampaign {
         if ((DROP_LIFE - nearest.getItemAge()) < KIT_WALKS_LEFT * KIT_TICKS_A_BLOCK * Math.max(1, blocks)) return Optional.empty();
         Box round = player.getBoundingBox().union(nearest.getBoundingBox()).expand(KIT_HOSTILE_SIGHT, 8, KIT_HOSTILE_SIGHT);
         if (!Threats.in(world, round, mob -> mob.isAlive() && (player.canSee(mob) || !kitByEyes && mob.canSee(nearest)), player, "kit").isEmpty()) {
+            hostileTonight = true;
             return Optional.empty();
         }
         return Optional.of(go(nearest.getBlockPos(), 0.8, true, "Recover its kit before the night near " + dropSite.toShortString()));
@@ -7221,6 +7225,8 @@ final class PortalRunCampaign {
     /** With nothing to fight with, how long it keeps from its things after it saw a hostile by them; then it looks again. */
     static final int MOB_BY_KIT = 600;
     private long mobByKitSeen = Long.MIN_VALUE / 2;
+    /** Whether it has seen a hostile by its things or about itself since it woke tonight: no walk out to them before day. */
+    private boolean hostileTonight;
 
     /**
      * After a mob kill, whether it leaves what it dropped there for now: nothing in its hotbar to fight with, and it saw a hostile mob by the place itself, now or in the last {@value #MOB_BY_KIT}
