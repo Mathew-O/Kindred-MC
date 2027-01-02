@@ -12,7 +12,7 @@ The build that stood back didn't hold the player. It wanted a stone sword and it
 
 **Most of it.** The case's floor is one block thick with an empty layer under it, one block high. The player digs stone out of the floor and drops into that layer: in 77 of the 80 plays it stood there at some time. It had set its table down there, went up, dug a second hole three blocks away and dropped in again. Between the two holes there is a gap one block high, which no player walks through, and nothing to climb onto. Its "unreachable 117" comes from the same.
 
-**In real games it is rare.** In e40c22's ten games of three players, 142 walks to its own table ended, 20 of them with no way there. After one of the 20 the early move came, so ten seconds were lost **once in ten games.** This looks for an early move within some 400 lines of the log after the refusal; a shorter wait isn't counted.
+**In ten real games it was not seen.** In e40c22's games of three players, 142 walks to its own table ended, 20 of them with no way there. None of the 20 was followed by F-25c4fp's early move for that reason. One early move came within 400 lines of such a refusal; read, that player was digging toward lava and its table had nothing to do with it. A wait shorter than 200 ticks writes no line and isn't counted.
 
 ## What a person does
 
