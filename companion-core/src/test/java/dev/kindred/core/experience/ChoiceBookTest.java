@@ -60,4 +60,19 @@ class ChoiceBookTest {
         assertEquals(2, book.died(player).size());
         assertTrue(book.died(player).isEmpty());
     }
+
+    @Test
+    void anotherPurposeOfTheGoalIsAStartAndPassesTheOneBefore() {
+        var book = new ChoiceBook();
+        book.chose(player, "goal:step", "gather.oak_log", Set.of());
+        book.started(player, "goal:step", "gather.oak_log", 1);
+        assertTrue(book.chose(player, "goal:step", null, Set.of()).isEmpty());
+        var next = book.chose(player, "goal:step", "craft.crafting_table", Set.of()).orElseThrow();
+        assertEquals("gather.oak_log", next.passed().orElseThrow().purpose());
+        book.started(player, "goal:step", "craft.crafting_table", 2);
+        book.chose(player, "chore:equip", null, Set.of("goal:step"));
+        book.started(player, "chore:equip", 3);
+        var back = book.chose(player, "goal:step", "craft.stone_pickaxe", Set.of()).orElseThrow();
+        assertTrue(back.resumes() == 0 && back.passed().orElseThrow().sequence() == 2);
+    }
 }

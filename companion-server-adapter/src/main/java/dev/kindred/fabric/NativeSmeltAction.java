@@ -101,6 +101,7 @@ final class NativeSmeltAction extends NativeRecordedAction {
                 return Step.blocked("Target block is not a furnace", true);
             }
             furnaceInstance = furnace;
+            if (!body.seesBlock(plan.furnacePos())) return Step.blocked("Furnace is out of sight", true);
 
             var decision = NativeEdits.useWorkstation(player, setup.get(), plan.furnacePos(), "minecraft:furnace", policy.get());
             if (!decision.allowed()) {
@@ -239,6 +240,7 @@ final class NativeSmeltAction extends NativeRecordedAction {
         var state = world.getBlockState(plan.furnacePos());
         if (!state.isOf(Blocks.FURNACE) && !state.isOf(Blocks.BLAST_FURNACE) && !state.isOf(Blocks.SMOKER)) return false;
         if (player.getEyePos().squaredDistanceTo(net.minecraft.util.math.Vec3d.ofCenter(plan.furnacePos())) > 4.5 * 4.5) return false;
+        if (!body.seesBlock(plan.furnacePos())) return false;
         if (before != null && !before.matches(body)) return false;
         if (furnaceBefore != null && !furnaceBefore.matches(furnace)) return false;
 
