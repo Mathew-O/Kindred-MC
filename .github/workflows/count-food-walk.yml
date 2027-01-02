@@ -1,0 +1,46 @@
+# Throwaway (Intelligence): F-25c4il's two cases on the code they land with, forty starts, repair on; its six neighbor classes once. Never merged.
+# Rule: docs/evidence/README.md, "A new gametest case joins CI". Every round is reported, none is run again. Read it from the plays, not from the run's color.
+name: Food walk cases, forty rounds (F-25c4il)
+on:
+  push:
+    branches: [claude/intel-food-count-0102]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, near]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: b82d786bb6090cd48035c153fc2d355235f3fadd}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Plays
+        run: |
+          set -u; PART=${{ matrix.part }}; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
+          cat > /tmp/only.py <<'P'
+          import json,sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p))
+          d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests'%n for n in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          P
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          play() { # tag, classes
+            t=$1; shift; python3 /tmp/only.py "$@"
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$t.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$t.xml 2>/dev/null || echo "$t NO RESULT"
+            echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
+            grep -a 'FALLEN FOOD' out/$t.log | cut -c1-420 | tee -a out/lines.txt; gzip -f out/$t.log
+          }
+          if [ "$PART" = near ]; then play near LifeFirst Ranch OwnRanch BuildNeeds HuntDrop HuntCorner; exit 0; fi
+          for i in $(seq 0 19); do s=$((PART * 20 + i)); export KINDRED_TEST_FOOD_START=$s; play food-$s FallenFoodClock; done; true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'food-${{ matrix.part }}', path: out/, retention-days: 14}
