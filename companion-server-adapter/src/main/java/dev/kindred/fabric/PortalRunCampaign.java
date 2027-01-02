@@ -1724,6 +1724,10 @@ final class PortalRunCampaign {
             // Tried again once nothing stands there, the enderman struck out of it meanwhile; the stand's own ticks without headway bound it.
             takeUpAgain(task);
             KindredMod.LOGGER.info("F-25c6i17e: {} {} refused, an enderman in it: tried again, not set aside (tick {})", logHoldBody == null ? "-" : logHoldBody.entity().getName().getString(), task.label(), tick);
+        } else if (pos != null && "native_place".equals(task.skill()) && TABLE_LABEL.equals(task.label()) && why != null && why.endsWith(NativePlaceAction.OWN_BODY)) {
+            // Its own body stood in the place of its table: another place now, but the cell is as good as before. Set aside for two minutes as any refused cell, it
+            // kept the player from its own table, taken up and fallen in there, and it went on without one (F-25c4io, FULL).
+            cellsAside.until(pos.asLong(), tick + STOOD_IN);
         } else if (pos != null && !firstRefusedFill && !staleRetried && !pickupRefused && !wallWalkDied && !mineLetGo(task, pos, why)) avoid(pos, walk, pool, tick);
         if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) {
             exploreFailures++;
@@ -1766,6 +1770,10 @@ final class PortalRunCampaign {
         if ("native_cast".equals(task.skill()) || task.label().startsWith("Cast: fill")) castFailedFrom = lastFeet;
         if ("native_cast".equals(task.skill())) castFailedStands.add(lastFeet.asLong());
     }
+
+    /** Its table set down, by its label; and how long a cell its own body stood in is passed over for it (F-25c4io). */
+    static final String TABLE_LABEL = "Place a crafting table";
+    static final int STOOD_IN = 20;
 
     /** How often in a row its mine of a block it wants was let go by the body, by the block's cell (F-22c180). */
     private final Map<Long, Integer> minesLetGo = new HashMap<>();
@@ -7584,17 +7592,20 @@ final class PortalRunCampaign {
     Optional<Task> roomForWood(ServerPlayerEntity player) { return distracted(player, "drop") ? Optional.empty() : makeRoomFor(player, "log"); }
 
     /** A log of a tree it knows or sees, no further than {@code within} of {@code from}; never a climb or a search for one (F-25c6n31). */
-    Optional<Task> logFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos from, int within) {
+    Optional<Task> logFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos from, int within) { return logFor(body, policy, from, within, within); }
+
+    /** As above, the player itself no further than {@code reach} from it, where its way has taken it on meanwhile (F-25c4io). */
+    Optional<Task> logFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos from, int within, int reach) {
         this.policy = policy;
         lastFeet = body.entity().getBlockPos().toImmutable();
         Predicate<BlockPos> near = log -> log.getSquaredDistance(from) <= (double) within * within;
-        Optional<Task> known = gather(body, WorldKnowledge.Kind.LOG, within, "logs", near);
+        Optional<Task> known = gather(body, WorldKnowledge.Kind.LOG, reach, "logs", near);
         if (known.isPresent() || lastTick - farTreeLookedAt < 100) return known;
         // None it knows: a look over the skyline, which remembers the tree it sees.
         farTreeLookedAt = lastTick;
         var player = body.entity();
-        return knowledge.treeInView(player, within, log -> near.test(log) && !blocked(log) && !unreachable(log) && TerritoryGuard.mayChange(player, log)).isPresent()
-                ? gather(body, WorldKnowledge.Kind.LOG, within, "logs", near) : known;
+        return knowledge.treeInView(player, reach, log -> near.test(log) && !blocked(log) && !unreachable(log) && TerritoryGuard.mayChange(player, log)).isPresent()
+                ? gather(body, WorldKnowledge.Kind.LOG, reach, "logs", near) : known;
     }
 
     private long farTreeLookedAt = Long.MIN_VALUE / 2;
