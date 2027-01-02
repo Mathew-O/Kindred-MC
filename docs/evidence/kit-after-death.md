@@ -1,6 +1,6 @@
 # After a death, the kit: go back for it, or make it again?
 
-2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. No code, nothing counted. Which candidate is built is Engineering's choice.
+2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, in the two steps below, F-25c4ip and then F-25c4iq.** B is dropped. Nothing is counted yet.
 
 **In short.** After a death far from home no player ever went back for its kit. It then went 30 to 92 game minutes without a chestplate, or never had one again. The kit lay 80 to 256 blocks off. Making armor again fails for want of iron, not because the goal comes first. **I would build the walk back, and not "armor before the goal".** But the walk reaches only 3 of the 24 unarmored deaths directly, and most of these kits lie deep in the mine the player died in.
 
@@ -67,6 +67,42 @@ They know where they died, what they carried, and that things left lying vanish 
 **My choice: A, in two steps,** each with its own case and count.
 1. **A walk begun is finished.** While the walk back is on, "a weapon first" and the night's shelter don't take turns with it: they come before it or after it. It is the smaller change and stands behind more of the 24 deaths.
 2. **From farther off,** as above. This one answers the 667 minutes.
+
+**How narrow the base is.** Step 1's ten deaths are two players, Echo and Sol, each dying on and on in one game. Step 2 stands on twelve lives in six games.
+
+## F-25c4ip: a walk begun is finished
+
+**Why the walk took turns, read in Echo's console and the code.** In the plan the walk back stands above "a weapon first", so the weapon can come in only when the walk is not offered. That happens while `watched` finds a hostile mob by the kit that has one of the pieces in its sight: then the plan goes on to the next thing. Echo's kit had the drowned by it that killed it. Each time one of them saw a piece the walk was off, and each time it looked away the walk was on, and the player turned round on the stairs. From 72 blocks off, it could see neither the kit nor the drowned. **So the walk depended on what only the server knows,** and so does its start: whether there are any drops at all is read from the world too, near or far.
+
+That this is the whole of it is from the code and the order of the lines; no line says "watched". The staged case has to show it first.
+
+**The rule.** One walk back after a death, decided by what the player knows and sees:
+
+| Where it is | What it does |
+|---|---|
+| Just back, by night and unarmed | its shelter first, the walk in the morning |
+| On the way | it goes on. "A weapon first" and the other errands wait. A threat may break in; after it the walk is taken up again, or let go with the reason said |
+| The place in its sight | it looks. Nothing hostile in sight by it: in, and the pieces picked up. Something there: it fights if armed, else waits out of reach for a bounded time, then leaves |
+| The pieces had, or none seen where it stands | done. An empty place is never walked to again |
+| No way there, a bounded number of tries | let go for good |
+| A second death within sight of the kit, or on the way | let go for good, with the reason said |
+
+It reads no drop, no mob and no mob's sight that the player can't see itself. It reads no drop's age; its own time since the death is enough.
+
+### Bar, to be committed with the scenes before any counted play
+
+| Case, STAGED | Main, 20 | With it, 40 |
+|---|---|---|
+| CARRIED: the kit 60 or more off, a mob at it that looks at it and away, "a weapon first" pending | 14 or more fail | 40: its chestplate back, alive |
+| MOB, a guard: what killed it stands on the kit, the player unarmed | told | 40: no death |
+| AGAIN, a guard: dead a second time by the kit | told | 40: no third walk |
+| NOWAY, a guard: no way to the kit | told | 40: let go, and not walked to again |
+| EMPTY, a guard: the pieces gone | told | 40: the same |
+| NIGHT, a guard: back at night, unarmed | told | 40: sheltered first, the walk by day |
+
+The hand-over and the food classes as neighbours, three times each.
+
+**What would count against it,** ten full games: a player that dies twice or more going back for one kit, 1 or more; deaths on the walk, 2 or more in ten walks; a place found empty walked to again, 1 or more.
 
 **What I don't know.** Whether a player with its kit back would have lived: 16 of the 68 died in the Overworld in armor. Whether the way down to the eight deep kits is still open. And these were games of three; a player alone has nobody to ask for iron, and nobody to take its kit either.
 
