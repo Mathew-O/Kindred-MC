@@ -127,6 +127,9 @@ final class NativeGoToSkill implements SkillBody {
     /** Ticks a walk to the water's surface treads there for its breath before it ends regardless (F-25c4de). */
     static final int TREAD_TICKS = 100;
     private int treading;
+    /** Further than this off a cell's middle, a body three fifths wide is partly in the next cell; and how far off it may be to swim there (F-25c4eo9). */
+    private static final double CAUGHT_OFF = 0.2, MIDDLE_NEAR = 1.0;
+    private boolean treadSaid;
 
     /**
      * At the water's surface short of breath, the walk goes on swimming up until its air is full (F-25c4de): a walk to the
@@ -144,7 +147,21 @@ final class NativeGoToSkill implements SkillBody {
         var overhead = world.getBlockState(up);
         if (!overhead.getFluidState().isEmpty() || !overhead.getCollisionShape(world, up).isEmpty()) return null;
         treading++;
-        if (!body.move(lease.get(), 0, 0, true, false, player.getYaw())) return null;
+        // Its head under and off the middle: up over the middle of its cell (F-25c4eo9). Straight up from where it stood, its shoulder was under
+        // the rock beside a shaft one wide, its eyes a hand's breadth under the water, and each walk for air was done there until it drowned.
+        // Not from further off, where the walk ends short of its target: no way there is known, and it treads where it is.
+        double off = Math.hypot(target.getX() + 0.5 - player.getX(), target.getZ() + 0.5 - player.getZ());
+        boolean caught = player.isSubmergedInWater() && off > CAUGHT_OFF && off <= MIDDLE_NEAR;
+        if (caught && !treadSaid) {
+            treadSaid = true;
+            KindredMod.LOGGER.info("F-25c4eo9: {} at {} its head under where its walk for air ends, {} off the middle: up over the middle, breath {}", player.getName().getString(),
+                    player.getBlockPos().toShortString(), String.format(java.util.Locale.ROOT, "%.2f", off), player.getAir());
+        }
+        if (treading == TREAD_TICKS && player.isSubmergedInWater()) {
+            KindredMod.LOGGER.info("F-25c4eo9: {} at {} its head still under after {} ticks of treading, {} off the middle, breath {}", player.getName().getString(),
+                    player.getBlockPos().toShortString(), TREAD_TICKS, String.format(java.util.Locale.ROOT, "%.2f", off), player.getAir());
+        }
+        if (!(caught ? body.holdOver(lease.get(), target, true) : body.move(lease.get(), 0, 0, true, false, player.getYaw()))) return null;
         return Step.running(Map.of("treading", String.valueOf(treading), "air", String.valueOf(player.getAir())), true);
     }
 

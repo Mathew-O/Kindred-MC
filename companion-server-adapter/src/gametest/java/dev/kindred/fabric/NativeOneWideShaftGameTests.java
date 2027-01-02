@@ -21,7 +21,7 @@ import net.minecraft.util.math.Vec3d;
 public final class NativeOneWideShaftGameTests implements FabricGameTest {
     private static final int WITHIN = 1200;
 
-    private enum Scene { ONE_WIDE, LAID_WRONG, ALL_BY_WATER, BARE, BY_HAND }
+    private enum Scene { ONE_WIDE, LAID_WRONG, ALL_BY_WATER, BARE, BY_HAND, SUNK }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "shaftOneWide", tickLimit = WITHIN + 400)
     public void inAShaftOneWideItGetsOutByAWallItCanDig(TestContext context) { run(context, "Shafter", Scene.ONE_WIDE); }
@@ -38,10 +38,18 @@ public final class NativeOneWideShaftGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "shaftByHand", tickLimit = WITHIN + 400)
     public void withNoPickaxeItDigsAWallOfEarthByHand(TestContext context) { run(context, "Hander", Scene.BY_HAND); }
 
+    /** F-25c4eo9: sunk a few ticks before its goal begins, it drifts under the rock beside the shaft, and straight up from there its head stays under. */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "shaftSunk", tickLimit = WITHIN + 400)
+    public void sunkBesideTheShaftItComesUpOverItsMiddleAndGetsOut(TestContext context) { run(context, "Sinker", Scene.SUNK); }
+
+    /** Ticks SUNK is in the water before its goal: with 2 or 3 it drowned on main each time, with 0, 1 or 4 and more it got out. */
+    private static final int SINKS_FOR = 3;
+
     private static void run(TestContext context, String name, Scene scene) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WITHIN + 300);
         BlockPos o = context.getAbsolutePos(new BlockPos(20, 12, 20)).toImmutable();
-        boolean out = scene == Scene.ONE_WIDE || scene == Scene.LAID_WRONG || scene == Scene.BY_HAND;
+        boolean out = scene == Scene.ONE_WIDE || scene == Scene.LAID_WRONG || scene == Scene.BY_HAND || scene == Scene.SUNK;
+        long[] begins = {0};
         int[] n = {0}, dry = {0}, lines = {0}, spent = {0};
         StringBuilder seen = new StringBuilder();
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("oneWide" + name, null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
@@ -82,6 +90,12 @@ public final class NativeOneWideShaftGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(20);
                     player.refreshPositionAndAngles(o.getX() + 0.5, o.getY() - 0.5, o.getZ() + 0.5, -90, 0);
                     player.setVelocity(Vec3d.ZERO);
+                    begins[0] = context.getTick() + SINKS_FOR;
+                    if (scene != Scene.SUNK) context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                })
+                .createAndAdd(() -> {
+                    if (scene != Scene.SUNK) return;
+                    context.assertTrue(context.getTick() >= begins[0], "Sinking");
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                 })
                 .createAndAdd(() -> {
