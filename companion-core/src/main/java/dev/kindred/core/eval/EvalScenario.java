@@ -25,13 +25,14 @@ import java.util.Set;
  * ({@code on}/{@code off}, on unless said; E-70a: off keeps the nights as they were before it, for a clean comparison) and
  * {@code cap} (E-40c12a: each player's daily activity cap in whole hours, 1 to 24 as the operator's command takes it, set
  * through that command's own path once the players are in the world; not given, the cap is left as it is, the product's
- * default of two hours). An unknown key, an unknown value or a key given twice is
+ * default of two hours) and {@code resume} ({@code on}/{@code off}, off unless said; E-73: the operator's own resume of each
+ * player once it is in the world, which takes a new player out of idle observing and gives it no goal). An unknown key, an unknown value or a key given twice is
  * refused. A run is earned only when nothing in it is handed out or kept: the starters spawn with empty inventories,
  * edits are on under the roaming policy and nothing is kept at death; every other run is staged.
  */
 public record EvalScenario(List<String> starters, Goal goal, boolean edits, long ticks, boolean sprint,
                            boolean strategist, boolean voice, Keep keep, boolean lessons, boolean atlas, boolean rescue,
-                           boolean advice, Mode mode, List<String> players, int founders, boolean sleep, int capHours) {
+                           boolean advice, Mode mode, List<String> players, int founders, boolean sleep, int capHours, boolean resume) {
     /** What the starters are set to do. */
     public enum Goal { NETHER, END, DRAGON, NONE }
 
@@ -50,7 +51,7 @@ public record EvalScenario(List<String> starters, Goal goal, boolean edits, long
     /** A daily activity cap's range in whole hours, as the operator's command takes it; {@link #NO_CAP} is none given. */
     public static final int MIN_CAP_HOURS = 1, MAX_CAP_HOURS = 24, NO_CAP = 0;
     private static final List<String> CANONICAL = List.of("Kindred", "Sol", "Echo");
-    private static final Set<String> KEYS = Set.of("starters", "goal", "edits", "ticks", "sprint", "strategist", "voice", "keep", "lessons", "atlas", "rescue", "advice", "mode", "players", "founders", "sleep", "cap");
+    private static final Set<String> KEYS = Set.of("starters", "goal", "edits", "ticks", "sprint", "strategist", "voice", "keep", "lessons", "atlas", "rescue", "advice", "mode", "players", "founders", "sleep", "cap", "resume");
 
     public EvalScenario {
         starters = List.copyOf(starters);
@@ -138,7 +139,8 @@ public record EvalScenario(List<String> starters, Goal goal, boolean edits, long
         }
         return new EvalScenario(starters, goal, onOff(pairs, "edits", true), ticks, onOff(pairs, "sprint", true),
                 onOff(pairs, "strategist", false), onOff(pairs, "voice", false), keep, onOff(pairs, "lessons", true), onOff(pairs, "atlas", true),
-                onOff(pairs, "rescue", true), onOff(pairs, "advice", true), mode, players, founders, onOff(pairs, "sleep", true), capHours);
+                onOff(pairs, "rescue", true), onOff(pairs, "advice", true), mode, players, founders, onOff(pairs, "sleep", true), capHours,
+                onOff(pairs, "resume", false));
     }
 
     private static boolean onOff(Map<String, String> pairs, String key, boolean fallback) {
@@ -167,7 +169,8 @@ public record EvalScenario(List<String> starters, Goal goal, boolean edits, long
                 + (players.isEmpty() ? "" : "; players=" + String.join(",", players))
                 + (founders == 0 ? "" : "; founders=" + founders)
                 + (sleep ? "" : "; sleep=off")
-                + (capHours == NO_CAP ? "" : "; cap=" + capHours);
+                + (capHours == NO_CAP ? "" : "; cap=" + capHours)
+                + (resume ? "; resume=on" : "");
     }
 
     /** Every AI player of the run, the starters first, in the order they are made. */

@@ -119,4 +119,17 @@ class EvalRecordTest {
         assertTrue(set.contains("\"activityCapsStoredHours\": {\"Kindred\": 2.00, \"Sol\": 24.00}"), "read back as stored, in name order: " + set);
         assertTrue(set.contains("\"scenario\": \"starters=Kindred,Sol; goal=nether;") && set.contains("; cap=24\""), set);
     }
+
+    @Test
+    void theFileSaysWhetherItsPlayersWereResumedAndHowTheyBegan() {
+        // E-73: not asked for, the file says so; with no playstyle read, none listed.
+        String unset = new EvalRecord(EvalScenario.parse("starters=Kindred; goal=none")).toJson("b", 1, 1, true);
+        assertTrue(unset.contains("\"resume\": \"off, not asked for\""), unset);
+        assertFalse(unset.contains("playstyles"), unset);
+        var record = new EvalRecord(EvalScenario.parse("starters=Kindred; goal=none; resume=on"));
+        record.playstyles(java.util.Map.of("Kindred", "OPTIMAL_SURVIVAL"));
+        String set = record.toJson("b", 1, 1, true);
+        assertTrue(set.contains("\"resume\": \"on, by the scenario (the eval's operator policy)\""), set);
+        assertTrue(set.contains("\"playstyles\": {\"Kindred\": \"OPTIMAL_SURVIVAL\"}"), set);
+    }
 }

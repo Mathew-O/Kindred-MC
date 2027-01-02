@@ -24588,6 +24588,13 @@ final class PlayerRuntime {
         return 1;
     }
 
+    /** The name of the playstyle a player has now, for an evaluation's record (E-73); "unknown" for no such player. */
+    String playstyleOf(UUID id) {
+        requireThread();
+        Entry entry = id != null ? entries.get(id) : null;
+        return entry == null ? "unknown" : entry.runtimeSettings.playstyleProfile().name();
+    }
+
     /** Current daily caps in milliseconds, read off-thread; missing entries mean the read failed. */
     CompletableFuture<Map<UUID, Long>> nativeCaps(java.util.Collection<UUID> ids) {
         requireThread();
