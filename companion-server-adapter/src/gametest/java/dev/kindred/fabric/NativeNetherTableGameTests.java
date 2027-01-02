@@ -81,7 +81,7 @@ public final class NativeNetherTableGameTests implements FabricGameTest {
         MobEntity[] mob = {null};
         long[] arrived = {-1}, set = {-1}, made = {-1}, back = {-1}, onward = {-1};
         String[] verdict = {null};
-        boolean[] lava = {false};
+        boolean[] hidden = {false}, lava = {false};
         float[] low = {20};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -141,7 +141,7 @@ public final class NativeNetherTableGameTests implements FabricGameTest {
                             if (nether.getBlockState(near).isOf(Blocks.CRAFTING_TABLE)) { table[0] = near.toImmutable(); break; }
                         if (made[0] < 0 && !(scene == Scene.MORE && holds(player, Items.GOLD_NUGGET)) && (scene != Scene.MORE || FollowUps.goldPiece(player)) && holds(player, scene == Scene.MORE ? Items.STONE_PICKAXE : scene == Scene.PICKAXE ? Items.STONE_PICKAXE : Items.GOLD_INGOT)) {
                             made[0] = t;
-                            if (table[0] != null) stage(scene, nether, player, p[0], table[0], mob);
+                            if (table[0] != null) hidden[0] = !stage(scene, nether, player, p[0], table[0], mob);
                         }
                         standing = table[0] != null && nether.getBlockState(table[0]).isOf(Blocks.CRAFTING_TABLE);
                         if (scene == Scene.HUNTED && mob[0] != null && mob[0].isAlive()) mob[0].setTarget(player); // STAGED: after it all along.
@@ -151,7 +151,7 @@ public final class NativeNetherTableGameTests implements FabricGameTest {
                     if (verdict[0] == null) {
                         boolean gone = mob[0] != null && !mob[0].isAlive();
                         long since = t - made[0];
-                        String failure = dead ? "Died" : lava[0] ? "In the lava" : made[0] < 0 ? t >= INGOT_BY ? scene == Scene.PICKAXE ? "No pickaxe" : "STAGING: no ingot made" : null : table[0] == null ? "STAGING: no table set down" : switch (scene) {
+                        String failure = hidden[0] ? "STAGING: its mob out of its sight" : dead ? "Died" : lava[0] ? "In the lava" : made[0] < 0 ? t >= INGOT_BY ? scene == Scene.PICKAXE ? "No pickaxe" : "STAGING: no ingot made" : null : table[0] == null ? "STAGING: no table set down" : switch (scene) {
                             case GOLD -> back[0] < 0 && since >= BACK ? "Its table left" : onward[0] < 0 && since >= ONWARD ? "Not on its trip again" : back[0] >= 0 && onward[0] >= 0 ? "" : null;
                             case MORE, PICKAXE -> lines.stream().filter(l -> l.contains("[Place a crafting table]")).count() > 1 ? "Its table set down more than once"
                                     : back[0] >= 0 ? "" : since >= BACK ? "Its table left" : null;
@@ -174,17 +174,21 @@ public final class NativeNetherTableGameTests implements FabricGameTest {
     }
 
     /** STAGED, in the tick its ingot is made: the case's own mob, or the lava between it and its table. */
-    private static void stage(Scene scene, ServerWorld nether, ServerPlayerEntity player, BlockPos portal, BlockPos table, MobEntity[] mob) {
+    private static boolean stage(Scene scene, ServerWorld nether, ServerPlayerEntity player, BlockPos portal, BlockPos table, MobEntity[] mob) {
         if (scene == Scene.LAVA) {
             player.refreshPositionAndAngles(table.getX() - 2.5, portal.getY(), table.getZ() + 0.5, -90, 0);
             for (int x = -2; x <= -1; x++) for (int z = -SIDE + 1; z < SIDE; z++) nether.setBlockState(new BlockPos(table.getX() + x, portal.getY() - 1, portal.getZ() + z), Blocks.LAVA.getDefaultState());
         } else if (scene == Scene.HUNTED || scene == Scene.HOGLIN) {
             mob[0] = scene == Scene.HUNTED ? EntityType.ZOMBIE.create(nether) : EntityType.HOGLIN.create(nether);
-            mob[0].refreshPositionAndAngles(player.getX() + NEAR, portal.getY(), player.getZ(), 90, 0);
+            // On the side with room for it: eight on from a table set down late it stood behind the hall's wall, unseen, and the guard judged nothing (7 of the first count's 20).
+            boolean room = player.getX() + NEAR < portal.getX() + EAST - 1;
+            mob[0].refreshPositionAndAngles(player.getX() + (room ? NEAR : -NEAR), portal.getY(), player.getZ(), room ? 90 : -90, 0);
             mob[0].setPersistent();
             mob[0].setAiDisabled(true);
             nether.spawnEntity(mob[0]);
+            return player.canSee(mob[0]);
         }
+        return true;
     }
 
     private static String doing(NativePaidSkillsGameTests.Fixture f) { return f.runtime.panelBots(Actor.console()).getFirst().goalProgress(); }
