@@ -171,6 +171,31 @@ final class PlayerMemoryStore implements AutoCloseable {
      */
     record Work(String kind, String plan, String dimension, int x, int y, int z, int turns, List<int[]> scaffold) { }
 
+    /**
+     * The work an operator set the player to that it keeps from its own digging (F-22c250a1), oldest first. A file of
+     * its own: a jar from before neither reads nor writes it, so going back and forward loses nothing of it.
+     */
+    record Made(List<Work> built) { }
+
+    private Path madeFile(UUID id) { return folder.resolve(id + ".finished.json"); }
+
+    /** What it made, or an empty list; fails if the file is there and cannot be read, and then it is left as it is. */
+    CompletableFuture<Made> loadMade(UUID id) {
+        return CompletableFuture.supplyAsync(() -> {
+            if (!Files.isRegularFile(madeFile(id))) return new Made(List.of());
+            try {
+                Made made = DurableFiles.parse(madeFile(id), gson, Made.class);
+                return made == null || made.built() == null ? new Made(List.of()) : made;
+            } catch (IOException unreadable) {
+                throw new java.io.UncheckedIOException(unreadable);
+            }
+        }, io);
+    }
+
+    void saveMade(UUID id, String name, Made made) {
+        write(id, madeFile(id), gson.toJson(made), name);
+    }
+
     private final Path folder;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {

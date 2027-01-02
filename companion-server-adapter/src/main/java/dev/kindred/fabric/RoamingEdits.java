@@ -68,7 +68,14 @@ final class RoamingEdits {
      */
     static String breakDenial(ServerPlayerEntity player, BlockPos pos, EditPolicy.ServerPolicy policy, boolean waterGuarded, boolean underfoot,
                               boolean overLava, boolean carriedBed) {
+        return breakDenial(player, pos, policy, waterGuarded, underfoot, overLava, carriedBed, false);
+    }
+
+    /** As above; {@code building} is a builder's own break, which its plan asks for: what it built before is not kept from that (F-22c250a1). */
+    static String breakDenial(ServerPlayerEntity player, BlockPos pos, EditPolicy.ServerPolicy policy, boolean waterGuarded, boolean underfoot,
+                              boolean overLava, boolean carriedBed, boolean building) {
         String common = common(player, pos, policy);
+        if (common == null && !building) common = OwnBuilt.denial(player, pos);
         if (common != null) return common;
         var world = player.getServerWorld();
         BlockState state = world.getBlockState(pos);

@@ -2796,7 +2796,8 @@ final class PlayerRuntime {
                         Boolean.parseBoolean(arguments.getOrDefault("underfoot", "false")),
                         Boolean.parseBoolean(arguments.getOrDefault("over_lava", "false")),
                         Boolean.parseBoolean(arguments.getOrDefault("carried_bed", "false")),
-                        Boolean.parseBoolean(arguments.getOrDefault("any_tool", "false")));
+                        Boolean.parseBoolean(arguments.getOrDefault("any_tool", "false")),
+                        Boolean.parseBoolean(arguments.getOrDefault("building", "false")));
             } else if (skill.equals("native_bucket")) {
                 task = new NativeBucketAction(entry.nativeBody, () -> entry.lease, entry.data.worldId(), () -> edits, claims,
                         nativeActionWriter(), this::handBack,
@@ -7298,6 +7299,12 @@ final class PlayerRuntime {
         entry.keptScaffold = Set.of();
         keepWork(entry, plan == null || entry.nativeBody == null ? null : new PlayerMemoryStore.Work("build", plan,
                 entry.nativeBody.entity().getServerWorld().getRegistryKey().getValue().toString(), origin.getX(), origin.getY(), origin.getZ(), turns, List.of()));
+        // Kept from its own digging from now, whether it ends whole, stopped or replaced (F-22c250a1). A plan with no name to
+        // read it again by is kept until the server stops.
+        if (entry.nativeBody != null) {
+            noteMade(entry, new PlayerMemoryStore.Work("build", plan == null ? "" : plan, entry.nativeBody.entity().getServerWorld().getRegistryKey().getValue().toString(),
+                    origin.getX(), origin.getY(), origin.getZ(), turns, List.of()), blueprint.placed(BuildRunner.pos(origin), turns));
+        }
         entry.goalProgress = "Starting: " + blueprint.name();
         if (entry.runtimeSettings.playstyleProfile().isIdleObserving()) {
             entry.runtimeSettings = entry.runtimeSettings.withPlaystyle(PlaystyleProfile.OPTIMAL_SURVIVAL);
@@ -8920,6 +8927,9 @@ final class PlayerRuntime {
         keepWork(entry, null);
         entry.ranch = new RanchRunner(origin, kind, wood);
         entry.ownRanch = null;
+        var ranchWork = new PlayerMemoryStore.Work("ranch", kind.name(), entry.nativeBody.entity().getServerWorld().getRegistryKey().getValue().toString(),
+                origin.getX(), origin.getY(), origin.getZ(), 0, List.of());
+        noteMade(entry, ranchWork, penCells(origin));
         entry.goalProgress = "Ranch: starting";
         if (entry.runtimeSettings.playstyleProfile().isIdleObserving()) {
             entry.runtimeSettings = entry.runtimeSettings.withPlaystyle(PlaystyleProfile.OPTIMAL_SURVIVAL);
@@ -9025,6 +9035,164 @@ final class PlayerRuntime {
         return new FieldRunner(keep.add(plan.west(), -1, plan.north()), plan.size());
     }
 
+    /** The most builds and pens of an operator's asking it keeps from its own digging; the oldest goes first (F-22c250a1). */
+    static final int MADE = 32;
+
+    /** A pen's fences and gate, as its ranch puts them up at {@code origin}. */
+    private static List<dev.kindred.core.construction.Blueprint.Block> penCells(BlockPos origin) {
+        return dev.kindred.core.construction.Generators.pen(7, 7, "oak").placed(BuildRunner.pos(origin), 0).stream()
+                .filter(b -> b.spec().block().contains("fence")).toList();
+    }
+
+    private static boolean samePlace(PlayerMemoryStore.Work a, PlayerMemoryStore.Work b) {
+        return a.kind().equals(b.kind()) && a.plan().equals(b.plan()) && a.dimension().equals(b.dimension()) && a.x() == b.x() && a.y() == b.y() && a.z() == b.z();
+    }
+
+    /** Whether it still keeps anything: a cell unloaded decides nothing, and none matching with all loaded is an end of it. */
+    private static boolean stands(ServerWorld world, List<dev.kindred.core.construction.Blueprint.Block> cells, boolean pen) {
+        for (var block : cells) {
+            BlockPos at = BuildRunner.blockPos(block.at());
+            if (!world.isChunkLoaded(at) || claim("", block, pen).matches(world.getBlockState(at))) return true;
+        }
+        return false;
+    }
+
+    private static OwnBuilt.Claim claim(String plan, dev.kindred.core.construction.Blueprint.Block block, boolean pen) {
+        return new OwnBuilt.Claim(plan, pen ? null : block.spec(), false);
+    }
+
+    private void noteMade(Entry entry, PlayerMemoryStore.Work work, List<dev.kindred.core.construction.Blueprint.Block> cells) {
+        var world = entry.nativeBody.entity().getServerWorld();
+        String here = world.getRegistryKey().getValue().toString();
+        for (var old = entry.made.entrySet().iterator(); old.hasNext(); ) {
+            var each = old.next();
+            var was = each.getKey();
+            if (samePlace(was, work) || was.dimension().equals(here) && !each.getValue().isEmpty()
+                    && !stands(world, each.getValue(), "ranch".equals(was.kind()))) old.remove();
+        }
+        entry.made.put(work, cells);
+        while (entry.made.size() > MADE) {
+            var oldest = entry.made.keySet().iterator().next();
+            entry.made.remove(oldest);
+            KindredMod.LOGGER.info("F-22c250a1: {} keeps {} built things, and lets go of {} at {}, {}, {}", entry.data.displayName(), MADE,
+                    oldest.plan(), oldest.x(), oldest.y(), oldest.z());
+        }
+        entry.madeRevision++;
+        saveMade(entry);
+    }
+
+    private void saveMade(Entry entry) {
+        // Before the file is read there is nothing to add to; unreadable, it is left as it is.
+        if (!entry.madeRead) return;
+        memories.saveMade(entry.data.id(), entry.data.displayName(), new PlayerMemoryStore.Made(
+                entry.made.keySet().stream().filter(w -> !w.plan().isEmpty()).toList()));
+    }
+
+    private void readMade(Entry entry) {
+        if (entry.madeRead || entry.madeReading) return;
+        entry.madeReading = true;
+        UUID id = entry.data.id();
+        String name = entry.data.displayName();
+        memories.loadMade(id).whenComplete((made, failure) -> handBack(() -> {
+            if (!running || entries.get(id) != entry) return;
+            if (failure != null) {
+                KindredMod.LOGGER.warn("What {} built could not be read; the file is kept as it is: {}", name, failure.toString());
+                return;
+            }
+            var now = new LinkedHashMap<>(entry.made);
+            entry.made.clear();
+            entry.madeRead = true;
+            for (var work : made.built()) {
+                if (work == null || work.kind() == null || work.plan() == null || work.dimension() == null) continue;
+                if (now.keySet().stream().noneMatch(w -> samePlace(w, work))) entry.made.put(work, cellsOf(entry, name, work));
+            }
+            entry.made.putAll(now);
+            entry.madeRevision++;
+            if (!now.isEmpty()) saveMade(entry);
+        }));
+    }
+
+    /** The cells of {@code work} as read again; none yet for a schematic, which is added once it is read. */
+    private List<dev.kindred.core.construction.Blueprint.Block> cellsOf(Entry entry, String name, PlayerMemoryStore.Work work) {
+        BlockPos at = new BlockPos(work.x(), work.y(), work.z());
+        if ("ranch".equals(work.kind())) return penCells(at);
+        try {
+            var plan = generated(work.plan());
+            if (plan != null) return plan.placed(BuildRunner.pos(at), work.turns());
+        } catch (IllegalArgumentException invalid) {
+            KindredMod.LOGGER.warn("F-22c250a1: {} built {}, which is no blueprint now; nothing of it is kept", name, work.plan());
+            return List.of();
+        }
+        schematics.load(work.plan()).whenComplete((loaded, failure) -> handBack(() -> {
+            if (!running || !entry.made.containsKey(work)) return;
+            if (failure != null || loaded == null) {
+                KindredMod.LOGGER.warn("F-22c250a1: {} built the schematic {}, which could not be read again; nothing of it is kept", name, work.plan());
+                return;
+            }
+            entry.made.put(work, loaded.blueprint().placed(BuildRunner.pos(at), work.turns()));
+            entry.madeRevision++;
+        }));
+        return List.of();
+    }
+
+    /** Its record of what it built made known to the break rule (F-22c250a1), and read if it has not been. */
+    private void knowOwnBuilt(Entry entry, NativePlayerBody body) {
+        basesLoaded(entry);
+        readMade(entry);
+        if (entry.ownBuilt == null) entry.ownBuilt = new OwnBuilt.Record() {
+            private Map<String, Map<Long, OwnBuilt.Claim>> claims;
+            private int made;
+
+            @Override public OwnBuilt.Claim at(String dimension, long cell) {
+                var bases = entry.bases;
+                int now = java.util.Objects.hash(entry.madeRevision, System.identityHashCode(entry.build), bases == null ? 0
+                        : java.util.Objects.hash(bases.built, bases.hall, bases.ranch, bases.pens, bases.plot));
+                if (claims == null || now != made) {
+                    claims = ownClaims(entry);
+                    made = now;
+                }
+                var here = claims.get(dimension);
+                return here == null ? null : here.get(cell);
+            }
+
+            @Override public String step() {
+                return entry.activeCampaignTask == null ? "no step of its goal" : entry.activeCampaignTask.label();
+            }
+        };
+        OwnBuilt.register(body.entity().getUuid(), entry.ownBuilt);
+    }
+
+    private Map<String, Map<Long, OwnBuilt.Claim>> ownClaims(Entry entry) {
+        var claims = new HashMap<String, Map<Long, OwnBuilt.Claim>>();
+        var bases = entry.bases;
+        if (bases != null) {
+            for (var base : bases.built) keepCells(claims, base.dimension(), "its " + base.stage(), placedOf(base), false);
+            var hall = bases.hall;
+            // A hall stands in the overworld; its layout is read from what stands there.
+            if (hall != null) keepCells(claims, hall.dimension(), "its hall",
+                    hallPlan(server.getOverworld(), hall).placed(new dev.kindred.core.construction.Pos(hall.x(), hall.y(), hall.z()), 0), false);
+            for (var pen : bases.allPens()) keepCells(claims, pen.dimension(), "its pen", penCells(new BlockPos(pen.x(), pen.y(), pen.z())), true);
+            var plot = bases.plot;
+            if (plot != null) {
+                var soil = claims.computeIfAbsent(plot.dimension(), k -> new HashMap<>());
+                for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
+                    soil.put(new BlockPos(plot.x() + x, plot.y(), plot.z() + z).asLong(), new OwnBuilt.Claim("its plot", null, true));
+                }
+            }
+        }
+        for (var each : entry.made.entrySet()) {
+            var work = each.getKey();
+            keepCells(claims, work.dimension(), work.plan().isEmpty() ? "its build" : work.plan(), each.getValue(), "ranch".equals(work.kind()));
+        }
+        return claims;
+    }
+
+    private static void keepCells(Map<String, Map<Long, OwnBuilt.Claim>> claims, String dimension, String plan,
+                                  List<dev.kindred.core.construction.Blueprint.Block> cells, boolean pen) {
+        var here = claims.computeIfAbsent(dimension, k -> new HashMap<>());
+        for (var block : cells) here.put(BuildRunner.blockPos(block.at()).asLong(), claim(plan, block, pen));
+    }
+
     /** Keeps {@code work} as what the player is at, for a restart (F-13); null keeps nothing, and what was kept is cleared. */
     private void keepWork(Entry entry, PlayerMemoryStore.Work work) {
         entry.keptWork = work;
@@ -9107,6 +9275,8 @@ final class PlayerRuntime {
     private void takeUpBuild(Entry entry, PlayerMemoryStore.Work work, dev.kindred.core.construction.Blueprint blueprint) {
         BlockPos origin = new BlockPos(work.x(), work.y(), work.z());
         entry.build = new BuildRunner(blueprint, origin, work.turns());
+        noteMade(entry, new PlayerMemoryStore.Work("build", work.plan(), work.dimension(), work.x(), work.y(), work.z(), work.turns(), List.of()),
+                blueprint.placed(BuildRunner.pos(origin), work.turns()));
         var scaffold = new HashSet<dev.kindred.core.construction.Pos>();
         if (work.scaffold() != null) {
             for (int[] p : work.scaffold()) if (p != null && p.length == 3) scaffold.add(new dev.kindred.core.construction.Pos(p[0], p[1], p[2]));
@@ -9683,6 +9853,7 @@ final class PlayerRuntime {
         }
 
         if (usable && body.entity() != null) {
+            knowOwnBuilt(entry, body);
             takeUpWork(entry, body);
             refreshTacticalObservation(entry, server.getTicks());
             // A little more of the ground round it looked at, for siting what it builds on ground it has seen (F-35m1).
@@ -23767,6 +23938,11 @@ final class PlayerRuntime {
         /** Whether a goal was set for it ("none" included), so a faction world's standing goal does not take its place. Not saved. */
         boolean goalChosen;
         String goalProgress = "";
+        /** What an operator had it build that it keeps from its own digging (F-22c250a1), by its record, oldest first. */
+        final LinkedHashMap<PlayerMemoryStore.Work, List<dev.kindred.core.construction.Blueprint.Block>> made = new LinkedHashMap<>();
+        int madeRevision;
+        boolean madeRead, madeReading;
+        OwnBuilt.Record ownBuilt;
         PortalRunCampaign campaign;
         final Map<UUID, PortalRunCampaign.Task> campaignTasks = new HashMap<>();
         PortalRunCampaign.Task activeCampaignTask;

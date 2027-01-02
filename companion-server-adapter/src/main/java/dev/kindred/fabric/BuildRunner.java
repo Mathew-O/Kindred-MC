@@ -718,7 +718,7 @@ final class BuildRunner {
                     // player stood on such a column waiting for 42 seconds, 197 times, till night took it to bed and the
                     // roof ran into a third night (main's CI on fc38c94) (F-22c20).
                     : (overFailed >= 2 || under(step, feet)) && player.isOnGround() && offPlan(feet.down(), world) ? Optional.of(new PortalRunCampaign.Task("native_break",
-                            Map.of("x", str(feet.down().x()), "y", str(feet.down().y()), "z", str(feet.down().z()), "collect", "true", "underfoot", "true"),
+                            Map.of("x", str(feet.down().x()), "y", str(feet.down().y()), "z", str(feet.down().z()), "collect", "true", "underfoot", "true", "building", "true"),
                             "Off what it stands on"))
                     : step.target() != null && flat(feet, step.target()) > 9 && !up(feet)
                     ? Optional.of(outside(groundBeside(step.target(), world, overFailed), step.reason() + OVER + feet))
@@ -1489,7 +1489,7 @@ final class BuildRunner {
                     "range", "0", "centre_within", "0.15"), "Over the middle of its scaffold");
         }
         return new PortalRunCampaign.Task("native_break", Map.of("x", str(under.x()), "y", str(under.y()), "z", str(under.z()),
-                "collect", "true", "underfoot", "true"), "Down the scaffold");
+                "collect", "true", "underfoot", "true", "building", "true"), "Down the scaffold");
     }
 
     /** Whether a block stands at {@code at}, for the diagnostics; null for no cell. */
@@ -1498,7 +1498,7 @@ final class BuildRunner {
     }
 
     private static PortalRunCampaign.Task breakTask(Pos target, Pos feet, String reason) {
-        var args = new HashMap<String, String>(Map.of("x", str(target.x()), "y", str(target.y()), "z", str(target.z()), "collect", "true"));
+        var args = new HashMap<String, String>(Map.of("x", str(target.x()), "y", str(target.y()), "z", str(target.z()), "collect", "true", "building", "true"));
         if (target.equals(feet.down())) args.put("underfoot", "true");
         return new PortalRunCampaign.Task("native_break", Map.copyOf(args), reason + " at " + target);
     }
