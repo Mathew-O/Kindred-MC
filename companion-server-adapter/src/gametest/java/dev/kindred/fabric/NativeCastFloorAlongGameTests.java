@@ -63,6 +63,21 @@ public final class NativeCastFloorAlongGameTests implements FabricGameTest {
         along(context, new BlockPos(-6, 0, -2), "Reach");
     }
 
+    /**
+     * In plain terms: the same, its pocket two blocks above the frame's floor and a few blocks from it; it digs its way down
+     * and along to the frame and pours the next block, rather than climbing off to look for another way.
+     *
+     * Technical: F-25c4bx3. STAGED as the tests above, its pocket two above the floor, three east of the row behind, stone
+     * between it and every stand and under its feet, out of the pour's reach. In E-40 iteration 30 batch 1, 505 Sol at
+     * (11, −51, 101), two above its frame's floor at y −53, had "Cast: step closer" refused "No walkable route" to its stands
+     * and climbed away from y −51 to the surface, where it stayed 20 minutes and more with its site 120 below. Fails and
+     * passes as above.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "castFloorAbove", tickLimit = BUDGET + 400)
+    public void twoAboveItsFramesFloorWithEveryStandThroughRockItDigsDownAndCasts(TestContext context) {
+        along(context, new BlockPos(-5, 2, 0), "Above");
+    }
+
     private void along(TestContext context, BlockPos pocketAt, String name) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, BUDGET + 300);
         BlockPos o = context.getAbsolutePos(new BlockPos(40, 8, 40));
