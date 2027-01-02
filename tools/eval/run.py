@@ -467,10 +467,11 @@ class LineWatch:
         return None
 
 
-def digest(folder):
-    """One sha256 over every file under `folder` (its path and bytes), in order; the world's lock file left out."""
+def digest(folder, but=()):
+    """One sha256 over every file under `folder` (its path and bytes), in order; the world's lock file left out, and the
+    files `but` names."""
     whole = hashlib.sha256()
-    for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.name != "session.lock"):
+    for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.name != "session.lock" and p.relative_to(folder).as_posix() not in but):
         whole.update(str(path.relative_to(folder)).encode("utf-8") + b"\0")
         with open(path, "rb") as f:
             whole.update(hashlib.sha256(f.read()).digest())
@@ -513,11 +514,23 @@ def note_stage(folder, outcome, reached):
     path.write_text(json.dumps(info) + "\n", encoding="utf-8")
 
 
-def note_memory(folder, arm):
-    """Adds to a run's run.json its memory arm and how many sightings its players said they recalled at the start."""
+def start_memory(folder, stage, written):
+    """Puts an arm's memory files into a copied world, and shows that they are all that differs: the sha256 of every other file
+    the copy starts with (its blocks, bodies, inventories, records), which must be the kept world's own. No server starts else."""
+    memory_arms.put(written, folder / "world" / "kindred")
+    but = {"kindred/" + name for name in written}
+    rest = digest(folder / "world", but)
+    if rest != digest(stage / "world", but):
+        sys.exit("%s: its world is not the kept one outside its memory files: not run" % folder.name)
+    return rest
+
+
+def note_memory(folder, arm, rest):
+    """Adds to a run's run.json its memory arm, the sha256 of all else it started with (the same in every arm of a world), and
+    how many sightings its players said they recalled at the start."""
     path = folder / "run.json"
     info = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    info["memory"] = {"arm": arm, "recalled": memory_arms.recalled((folder / "console.txt").read_text(encoding="utf-8", errors="replace"))}
+    info["memory"] = {"arm": arm, "startedWithSha256": rest, "recalled": memory_arms.recalled((folder / "console.txt").read_text(encoding="utf-8", errors="replace"))}
     path.write_text(json.dumps(info) + "\n", encoding="utf-8")
 
 
@@ -736,7 +749,7 @@ def main():
 
 def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
     """Starts the seeds' servers, parallel at a time, and finishes each as it ends; `running` holds those not ended."""
-    stalls, watches, reached, told, asked, sends = {}, {}, {}, set(), {}, {}
+    stalls, watches, reached, told, asked, sends, shown = {}, {}, {}, set(), {}, {}, {}
     while pending or running:
         while pending and len(running) < args.parallel:
             seed = pending.pop(0)
@@ -747,7 +760,7 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if stage:
                 start_from(folder, stage)
             if seed in args.memories:
-                memory_arms.put(args.memories[seed][1], folder / "world" / "kindred")
+                shown[seed] = start_memory(folder, stage, args.memories[seed][1])
             console = open(folder / "console.txt", "w", encoding="utf-8")
             env = environment(args.scenario, args.experience)
             if getattr(args, "view", "off") != "off":
@@ -825,7 +838,7 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if outcome:
                 note_stage(folder, outcome, reached.get(seed))
             if seed in args.memories:
-                note_memory(folder, args.memories[seed][0])
+                note_memory(folder, args.memories[seed][0], shown[seed])
             try:
                 index_episode(folder, seed, args.scenario, args.jar_sha, bool(args.stop_on or args.from_stage),
                               args.stages.get(seed, (None, None))[1])

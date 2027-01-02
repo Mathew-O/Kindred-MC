@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import shutil
 import sys
 import tarfile
 import tempfile
@@ -914,7 +915,16 @@ class StageBatchTest(unittest.TestCase):
             self.assertEqual(0, code, out)
             tried = Path(root) / 'out' / 'arms-stage'
             self.assertEqual(['101-cleared-r1', '101-kept-r1'], sorted(p.name for p in tried.iterdir() if p.is_dir()))
-            self.assertEqual({'arm': 'cleared', 'recalled': 0}, json.loads((tried / '101-cleared-r1' / 'run.json').read_text())['memory'])
+            started = run.digest(world, {'kindred/memory/' + sol + '.atlas.json'})
+            self.assertNotEqual(info['sha256'], started)
+            for arm in ('kept', 'cleared'):
+                self.assertEqual({'arm': arm, 'startedWithSha256': started, 'recalled': 0},
+                                 json.loads((tried / ('101-%s-r1' % arm) / 'run.json').read_text())['memory'])
+            copy = Path(root) / 'copy'
+            shutil.copytree(world, copy / 'world')
+            (copy / 'world' / 'entities' / 'r.0.0.mca').write_bytes(b'moved')
+            with self.assertRaisesRegex(SystemExit, 'not the kept one'):
+                run.start_memory(copy, seed / 'stage-world', {'memory/' + sol + '.atlas.json': b'{}'})
             batch = json.loads((tried / 'build.json').read_text())['stageBatch']
             self.assertEqual('stage batch, non-qualifying', batch['label'])
             told = batch['worlds']['101']['memoryArms']
