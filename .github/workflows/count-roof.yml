@@ -1,0 +1,58 @@
+# Throwaway (Simulation): F-25c4ip's climb with an end, by rounds. Never merged. Rule: docs/evidence/F-25c4ip.md.
+name: Nether roof count (F-25c4ip)
+on:
+  push:
+    branches: [claude/f25c4ip-count-run-0102]
+permissions:
+  contents: read
+jobs:
+  rounds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {side: with, part: 1}
+          - {side: out, part: 1}
+          - {side: with, part: 2}
+          - {side: out, part: 2}
+          - {side: with, part: 3}
+          - {side: with, part: 4}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 7e424f31acc436a8dae59467947e3ef59c8e3553}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Ten rounds
+        run: |
+          set -u; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
+          python3 - "${{ matrix.side }}" <<'P'
+          import json,sys
+          p="companion-server-adapter/src/gametest/resources/fabric.mod.json"; d=json.load(open(p)); d["entrypoints"]["fabric-gametest"]=["dev.kindred.fabric."+c for c in ("NativeNetherRoofGameTests","NativeHandPillarAsideGameTests","NativeHandClimbSaidGameTests")]; json.dump(d,open(p,"w"),indent=2)
+          if sys.argv[1]=="out":
+              p='companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java'
+              s=open(p).read()
+              for a,b in (("        if (climbEnds(body)) return downFromTheRoof(body, dx, dz);","        if (false) return downFromTheRoof(body, dx, dz);"),
+                          ("return player.getServerWorld().getBlockState(at).getHardness(player.getServerWorld(), at) >= 0 && PortalRunCampaign","return PortalRunCampaign")):
+                  assert s.count(a)==1; s=s.replace(a,b)
+              open(p,'w').write(s)
+          P
+          git diff -- '*.java' | tee out/side.diff
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          for i in $(seq 1 10); do
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$i.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$i.xml 2>/dev/null || echo "$i NO RESULT"
+            grep -a -o 'Nether roof fixture (.*' out/$i.log | sed "s/^/$i /" | tee -a out/plays.txt | cut -c1-170; gzip -f out/$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roof-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
