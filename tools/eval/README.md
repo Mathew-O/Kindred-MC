@@ -284,6 +284,10 @@ Each finalized seed directory includes one episode.jsonl row (kindred.native-eva
 
 All rows begin with trainingApproved false. Review consent, trace integrity and benchmark exclusions separately before use. The index omits player names and chat. Raw evidence needs separate privacy review. CI retention still applies. Interrupted jobs and failed finalization may have no row. Check stderr and reconcile against the seed plan.
 
+## Scoreboard (F-26f)
+
+`scoreboard.py read` turns one full batch's unpacked seed artifacts into that panel's numbers in `docs/scoreboard.json` and writes [docs/scoreboard.md](../../docs/scoreboard.md); with no argument it writes the page again. Its header has the commands. Only aggregates and each world's figures are kept.
+
 ## Private evidence archive (F-26-index)
 
 The [private Kindred dataset](https://huggingface.co/datasets/Mathew-K/Kindred-MC-experience) stores reviewed-for-access evidence, pending separate training approval. The Actions workflow `Archive training evidence` runs after E-40 probe completion (including failed runs), once daily for catch-up, and on manual dispatch. It scans the repository's retained artifacts with names `e40-seed-*`, `e40-trial-*`, `e40-summary-*`, `e40-plan`, `episode-verification` and `kindred-eval-*` from this repository, oldest expiry first. Other evaluation workflows must publish a `kindred-eval-*` artifact containing the finalized build/seed directory structure. Do not send gameplay recordings to the archive job via shell interpolation. The collector reads data only.
