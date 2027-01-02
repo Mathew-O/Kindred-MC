@@ -2,6 +2,8 @@
 
 2027-01-02, Intelligence. A fixture that fails on main `7bb93b7e3`. **No repair here.** Found by F-25c4ig's hanging guard.
 
+**No case in a game is shown.** It is a hazard found beside another count and shown in a staged case, not a measured loss. It ranks below the repairs of F-25c4ig and F-25c4ih (Engineering, 2027-01-02).
+
 ## What it does
 
 After stone or the like, a player whose view of the block is covered takes the cover off first: "Clear the way to stone at ..." (`gatherFrom`, `obstruction`). It isn't asked whether the player hangs on that cover. A cave vine hangs from above, so all below a cut goes with it.
