@@ -26,11 +26,12 @@ import java.util.List;
  * tenth in hand. STANDING: the player in that corner's place, as in F-25c4hp's count. BAT: a bat without will in it, gone {@value #GONE_AFTER} ticks after the first refusal, as
  * 202 Sol met one in e40c17 at tick 96,140. Both pass as the tenth stands in that frame within {@value #SOON} ticks. FOR_GOOD, a guard: the bat stays; the corner is
  * tried ten times at most and then let be, to {@value #WATCHED} ticks.
+ * REFUSED (F-25c4is): the corner set; the player is held against the frame in the row in front of it until three pours have been refused. The tenth within the same ticks.
  */
 public final class NativeFramePlaceTakenGameTests implements FabricGameTest {
     static final int SOON = 600, WATCHED = 1000, GONE_AFTER = 60;
 
-    private enum Case { STANDING, BAT, FOR_GOOD }
+    private enum Case { STANDING, BAT, FOR_GOOD, REFUSED }
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "framePlaceStanding", tickLimit = SOON + 600)
     public void standingInItsCornersPlaceItStepsOffAndSetsIt(TestContext context) { staged(context, "PlaceStanding", Case.STANDING, SOON); }
@@ -40,6 +41,9 @@ public final class NativeFramePlaceTakenGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "framePlaceForGood", tickLimit = WATCHED + 600)
     public void aPlaceTakenForGoodIsLetBeAfterTenTries(TestContext context) { staged(context, "PlaceForGood", Case.FOR_GOOD, WATCHED); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "framePlaceRefused", tickLimit = SOON + 600)
+    public void refusedFromThreeStandsItPoursFromTheNext(TestContext context) { staged(context, "PlaceRefused", Case.REFUSED, SOON); }
 
     private static final int[][] CORNERS = {{0, 0}, {3, 0}, {0, 4}, {3, 4}}, RING = {{1, 0}, {2, 0}, {0, 1}, {3, 1}, {0, 2}, {3, 2}, {0, 3}, {3, 3}, {2, 4}, {1, 4}};
 
@@ -51,10 +55,10 @@ public final class NativeFramePlaceTakenGameTests implements FabricGameTest {
 
     private static void staged(TestContext context, String name, Case kind, int budget) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, budget + 500);
-        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_place BLOCKED", "F-25c4hq", " gives up the frame site");
+        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_place BLOCKED", " native_cast ", "F-25c4hq", " gives up the frame site");
         BlockPos o = context.getAbsolutePos(new BlockPos(30, 8, 40));
         var site = new PortalRunCampaign.PortalSite(o.add(-1, 0, 0), Direction.EAST, Direction.NORTH, o.add(0, 0, 2));
-        BlockPos corner = site.at(0, 0), start = kind == Case.STANDING ? corner : site.stand();
+        BlockPos corner = site.at(0, 0), start = kind == Case.STANDING ? corner : kind == Case.REFUSED ? site.front(1, 0) : site.stand();
         int[] ticks = {0}, first = {-1};
         boolean[] laid = {false};
         BatEntity[] bat = {null};
@@ -78,7 +82,8 @@ public final class NativeFramePlaceTakenGameTests implements FabricGameTest {
                     for (int[] c : RING) if (c[0] != 1 || c[1] != 4) world.setBlockState(site.at(c[0], c[1]), Blocks.OBSIDIAN.getDefaultState());
                     for (int across = 0; across <= 3; across++) for (int up = 0; up <= 5; up++) world.setBlockState(site.at(across, up).offset(site.toward()), Blocks.COBBLESTONE.getDefaultState());
                     for (int x : new int[]{-11, 11}) for (int z : new int[]{-11, 11}) world.setBlockState(o.add(x, 0, z), Blocks.GLOWSTONE.getDefaultState());
-                    if (kind != Case.STANDING) {
+                    if (kind == Case.REFUSED) world.setBlockState(corner, Blocks.COBBLESTONE.getDefaultState());
+                    if (kind == Case.BAT || kind == Case.FOR_GOOD) {
                         bat[0] = EntityType.BAT.create(world);
                         bat[0].setAiDisabled(true);
                         bat[0].setNoGravity(true);
@@ -112,9 +117,12 @@ public final class NativeFramePlaceTakenGameTests implements FabricGameTest {
                     ticks[0]++;
                     int tries = (int) lines.stream().filter(l -> l.contains(" native_place BLOCKED") && l.contains("corner at " + corner.toShortString())).count();
                     if (tries > 0 && first[0] < 0) first[0] = ticks[0];
+                    // STAGED: held against the frame in the row in front of it, from where the water over the top can't be taken back, until three pours have been refused.
+                    if (kind == Case.REFUSED && refusals(lines) < 3 && f.player() != null && f.player().getBlockZ() == site.front(0, 0).getZ())
+                        f.player().setPosition(f.player().getX(), f.player().getY(), site.front(0, 0).getZ() + 0.3);
                     if (kind == Case.BAT && first[0] >= 0 && ticks[0] - first[0] == GONE_AFTER) bat[0].discard();
                     if (verdict[0] == null) {
-                        verdict[0] = judge(context, f, kind, site, budget, tries, ticks[0]);
+                        verdict[0] = judge(context, f, kind, site, budget, tries, refusals(lines), ticks[0]);
                         if (verdict[0] != null) KindredMod.LOGGER.info("PLACETAKEN {}: {} at {}, {} cast, {} tries, first at {}, corner {}; {}", name, verdict[0].isEmpty() ? "AS MEANT" : verdict[0], ticks[0],
                                 cast(context, site), tries, first[0], context.getWorld().getBlockState(corner).isAir() ? "open" : "set", said(lines));
                     }
@@ -126,13 +134,16 @@ public final class NativeFramePlaceTakenGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
-    private static String said(List<String> lines) { return String.join("; ", lines.stream().filter(l -> l.startsWith("F-25c4hq") || l.contains("gives up the frame")).toList()); }
+    private static long refusals(List<String> lines) { return lines.stream().filter(l -> l.contains(" native_cast refused") || l.contains(" native_cast BLOCKED")).count(); }
+
+    private static String said(List<String> lines) { return String.join("; ", lines.stream().filter(l -> l.startsWith("F-25c4hq") || l.contains(" native_cast ") || l.contains("gives up the frame")).toList()); }
 
     /** Null while it is watched, empty when it did as meant, else what went wrong. */
-    private static String judge(TestContext context, NativePaidSkillsGameTests.Fixture f, Case kind, PortalRunCampaign.PortalSite site, int budget, int tries, int at) {
+    private static String judge(TestContext context, NativePaidSkillsGameTests.Fixture f, Case kind, PortalRunCampaign.PortalSite site, int budget, int tries, long refused, int at) {
         var player = f.player();
         if (player == null || player.isDead()) return "Died";
         if (kind == Case.FOR_GOOD) return tries > FramePlaceTaken.TRIES ? "Tried " + tries + " times" : at < budget ? null : tries == 0 ? "Never tried" : "";
+        if (kind == Case.REFUSED && cast(context, site) == 10 && refused < 3) return "STAGING: poured after " + refused + " refusals";
         return cast(context, site) == 10 ? "" : at < budget ? null : "The tenth not cast";
     }
 }

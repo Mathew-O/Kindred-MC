@@ -1661,6 +1661,12 @@ final class PortalRunCampaign {
             castFailedFrom = lastFeet;
             return;
         }
+        // Refused for where it stands or how it stood just then: said of that stand too, not of the pour, once from any one place. Two such refusals and a third
+        // set the pour aside for a minute with stands left to try, and it stood before its frame, lava and water in hand (F-25c4is).
+        if ("native_cast".equals(task.skill()) && pos != null && (NativeCastAction.NOT_TAKEN_BACK.equals(why) || NativeCastAction.CHANGED.equals(why)) && castFailedStands.add(lastFeet.asLong())) {
+            castFailedFrom = lastFeet;
+            return;
+        }
         // A block of its frame refused for its own body or another's in the place: off it, or again in a second, ten tries at most, and not set aside. Set
         // aside at the first, its corner had no stand left and it waited before the frame, four buckets of lava in hand (F-25c4hq).
         if (portalSite != null && pos != null && "native_place".equals(task.skill()) && task.label().startsWith("Cast: ")) {

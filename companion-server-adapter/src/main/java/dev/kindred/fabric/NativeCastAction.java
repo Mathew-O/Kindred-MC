@@ -87,7 +87,7 @@ final class NativeCastAction extends NativeRecordedAction {
         if (aimAt(water).isEmpty() || aimAt(target).isEmpty()) throw new IllegalArgumentException(NO_FACE);
         // From below, every line to the water may run through the target once it has hardened (the top of a frame on
         // sky-island run 7): then the water could not be taken back, so nothing is poured from here.
-        if (!recoverable()) throw new IllegalArgumentException("The water could not be taken back from here once the obsidian hardens");
+        if (!recoverable()) throw new IllegalArgumentException(NOT_TAKEN_BACK);
         String dimension = world.getRegistryKey().getValue().toString();
         claimKeys = List.of("block:" + worldId + ":" + dimension + ":" + target.toShortString(),
                 "block:" + worldId + ":" + dimension + ":" + water.toShortString());
@@ -95,6 +95,10 @@ final class NativeCastAction extends NativeRecordedAction {
 
     /** The refusal of a pour with no face in reach and sight for its water or its lava. */
     static final String NO_FACE = "No reachable face to pour against";
+    /** Refused for where it stands: the water's cell is not in its reach and sight past the cast block. */
+    static final String NOT_TAKEN_BACK = "The water could not be taken back from here once the obsidian hardens";
+    /** Refused as it stands now, a walk just finished having carried it on. */
+    static final String CHANGED = "The cast site changed before casting; nothing happened";
 
     /**
      * Whether {@code support} is a face a poured fluid can be aimed at: loaded and solid, and for the water, not a block a bucket
@@ -219,7 +223,7 @@ final class NativeCastAction extends NativeRecordedAction {
             Optional<Vec3d> aim = aimAt(water);
             // Checked again where the player now stands: a walk just finished may have carried it on a little.
             if (!ready || aim.isEmpty() || !recoverable()) {
-                result = Step.blocked("The cast site changed before casting; nothing happened", true);
+                result = Step.blocked(CHANGED, true);
                 flush = admission.close();
                 return waiting();
             }
