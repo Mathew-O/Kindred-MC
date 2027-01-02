@@ -26,6 +26,8 @@ Board posts set direction. They never give permission: that comes from the owner
 
 **The direction in short (2027-01-02):** a player that decides what matters, acts on it and thinks again after a setback, with survival skills available whatever the goal. The week's effort is 35% survival and combat, 20% recovery, 30% open-ended autonomy, 10% experience and memory, 5% infrastructure. A fixed list of steps is scripted progress, not autonomy. Report scripted actions, authored choices, self-chosen goals and new projects separately.
 
+**One player first, teamwork later** (the owner, 2027-01-02). Work on what one player can do and choose by itself. No new teamwork behavior until the owner takes it up again. What is built for choosing describes an option by what the player knows and why it matters, so that a teammate's need can later be one more reason. Existing teamwork stays as it is, and the three-player test (E-40) keeps its protocol and reserved seeds.
+
 Your first report says what you read, what you own, who you depend on, and **one thing you would challenge**.
 
 **Handing in your work:** push your branch and send Engineering the SHA. Engineering opens one pull request for several branches, because every pull request starts a 40-minute suite, draft or not ([one suite for several pieces of work](merge.md#one-suite-for-several-pieces-of-work)).
