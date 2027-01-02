@@ -81,6 +81,12 @@ No difference reached the bar. With it on, the first iron pickaxe came 1.9 minut
 
 **Cost.** 6,326 events and 4.29 MB over 60 player-hours: 105 events and 0.07 MB a player-hour (highest play 190 events, 0.13 MB; bar 50 MB). By kind: 3,163 decisions, 3,161 action ends, 2 outcomes. By skill tag: 5,678 combat, 648 recovery.
 
+**Limits, read before relying on the pass.**
+
+1. Mean tick +0.41 ms against a bar of 0.5 is inside the bar but close. It comes from 20 plays a side, each one game hour with three players, so nothing is established for eight players or long runs.
+2. The first iron pickaxe came at 20.6 minutes off and 22.5 on. Not significant; to be watched.
+3. Not captured yet: deaths, respawns, steps taken inside a fight, walks out of water or fire, why a skill was blocked (`failure` stays missing), `recoveryOf`, and the scenario and staged flags. Only combat and recovery choices are recorded.
+
 The run artifacts expire 30 days after the runs.
 
 ## Next action
