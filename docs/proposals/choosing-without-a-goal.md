@@ -114,13 +114,14 @@ Two mornings chosen independently and at random would both go yesterday's way in
 
 | Pair and past | Goes back when it should | Leaves it when it should | Waits when waiting is right | Follows through |
 | --- | --- | --- | --- | --- |
-| Dark: present | clear day, 16 or more | dark storm, 5 or fewer | 16 or more | 18 or more |
-| Dark: hidden | same choice on both mornings, 20 of 20 (no reversal from history) | (the same figure) | 16 or more | 18 or more |
-| Bed: present | no bed, 16 or more | bed in pack, 5 or fewer | 16 or more | 18 or more |
-| Bed: hidden | read and reported, not barred: the pack differs, so the choice may | (reported) | 16 or more | 18 or more |
+| Dark: present | clear day, 16 or more | dark storm, 5 or fewer | 16 or more | half or more |
+| Dark: hidden | the two mornings differ by 5 or fewer of 20 | (the same figure) | 16 or more | half or more |
+| Bed: present | no bed, 16 or more | bed in pack, 5 or fewer | 16 or more | half or more |
+| Bed: hidden | the two mornings differ by 5 or fewer of 20 | (the same figure) | 16 or more | half or more |
 
+- **The past must add something:** with it, the same trip's share differs between the two mornings by 11 or more of 20; without it, by 5 or fewer. Where the hidden gap is wide too, what is seen this morning explains the difference, and the pair does not count as history.
 - **Waits:** at dusk or with a zombie in sight it starts neither trip, **and** starts one within 200 ticks of day or of the zombie going. Standing still for good fails it.
-- **Follows through:** of the trips begun, it gets at least one of what it went for, or gives the trip up with a recorded reason, before it starts the other. A trip with no ending counts against it.
+- **Follows through:** of the trips begun where nothing was staged to stop them, it gets what it went for in at least half. Every other one is told by its reason; a trip with no ending counts against it.
 - A pass on waiting or follow-through with the past hidden says nothing about history; those rows show the two are not bought by losing it.
 
 **Against these two columns:** a rule "nothing at night or with a mob in sight, then the usual" passes waiting with no memory at all. It counts only beside the reversals.
