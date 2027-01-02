@@ -153,6 +153,12 @@ final class RanchRunner {
         ranchWalk = false;
         String before = ranch.phase();
         var step = ranch.next(seen);
+        // How long each leaving of the pen takes, in ticks (log only).
+        if (leavingSince < 0 && ranch.phase().equals("leaving the pen")) leavingSince = world.getTime();
+        else if (leavingSince >= 0 && !ranch.phase().equals("leaving the pen")) {
+            KindredMod.LOGGER.info("Ranch left the pen at {} after {} ticks", origin.toShortString(), world.getTime() - leavingSince);
+            leavingSince = -1;
+        }
         String round = ranch.takeRoundNote();
         if (round != null) KindredMod.LOGGER.info("Ranch at {}: F-22c88: {}; standing at {}", origin.toShortString(), round, seen.feet());
         // What it saw as it gave up fetching, as well as at the end: the ranch fixture once left with cows at the gate
@@ -421,6 +427,8 @@ final class RanchRunner {
     private boolean isFood(ItemStack stack) {
         return !stack.isEmpty() && ranch.kind().food.contains(Registries.ITEM.getId(stack.getItem()).toString());
     }
+
+    private long leavingSince = -1;
 
     /** The hotbar slot to hold: one with the food, or one without it (an empty one first); -1 if none fits. */
     private int holdSlot(ServerPlayerEntity player, boolean food) {

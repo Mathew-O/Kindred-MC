@@ -144,6 +144,8 @@ public final class Ranch {
     private boolean roundSaid;
     private String roundNote;
     private long waitingSince = -1, clearSince = -1, gatewaySince = -1;
+    /** Since when it has been drawing a crowd off the gate as it leaves; -1 before it has, this time out. */
+    private long drawnSince = -1;
     /** Whether the animal it leads has been brought round to the front of the gate. */
     private boolean lined;
     private final Set<UUID> givenUp = new HashSet<>();
@@ -205,6 +207,12 @@ public final class Ranch {
 
     /** Just inside the gate. */
     public Pos inner() { return gate().add(0, 0, -1); }
+
+    /**
+     * Inside, the far corner from the gate: where it draws a crowd off the gate to. An animal that follows food stops some
+     * blocks short of it, which from the far side's middle left it by the gate still.
+     */
+    public Pos corner() { return origin.add(1, 0, 1); }
 
     /** Inside, across from the gate: where it stands for the animals to come in. */
     public Pos far() { return origin.add(width / 2, 0, 1); }
@@ -710,14 +718,27 @@ public final class Ranch {
      */
     private Step out(Observation seen, String open, String step) {
         if (!seen.gateOpen()) {
+            // A crowd still by the gate after the whole wait, as it leaves: drawn to the far corner with food in hand, once,
+            // for a set time, then the food put away and the gate worked as before. Opened into the crowd, animals went out
+            // with it (evidence/ranch-calf-0102.md). With no food, no draw: as before.
+            if (drawnSince >= 0 && seen.tick() - drawnSince <= 2 * DRAW && seen.food() > 0) {
+                return !seen.feet().equals(corner())
+                        ? go(corner(), 0.5, true, 0, "Draw the " + kind.plural() + " off the gate")
+                        : new Step.Wait(true, "Wait for the " + kind.plural() + " to follow off the gate");
+            }
             boolean crowded = seen.animals().stream().anyMatch(a -> a.kind() == kind && inside(a.at()) && a.at().distanceSquared(inner()) <= 2);
             if (crowded && Math.sqrt(gate().distanceSquared(seen.feet())) <= AT_GATE) {
                 if (clearSince < 0) clearSince = seen.tick();
                 if (seen.tick() - clearSince <= CLEAR) return new Step.Wait(false, "Wait for the " + kind.plural() + " to move off the gate");
+                if (phase == Phase.LEAVE && drawnSince < 0 && seen.food() > 0) {
+                    drawnSince = seen.tick();
+                    return go(corner(), 0.5, true, 0, "Draw the " + kind.plural() + " off the gate");
+                }
             }
             return gate(seen, true, inner(), false, open);
         }
         clearSince = -1;
+        drawnSince = -1;
         return go(outside(), 0.6, false, 0, step);
     }
 
