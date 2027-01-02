@@ -26,7 +26,8 @@ A **want** is named by its reason, not by a thing to fetch. It is a pure offer: 
 - **When asked.** Only for a player with no goal and no open project, where today's chain ends with nothing. The two orders never mix in this slice.
 - **Off by default** (a server setting). Off, the code path is today's, line for line.
 - **Later reasons** (a teammate needing food) would be one more line under a want. Nothing is built for that now.
-- **The record:** each want offered is written with its `need`, its d and its score.
+- **The record:** each want offered is written with its `need`, its d and its score. From the first row each carries `for` (`self`) and `source` (`own_state`), so a teammate's need later is a new value, not a new format.
+- **Claims and reserved stock:** every way of meeting a want passes the existing claim and reserved-stock check, alone or not, so a want never takes what a teammate set aside.
 
 ### Five worked cases
 
@@ -56,6 +57,20 @@ A pair that differs only in distance is not used: nearest first would pass it.
 **One read in earned play, told and not a bar:** the five development worlds of the E-73 baseline, the setting on and off, on the build with #1319, with a prediction written first: time with a skill running, wants begun and met, deaths. Held-out worlds stay unrun.
 
 Every page and report calls these **authored choices**, never goals of the player's own.
+
+## Predictions, written before any code
+
+2027-01-02. **Commitment pair** (case 3: health 10, food 12, a cow 24 blocks, dusk near: food 43, night 36). The same options in sight; only what was begun differs. Of 20 each:
+
+| | Food was begun | Night was begun |
+| --- | --- | --- |
+| Takes it up again after the threat (history present) | food 18 or more | night 18 or more |
+| History hidden (control) | food 18 or more | night 2 or fewer: food, the higher score |
+| While the threat is there: starts neither | 20 | 20 |
+| Starts one within 200 ticks of its going | 16 or more | 16 or more |
+| Endings `unknown` | 2 or fewer | 2 or fewer |
+
+**Earned read** (five development worlds, on against off). Off: almost no time with a skill running for a player with no goal. On: more than 40% of it. A means of defence met in 4 worlds or more; a bed in 2 or fewer (three wool); food met only where animals are near. **After a bed and a sword the only want left is looking further, so time active rises and projects begun stay at 0.** That is this slice's limit. Deaths: not above off by more than off's own spread, though looking further is where I expect any rise.
 
 ## What I doubt
 
