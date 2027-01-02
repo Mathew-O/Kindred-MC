@@ -151,6 +151,12 @@ The two cases that join the suite, `withNothingInHandAndNoGoalItOutlivesOneHusk`
 
 **Fifth round, written before its plays.** As the fourth, all from zero on the code so mended, with HOUSE_STROLL 40 added, and from starts no mend was made from: plays numbered from 80, which no round has played. Starts now come round after 240 plays. LEDGE differs only in the husk's distance and the moment, as it has from the first. A third case joins the suite, `shutInItsHouseItStaysInFromAZombieStrollingBy` (HOUSE_STROLL), 40 of 40 on Actions as the others.
 
+**The fifth round, on `21334b6ae`: stopped by a red guard part way, not added to any other.** HOUSE_STROLL failed 4 of its first 20, each with the zombie to the north; 295 of the 299 plays done passed. The step back, aimed now, took it south into its own shut doorway. There the zombie's way ended a block off, with the shut door between, and counted as a way in, so it asked for a walk off and stood at the door for up to 555 of 900 ticks. Mended: no step back into a doorway, and a way that ends a block off needs nothing standing between. The scene's line, the middle of the wall, is as it was.
+
+The four starts, played again on the mended code as a check, held, with thirteen more.
+
+**Sixth round, written before its plays.** As the fifth, all from zero on the code so mended, plays numbered from 120.
+
 ### What the counts showed
 
 Alive at 900 ticks, of all plays. A, C and D are not in the change; they stand at `e42676a2d`.

@@ -4068,7 +4068,11 @@ final class PlayerRuntime {
             var state = player.getServerWorld().getBlockState(path.getNode(i).getBlockPos());
             if (state.getBlock() instanceof net.minecraft.block.DoorBlock && !state.get(net.minecraft.block.DoorBlock.OPEN)) return false;
         }
-        return true;
+        // Its way ends at the player or a block off: then nothing may stand between, as a shut door does to one in its doorway.
+        BlockPos end = path.getLength() == 0 ? at : path.getNode(path.getLength() - 1).getBlockPos();
+        return end.equals(player.getBlockPos()) || player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(
+                Vec3d.ofBottomCenter(end).add(0, mob.getStandingEyeHeight(), 0), player.getEyePos(), net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, mob)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
     }
 
     /** With a mob after it that has no way to it, how long until its way is looked for again, in ticks: each look is a path search. */
@@ -5442,7 +5446,12 @@ final class PlayerRuntime {
                             && entry.retreatAsideFrom.getManhattanDistance(player.getBlockPos()) <= 1;
                     // From the nearest mob it sees (F-25c4ik): asked with no threat, the first free side from the north was taken, often toward it.
                     var nearest = world.getEntity(entry.lastTacticalObservation.observedMobs().getFirst().entityId());
-                    String escapeDir = findBestEscapeDirection(player, nearest == null ? null : nearest.getPos(), 0, asideHere ? entry.retreatAside : java.util.Set.of());
+                    // Nor into a doorway: that is the way out of its house.
+                    var aside = new java.util.HashSet<String>(asideHere ? entry.retreatAside : java.util.Set.of());
+                    for (var side : Direction.Type.HORIZONTAL) {
+                        if (world.getBlockState(player.getBlockPos().offset(side)).getBlock() instanceof net.minecraft.block.DoorBlock) aside.add(side.getName());
+                    }
+                    String escapeDir = findBestEscapeDirection(player, nearest == null ? null : nearest.getPos(), 0, aside);
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
                     boolean rested = server.getTicks() - entry.lastTacticalRetreatTick >= 100 || player.hurtTime > 0;
