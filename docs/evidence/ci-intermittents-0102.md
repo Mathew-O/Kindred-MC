@@ -111,6 +111,8 @@ Sightings count every attempt, re-runs too. *Runs by change:* no game code / gam
 
 **Not in the table:** #1315's run 53281170038, still going as this was read. It changes no game code and went red in three shards by three cases: `NativeCoverMiddle.nearItsBlocksEdge…` (in the table), and two seen for the first time, [F-22c282](F-22c282.md) and [F-22c283](F-22c283.md).
 
+Nor is #1322's run 53284356530, finished at 11:06 with one red of its own, the first of this case: `NativeFlintOnWayIn.onItsWayIntoItsLitPortalItGoesOnPastFlint`, 629 ticks of 600 ([F-25c6k24e](F-25c6k24e.md)). It changes no game code either.
+
 ## Week by week
 
 **The figure to follow is the one with no game code changed,** first read at 25 of 52: it doesn't depend on who wrote the change. [`green_rate.py`](../../tools/support-batch-01/green_rate.py) counts it, and `corpus-weekly.yml` runs that each Sunday for the seven whole days before, its result in the run's summary. At some 50 such runs a week the figure is known to about 13 points either way, so one week's small move means nothing. Nothing is loosened, skipped or re-run because of it.
