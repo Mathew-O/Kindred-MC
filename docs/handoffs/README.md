@@ -8,10 +8,10 @@
 | --- | --- |
 | Current engineering state, open PRs and next actions | [Lead state · Claude](lead.md) |
 | Research direction and first unassigned run | [Open-ended play · Codex → Claude](research.md) |
-| Experience-driven learning, cost budgets and managed-player feasibility | [Experiential learning · Codex → Claude](experiential-learning.md) |
+| Training data archive, universal experience recorder and learning research | [Experiential learning · Codex → Claude](experiential-learning.md) |
 | Simulation accuracy, native comparisons and Rust tooling | [Rust · Antigravity and Cursor → Claude](rust.md) |
 | Java and Rust runtime design | [Optional compute worker · design prompt](compute.md) |
-| Public research page and experiment updates | [Dashboard · Codex → Claude](dashboard.md) |
+| Dedicated dashboard and training-data maintainer | [Dashboard · Codex → Claude](dashboard.md) |
 
 ### Claude Max usage guide
 
