@@ -19984,7 +19984,7 @@ final class PlayerRuntime {
     private String wantControl = "";
 
     void wantControlForTest(String control) {
-        wantControl = control;
+        wantControl = control.isEmpty() ? "nearest" : control; // Count arm.
     }
 
     /** The player of that name, by the id its records are kept under, for fixtures; null for none. */
