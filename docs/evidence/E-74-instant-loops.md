@@ -47,7 +47,7 @@ About 10% is the ordinary gap between steps, as sampled. It is not all stalling.
 
 ## e40c22's ten games: none
 
-Run 52355177573, three players, 288,000 ticks each, goal the dragon. By the same script, **0 player-seconds in all ten**: no step ended 8 or more times a second for 30 seconds in all. Those games ran at about 90 ticks a second, so a loop would show more plainly there, not less.
+Run 52355177573, three players, 288,000 ticks each, goal the dragon. By the same script, **0 player-seconds in all ten**: no step ended 8 or more times a second for 30 seconds in all. Those games ran at 75 to 150 ticks a second, so that script counted seconds of the clock, not of the game. **Counted again in game time, 8 times or more in every 20 ticks: still 0 in all ten.** One step comes near it: [Echo's "step aside" in 202](eval/e40c22-lost-time.md), at about a quarter of the rate.
 
 Loops shorter than that: 221 seconds of console time over the ten games hold some step ended 8 times or more, at most about 0.2% of play, ordinary quick digging and hunting among them. "To where it saw food fall" ended 608 times in the ten, never for more than moments, and was given up as written. The most often refused step was refused 233 times in a game, against 39,031.
 
@@ -71,4 +71,4 @@ The repair is F-25c4il. The fault isn't general: `standing(body)` (F-22c115) was
 
 Two worlds, two games each. The profiler setting isn't shown to matter: the same fault is on both sides.
 
-Scripts: `E-74-scripts/instant_loops.py` and `stuck_overlap.py`, given the folders that hold `latest.log` and `eval-result.json`. e40c22's consoles are on `claude/corpus-data-e40c22-0102`.
+Scripts: [instant_repeats.py](../../tools/eval/README.md), which took the place of the first script and gives the same figures, and is now in every batch's report; and `E-74-scripts/stuck_overlap.py`, given the folders that hold `latest.log` and `eval-result.json`. e40c22's consoles are on `claude/corpus-data-e40c22-0102`.
