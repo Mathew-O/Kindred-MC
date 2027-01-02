@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
-import { type Batch, fmt, total, sum, names } from "./data";
+import { type Batch, fmt, total, sum, roster } from "./data";
 import { Panel, InfoTip, type Props } from "./ui";
 import { purpose } from "./batches";
 import kindred from "../../assets/faces/kindred.png";
@@ -158,7 +158,7 @@ export function Deaths({ b, base }: { b: Batch; base?: Batch }) {
         description="Combined deaths per player across the batch. Downward arrows mean fewer deaths than the baseline."
         action={base && <small>vs {base.name}</small>}
       >
-        {names.map((name) => {
+        {roster(b.worlds).map((name) => {
           const n = deaths(b, name),
             diff = base ? n - deaths(base, name) : NaN;
           return (
