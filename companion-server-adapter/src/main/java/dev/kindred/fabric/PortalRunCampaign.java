@@ -17142,6 +17142,12 @@ final class PortalRunCampaign {
         return !hunters.isEmpty() && trailAwayFrom(hunters).isPresent();
     }
 
+    /** The run's own way off from everything after the player, for one with no goal and nothing to fight with (F-25c4ik). */
+    Optional<Task> wayOffWithNoGoal(NativePlayerBody body) {
+        standing(body);
+        return backOff(body.entity());
+    }
+
     /** Too hurt to fight: put distance between the player and whatever is after it. */
     private Optional<Task> backOff(ServerPlayerEntity player) {
         // A way off that just failed is not tried again at once: in live run 59 it was tried a dozen times in a row

@@ -4037,6 +4037,71 @@ final class PlayerRuntime {
         return player.isTouchingWater() && !player.isOnGround() && player.getServerWorld().getFluidState(below).isIn(FluidTags.WATER);
     }
 
+    /** The mobs it sees that are after it; not one in the air, which a walk doesn't shake off. */
+    private static List<net.minecraft.entity.mob.MobEntity> huntersSeen(Entry entry, ServerPlayerEntity player) {
+        var out = new java.util.ArrayList<net.minecraft.entity.mob.MobEntity>();
+        for (var seen : entry.lastTacticalObservation.observedMobs()) {
+            if (player.getServerWorld().getEntity(seen.entityId()) instanceof net.minecraft.entity.mob.MobEntity mob && mob.isAlive()
+                    && mob.getTarget() == player && !Threats.airborne(mob)) out.add(mob);
+        }
+        return out;
+    }
+
+    /**
+     * Whether {@code mob} can get at the player from where it is: it shoots, or its own path ends at the player. Not one outside
+     * a shut door or a wall: walked off from, it drew the player out of its house, through the door, 20 times in 20 (F-25c4ik).
+     * Nor one whose path leads through a shut door, as that of a zombie that can break doors does, on Easy too where it may not.
+     * A drowned with no trident in hand doesn't shoot.
+     */
+    private static boolean canGetAt(net.minecraft.entity.mob.MobEntity mob, ServerPlayerEntity player) {
+        if (Threats.ranged(mob) && !(mob instanceof net.minecraft.entity.mob.DrownedEntity && !mob.isHolding(net.minecraft.item.Items.TRIDENT))) return true;
+        // A search of its own, by the mob's own rules of walking. Its navigation isn't asked: once asked, it gives the path the mob is on,
+        // a stroll past the window too, as the way to the player, and the mob itself then takes it for one.
+        float range = (float) mob.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE);
+        int round = (int) range + 16;
+        BlockPos at = mob.getBlockPos();
+        var path = new net.minecraft.entity.ai.pathing.PathNodeNavigator(mob.getNavigation().getNodeMaker(), net.minecraft.util.math.MathHelper.floor(range * 16))
+                .findPathToAny(new net.minecraft.world.chunk.ChunkCache(player.getServerWorld(), at.add(-round, -round, -round), at.add(round, round, round)),
+                        mob, java.util.Set.of(player.getBlockPos()), range, 1, 1);
+        if (path == null || !path.reachesTarget()) return false;
+        for (int i = 0; i < path.getLength(); i++) {
+            var state = player.getServerWorld().getBlockState(path.getNode(i).getBlockPos());
+            if (state.getBlock() instanceof net.minecraft.block.DoorBlock && !state.get(net.minecraft.block.DoorBlock.OPEN)) return false;
+        }
+        // Its way ends at the player or a block off: then nothing may stand between, as a shut door does to one in its doorway.
+        BlockPos end = path.getLength() == 0 ? at : path.getNode(path.getLength() - 1).getBlockPos();
+        return end.equals(player.getBlockPos()) || player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(
+                Vec3d.ofBottomCenter(end).add(0, mob.getStandingEyeHeight(), 0), player.getEyePos(), net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, mob)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+    }
+
+    /** With a mob after it that has no way to it, how long until its way is looked for again, in ticks: each look is a path search. */
+    private static final int WAY_IN_ASKED = 10;
+
+    /**
+     * With no goal and nothing carried to fight with (F-25c4ik), the walk off a goal's player takes from what is after it. None
+     * when none seen can get at it, no walk is to be had, or the last was refused within {@link #TACTICAL_RETREAT_HOLD_TICKS}: then
+     * the step back. A run of its own gives the walk, never {@code entry.campaign}: one of those begun here would go on to keep its
+     * dry ground, its meals and what it takes from a chest for a player that never had a goal.
+     */
+    private java.util.Optional<NativeTaskCandidate> wayOffCandidate(Entry entry, NativePlayerBody body) {
+        if (server.getTicks() < entry.wayOffHeldUntil || goalOf(entry) != dev.kindred.core.survival.SurvivalGoal.NONE
+                || entry.lastTacticalObservation == null || !entry.lastTacticalObservation.availableWeapons().isEmpty()) return java.util.Optional.empty();
+        var hunters = huntersSeen(entry, body.entity());
+        if (hunters.isEmpty()) return java.util.Optional.empty();
+        if (hunters.stream().noneMatch(mob -> canGetAt(mob, body.entity()))) {
+            entry.wayOffHeldUntil = server.getTicks() + WAY_IN_ASKED;
+            return java.util.Optional.empty();
+        }
+        if (entry.wayOff == null) entry.wayOff = new PortalRunCampaign();
+        return entry.wayOff.wayOffWithNoGoal(body).map(task -> {
+            UUID taskId = UUID.nameUUIDFromBytes(("way_off:" + entry.data.id() + ":" + task.args()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            entry.wayOffTaskId = taskId;
+            return new NativeTaskCandidate(new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 94.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true)), task.skill(), task.args());
+        });
+    }
+
     /** How long no tactical step back is offered after one got nowhere (F-25c4dh9): the rested gate's own 5 s. */
     static final int TACTICAL_RETREAT_HOLD_TICKS = 100;
     /** How long the side a step back got nowhere on, and its opposite, are set aside while it stays there (F-25c4dh9). */
@@ -5339,8 +5404,11 @@ final class PlayerRuntime {
                 var seq = option.sequence();
                 UUID targetId = seq.targetEntityId();
                 var weapon = seq.weapon();
+                var wayOff = goalOwnsCombat ? java.util.Optional.<NativeTaskCandidate>empty() : wayOffCandidate(entry, body);
 
-                if (seq.containsStep(dev.kindred.core.tactics.ActionStep.PREPARE_WEAPON) && weapon != null && weapon.slot() >= 9) {
+                if (wayOff.isPresent()) {
+                    candidates.add(wayOff.get());
+                } else if (seq.containsStep(dev.kindred.core.tactics.ActionStep.PREPARE_WEAPON) && weapon != null && weapon.slot() >= 9) {
                     int targetHotbar = 0;
                     for (int h = 0; h < 9; h++) {
                         if (player.getInventory().getStack(h).isEmpty()) {
@@ -5383,7 +5451,14 @@ final class PlayerRuntime {
                     // Not the side a step back from here got nowhere on, nor the side opposite it (F-25c4dh9).
                     boolean asideHere = server.getTicks() < entry.retreatAsideUntil && entry.retreatAsideFrom != null
                             && entry.retreatAsideFrom.getManhattanDistance(player.getBlockPos()) <= 1;
-                    String escapeDir = findBestEscapeDirection(player, null, 0, asideHere ? entry.retreatAside : java.util.Set.of());
+                    // From the nearest mob it sees (F-25c4ik): asked with no threat, the first free side from the north was taken, often toward it.
+                    var nearest = world.getEntity(entry.lastTacticalObservation.observedMobs().getFirst().entityId());
+                    // Nor into a doorway: that is the way out of its house.
+                    var aside = new java.util.HashSet<String>(asideHere ? entry.retreatAside : java.util.Set.of());
+                    for (var side : Direction.Type.HORIZONTAL) {
+                        if (world.getBlockState(player.getBlockPos().offset(side)).getBlock() instanceof net.minecraft.block.DoorBlock) aside.add(side.getName());
+                    }
+                    String escapeDir = findBestEscapeDirection(player, nearest == null ? null : nearest.getPos(), 0, aside);
                     // One step back, then reassess: retreating again at once from a mob that is not pressing in
                     // walks the player away forever. Only fresh damage justifies another step straight away.
                     boolean rested = server.getTicks() - entry.lastTacticalRetreatTick >= 100 || player.hurtTime > 0;
@@ -10762,6 +10837,8 @@ final class PlayerRuntime {
                     entry.skillId, snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
                     entry.runner.lease().map(l -> l.intentRevision() + "/" + l.taskRevision()).orElse("none"));
         }
+        if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.wayOffTaskId))
+            entry.wayOffHeldUntil = server.getTicks() + TACTICAL_RETREAT_HOLD_TICKS; // No walk off from here (F-25c4ik): the step back instead.
         walkOver(entry, entry.skillId, entry.skillArgs);
         // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
@@ -23566,6 +23643,10 @@ final class PlayerRuntime {
         private boolean campaignFightInterrupt;
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
+        /** Its walk off with no goal, what gives it, and until when none is offered: the last refused, or nothing after it with a way to it (F-25c4ik). */
+        private UUID wayOffTaskId;
+        private PortalRunCampaign wayOff;
+        private long wayOffHeldUntil = Long.MIN_VALUE / 2;
         /** Its meal as offered this tick; whether it stands in the place of a wait shut in, offered and chosen; and the wait it was last said of (F-25c4ho). */
         private UUID mealTaskId;
         private boolean waitMealOffered, waitMeal;
