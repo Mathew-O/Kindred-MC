@@ -1,0 +1,158 @@
+package dev.kindred.fabric;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.kindred.core.Actor;
+import dev.kindred.core.experience.ExperienceEpisode;
+import dev.kindred.core.experience.ExperienceRecorder;
+import dev.kindred.core.experience.ExperienceValidator;
+import dev.kindred.core.experience.Pseudonyms;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.math.Vec3d;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * In plain terms: checks, in a real world, that a player's own choice to fight and to eat is written down with what it
+ * knew and how it went, and that the record names nobody.
+ *
+ * Technical: F-26e's two staged fixtures, one combat and one recovery. The shard is read back with the same validator the
+ * unit tests use. Everything given to the player here is the fixture's: this shows the recording, not earned play.
+ */
+public final class NativeExperienceGameTests implements FabricGameTest {
+    /** A recording beside a fixture's own files. */
+    private static ExperienceTap record(NativePaidSkillsGameTests.Fixture f, String staged) {
+        var pseudonyms = new Pseudonyms();
+        var episode = new ExperienceEpisode("fixture", null, null, null, null, "java_native", null, staged, ExperienceEpisode.Provenance.FIXTURE, true, List.of(staged));
+        var tap = new ExperienceTap(ExperienceRecorder.open(f.directory, episode, pseudonyms, ExperienceRecorder.Limits.DEFAULT), pseudonyms);
+        f.runtime.recordExperience(tap);
+        return tap;
+    }
+
+    /** The recording ended and read back whole: its events, in order. */
+    private static List<JsonObject> readBack(TestContext context, NativePaidSkillsGameTests.Fixture f, ExperienceTap tap, String name) {
+        var summary = tap.close();
+        context.assertTrue(summary.finished() && summary.failure() == null && summary.lost() == 0, "Written without loss: " + summary);
+        Path shard = f.directory.resolve(ExperienceRecorder.FOLDER).resolve("fixture-00000.jsonl");
+        try {
+            var report = ExperienceValidator.episode(List.of(shard));
+            context.assertTrue(report.valid(), "A valid shard: " + report.problems());
+            String text = Files.readString(shard);
+            context.assertTrue(!text.toLowerCase(java.util.Locale.ROOT).contains(name.toLowerCase(java.util.Locale.ROOT)) && !text.contains(f.id.toString())
+                    && !text.contains(f.nativeId.toString()), "It names nobody");
+            return text.lines().map(line -> JsonParser.parseString(line).getAsJsonObject()).filter(line -> line.get("type").getAsString().equals("event")).toList();
+        } catch (IOException failure) {
+            throw new RuntimeException(failure);
+        }
+    }
+
+    /** The first completed end of the skill, and the decision it is the outcome of, checked as a pair. */
+    private static JsonObject decisionOf(TestContext context, List<JsonObject> events, String skill, String tag) {
+        var end = events.stream().filter(e -> e.get("kind").getAsString().equals("action_end") && e.get("executed").getAsString().equals(skill)
+                && e.get("result").getAsString().equals("completed")).findFirst().orElse(null);
+        context.assertTrue(end != null, "The end of " + skill + " recorded: " + events);
+        context.assertTrue(!end.get("outcomeOf").isJsonNull(), "And what it is the outcome of: " + end);
+        var decision = events.stream().filter(e -> e.get("sequence").getAsLong() == end.get("outcomeOf").getAsLong()).findFirst().orElseThrow();
+        context.assertTrue(decision.get("kind").getAsString().equals("decision") && decision.get("intention").getAsString().equals(skill), "The choice itself: " + decision);
+        context.assertTrue(decision.getAsJsonArray("candidates").asList().stream().anyMatch(c -> c.getAsJsonObject().get("action").getAsString().equals(skill)),
+                "What it chose was open to it: " + decision);
+        context.assertTrue(decision.getAsJsonArray("skills").get(0).getAsString().equals(tag), "Tagged " + tag + ": " + decision);
+        long tick = decision.get("tick").getAsLong();
+        context.assertTrue(decision.getAsJsonObject("observation").get("observed_at").getAsLong() == tick, "Seen on the tick it chose: " + decision);
+        // Its slice is booked between the choice and the start, so the skill's own time is no longer than the two apart.
+        context.assertTrue(end.get("durationTicks").getAsLong() >= 0 && end.get("durationTicks").getAsLong() <= end.get("tick").getAsLong() - tick, "How long it took: " + end);
+        context.assertTrue(end.get("nextObservation").getAsLong() == end.get("sequence").getAsLong(), "What followed: " + end);
+        return decision;
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceEat", tickLimit = 420)
+    public void aChoiceToEatIsRecordedWithHowItWent(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 410);
+        ExperienceTap[] tap = new ExperienceTap[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Taster"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    f.player().getInventory().setStack(0, new ItemStack(Items.APPLE, 2));
+                    f.player().getHungerManager().setFoodLevel(14);
+                    f.player().getHungerManager().setSaturationLevel(0);
+                    tap[0] = record(f, "staged_hunger");
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.nativeActivityStatus(Actor.console(), f.id).work().startsWith("Completed native_eat"), "It eats"))
+                .createAndAdd(() -> {
+                    f.runtime.recordExperience(null);
+                    var decision = decisionOf(context, readBack(context, f, tap[0], "Taster"), "native_eat", "recovery");
+                    context.assertTrue(decision.getAsJsonObject("observation").get("food").getAsInt() == 14, "It knew it was hungry: " + decision);
+                    context.assertTrue(decision.get("goal").isJsonNull() && decision.get("goalOrigin").getAsString().equals("unknown"), "No goal made up: " + decision);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceFight", tickLimit = 900)
+    public void aChoiceToStrikeIsRecordedWithWhatItSaw(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 890);
+        ExperienceTap[] tap = new ExperienceTap[1];
+        ZombieEntity[] zombie = new ZombieEntity[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Bruiser"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    f.player().getInventory().setStack(0, new ItemStack(Items.IRON_SWORD));
+                    f.player().getInventory().selectedSlot = 0;
+                    zombie[0] = FixtureGround.hostile(context, EntityType.ZOMBIE, new Vec3d(3.5, 2.0, 5.5));
+                    zombie[0].equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                    tap[0] = record(f, "staged_mob");
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                })
+                .createAndAdd(() -> context.assertTrue(!zombie[0].isAlive(), "It fights the zombie and kills it"))
+                .createAndAdd(() -> context.assertTrue(!f.runtime.nativeActivityStatus(Actor.console(), f.id).phase().equals("ACTIVE"), "The last blow settled"))
+                .createAndAdd(() -> {
+                    f.runtime.recordExperience(null);
+                    var decision = decisionOf(context, readBack(context, f, tap[0], "Bruiser"), "native_attack", "combat");
+                    var mobs = decision.getAsJsonObject("observation").getAsJsonArray("mobs");
+                    context.assertTrue(mobs.size() == 1 && mobs.get(0).getAsJsonObject().get("type").getAsString().equals("minecraft:zombie"), "What it saw: " + decision);
+                    context.assertTrue(!mobs.get(0).getAsJsonObject().has("armor")
+                            && decision.getAsJsonObject("privileged").getAsJsonArray("mobs").get(0).getAsJsonObject().has("armor"), "What no player sees, kept apart: " + decision);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    /** With no one asking for a recording there is none, nor a folder for one. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceOff", tickLimit = 420)
+    public void unaskedNothingIsRecorded(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 410);
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Unwatched"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    f.player().getInventory().setStack(0, new ItemStack(Items.APPLE, 2));
+                    f.player().getHungerManager().setFoodLevel(14);
+                    f.player().getHungerManager().setSaturationLevel(0);
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.nativeActivityStatus(Actor.console(), f.id).work().startsWith("Completed native_eat"), "It eats all the same"))
+                .createAndAdd(() -> {
+                    context.assertTrue(!Files.exists(f.directory.resolve(ExperienceRecorder.FOLDER)), "No recording");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+}
