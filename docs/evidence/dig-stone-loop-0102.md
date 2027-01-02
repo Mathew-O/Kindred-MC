@@ -95,3 +95,16 @@ Main's hollows are brought to 20 by ten further runs of a copy of the class hold
 **The six cells:** stone of the ground's top course, four to eight blocks west of the build, like the ones main mines there. In the repair's 40 hollow plays the walk off the site never failed and the climb was never asked, so the new branch ran in none of them and the code path there was main's. The bar did not allow for which stone is mined varying from play to play; it is recorded as missed as written.
 
 **In the suite** only three shafts join (two deep to the west, three to the south, four to the east) with both hollows; the other nine are the evidence above.
+
+## The guard counted again, its bar written before any of its plays
+
+2027-01-02, Engineering: row 3's miss stands, and the guard is counted again from a better bar. Its fault was that it never asked how far main differs from itself. Both hollows with the repair, 20 fresh plays each; main is not played again.
+
+| # | Measure | Bar |
+| --- | --- | --- |
+| G1 | The new branch (climbing out after a failed walk), read from its log line | in 0 of 40 plays |
+| G2 | Built | 40 of 40 |
+| G3 | Middle ticks against main's recorded 235 (one deep) and 300.5 (two deep) | no more than 1.25 times |
+| G4 | Every cell dug, printed | natural ground off the build's site; none under the build, none of its own blocks, none next to its walls |
+
+**A fault found in the code before these plays.** `offWalkFailedFrom` was set by any walk not completed, and a walk broken off by a threat or a meal also ends so: an interrupted builder in a hollow would have climbed on coming back. It is now set only where the walk found no walkable route. The 240 shaft plays stand: all 480 of their failed walks read `No walkable route`, so a walk that fails by itself is not touched. The suite's 20 plays of each shaft start again on the new code.
