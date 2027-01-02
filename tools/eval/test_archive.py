@@ -131,7 +131,7 @@ class ArchiveTests(unittest.TestCase):
         self.source["sourceSha256"] = digest(self.raw)
         data = self.pack()
         self.assertEqual(data["episodes"][0]["handOvers"],
-                         [{"item": "iron_sword", "recorded": True, "verified": False, "firstHolder": "giver", "seconds": 1}])
+                         [{"item": "iron_sword", "recorded": True, "said": "tossed", "verified": False, "firstHolder": "giver", "seconds": 1}])
         self.assertNotIn("handOvers", data["episodes"][1])
         self.assertNotIn("Kindred", self.catalog.read_text())
         before = dict(data, episodes=[{k: v for k, v in r.items() if k != "handOvers"} for r in data["episodes"]])

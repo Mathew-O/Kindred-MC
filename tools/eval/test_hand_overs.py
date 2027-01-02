@@ -33,9 +33,17 @@ class HandOverTests(unittest.TestCase):
     def test_talk_of_a_hand_over_is_none(self):
         self.assertEqual(self.read(("10:00:00", "Kindred hands over to Sol from 3.46 off, within its toss (F-22c178)")), [])
 
+    def test_the_repaired_line_is_another_claim(self):
+        says = ("10:00:03", "Echo handed over an iron sword for Sol: Sol picked it up after 48 ticks (F-25c4ij)")
+        for lines, verified in (((("10:00:02", "Sol picked up 1 minecraft:iron_sword"), says), True), ((says,), None),
+                                ((("10:00:02", "Echo picked up 1 minecraft:iron_sword"), says), None)):
+            row, = hand_overs(console(*lines))
+            self.assertEqual((row["said"], row["item"], row["verified"]), ("picked up", "iron_sword", verified))
+            self.assertEqual(tally([row]), {"recorded": 0, "verified": 0, "refuted": 0, "unknown": 0, "saidPickedUp": 1})
+
     def test_tally(self):
-        self.assertEqual(tally([{"verified": True}, {"verified": False}, {"verified": None}, {"verified": None}]),
-                         {"recorded": 4, "verified": 1, "refuted": 1, "unknown": 2})
+        self.assertEqual(tally([{"said": "tossed", "verified": v} for v in (True, False, None, None)]),
+                         {"recorded": 4, "verified": 1, "refuted": 1, "unknown": 2, "saidPickedUp": 0})
 
 
 if __name__ == "__main__":
