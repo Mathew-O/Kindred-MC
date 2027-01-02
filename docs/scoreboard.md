@@ -38,7 +38,8 @@ Build `110e5c7b3`, [run 53249737292](https://github.com/Mathew-O/Kindred-MC/acti
 | Adaptation to an obstacle or a changed place | not measurable yet: needs what the player observed and which options it had when it changed plan |
 | Social initiative | not measurable yet: needs open play with two or more players, and who began each exchange, unprompted |
 | Creativity in what it builds | not measurable yet: needs each finished structure with its site, its materials and whether it was copied, selected, changed or composed |
-| Learning carried to a new situation | not measurable yet: needs matched runs of one build with the relevant memory kept and cleared |
+| Whether memory changes what it does | not measurable yet: needs copies of one saved world with the memory kept and cleared. Games on this page start fresh and never restart, so the recall of places after a restart plays no part in them |
+| Learning carried to a new situation | not measurable yet: needs what it learned in one world tried in unfamiliar ones, against a player without it |
 
 ## How to read it
 

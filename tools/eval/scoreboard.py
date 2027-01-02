@@ -31,7 +31,9 @@ MISSING = [
     ("Adaptation to an obstacle or a changed place", "what the player observed and which options it had when it changed plan"),
     ("Social initiative", "open play with two or more players, and who began each exchange, unprompted"),
     ("Creativity in what it builds", "each finished structure with its site, its materials and whether it was copied, selected, changed or composed"),
-    ("Learning carried to a new situation", "matched runs of one build with the relevant memory kept and cleared"),
+    ("Whether memory changes what it does", "copies of one saved world with the memory kept and cleared. Games on this page start fresh and never restart, "
+     "so the recall of places after a restart plays no part in them"),
+    ("Learning carried to a new situation", "what it learned in one world tried in unfamiliar ones, against a player without it"),
 ]
 
 
