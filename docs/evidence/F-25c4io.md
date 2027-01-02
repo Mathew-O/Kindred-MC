@@ -87,6 +87,23 @@ Both new cases pass with the mends and fail with them out, one play each. Fiftee
 
 From zero, on the twice mended code: eleven cases, 40 rounds with it and 20 with the change out, as in the table above. **And the mends' own control,** as CORNER, FAR and STOOD IN were each written to meet what had failed: 20 rounds with all three mends out and the change in. Each of the three is red in 14 or more. The other cases are told there.
 
+**What the claim rests on,** at the Engineering lead's word: the eight cases of the first count and CORNER, all written before the plays that failed the second. FAR and STOOD IN are the causes' own cases, with their control, and add nothing to the claim.
+
+**The limit, set before the third count was read:** if it misses a bar, nothing is mended and no fourth count is played. The failures go to the Engineering lead side by side. The question is then whether one refused step ends the trip for good in too many places, and one rule is wanted ("a refusal here is never final while the need stands").
+
+## The table's cell: a change to every crafting table
+
+- **What it changes:** a cell refused for a crafting table because the player's own body was in it is passed over for 20 ticks instead of 2,400. In the Overworld as in the Nether, for any goal. A refusal for any other reason, and every other block, is as before.
+- **Classes that set a table down and stayed green with it,** once each: `CarriedTable`, `CastTable`, `NetherWayHome` (eight cases), `PickaxeBeforePortal` (two), `PickaxeFirst`, `RodFirst` (two), `ShieldWood` (three), `TableAlong` (two), `TableLoop` (three), and in the Nether `NetherStem` and `NetherTable`. Each set a table down in those plays.
+- **None of them met the refusal:** not one table was refused in those plays. **So STOOD IN is this change's only cover there.** In the second count's 60 rounds, before the change, a table was refused so 4 times, and one of the four failed its case.
+- **Not a loop, as Intelligence reads it:** the search for a place already passes over a cell with anything living in it, the player too. The refusal comes only when it moves in after the choice.
+
+## To watch in the next games
+
+- **A wait for the pickaxe still on 6,000 ticks after it began counts against the change** (Intelligence). While the player is stranded the clock stands still, up to 1,200 ticks each time, so one stranded again and again never reaches the wait's own 3,600. Its way goes on meanwhile, so it isn't held.
+- **The same cell refused for its own body three times or more in a minute counts against the table's change.**
+- **After the count, log and naming only:** the line at the wait's end is to say how long its clock stood still, and the table's label, now written out in three places, is to be the one constant.
+
 ## Change 2: a climb with an end
 
 **The rule.** "Climb away from here", with no pickaxe, in the Nether, under a block it may not dig: the climb is over there. In its place a dig by hand: across toward where the move was going, and a step down wherever it can, through what a hand breaks soon (`handClearable`), its own blocks over a gap.
