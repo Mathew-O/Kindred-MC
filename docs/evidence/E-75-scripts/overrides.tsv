@@ -1,0 +1,133 @@
+# Places settled by reading: file, line, name, class (none = not a read), use (- = by rule), why.
+BuildRunner.java	1073	size	server-only	-	container read with no screen open
+BuildRunner.java	1074	getStack	server-only	-	container read with no screen open
+BuildRunner.java	1259	isEmpty	server-only	-	container read with no screen open
+ChestEvidence.java	22	size	server-only	-	container read with no screen open
+ChestEvidence.java	27	getStack	server-only	-	container read with no screen open
+ChestEvidence.java	48	size	server-only	-	container read with no screen open
+ChestEvidence.java	50	getStack	server-only	-	container read with no screen open
+EndFightLeg.java	400	getEnderDragonFight	sent	decision	the boss bar it is shown
+EndFightLeg.java	423	getEnderDragonFight	sent	decision	the boss bar it is shown
+FurnaceEvidence.java	17	getStack	server-only	-	container read with no screen open
+FurnaceEvidence.java	18	getStack	server-only	-	container read with no screen open
+FurnaceEvidence.java	19	getStack	server-only	-	container read with no screen open
+FurnaceEvidence.java	28	getStack	server-only	-	container read with no screen open
+FurnaceEvidence.java	29	getStack	server-only	-	container read with no screen open
+FurnaceEvidence.java	30	getStack	server-only	-	container read with no screen open
+FurnaceEvidence.java	31	getStack	server-only	-	container read with no screen open
+FurnaceEvidence.java	32	getStack	server-only	-	container read with no screen open
+FurnaceEvidence.java	33	getStack	server-only	-	container read with no screen open
+GiftWatch.java	94	getStatHandler	sent	-	own statistics, sent on request
+NativeAttackAction.java	159	getStatHandler	sent	-	own statistics, sent on request
+NativeBreakAction.java	512	pickupDelay	none	-	our own record of a drop
+NativeChestOrganizeAction.java	113	size	server-only	-	container read with no screen open
+NativeChestOrganizeAction.java	114	getStack	server-only	-	container read with no screen open
+NativeFightAction.java	1362	getStatHandler	sent	-	own statistics, sent on request
+NativeFightAction.java	1424	getFireTicks	server-only	log	fire ticks, in a fight record
+NativeGatherAction.java	289	getStack	sent	-	dropped item's stack
+NativeGatherAction.java	338	getStack	sent	-	dropped item's stack
+NativePlayerBody.java	217	getWorlds	none	setup	the body's own admission
+NativePlayerBody.java	1270	getStack	sent	-	own inventory
+NativePlayerBody.java	1286	getStack	sent	-	own inventory
+NativePlayerBody.java	1326	getStack	sent	-	own inventory
+NativePlayerBody.java	1390	getStack	sent	-	own inventory
+NativePlayerBody.java	1601	getStack	sent	-	own inventory
+NativePlayerBody.java	1693	getStack	server-only	-	container read with no screen open
+NativePlayerBody.java	1694	getStack	server-only	-	container read with no screen open
+NativePlayerBody.java	1695	getStack	server-only	-	container read with no screen open
+NativePlayerBody.java	1834	getStack	server-only	-	container read with no screen open
+NativePlayerBody.java	1849	getStack	server-only	-	container read with no screen open
+NativePlayerBody.java	1866	getStack	server-only	-	container read with no screen open
+NativePlayerBody.java	2268	size	server-only	-	container read with no screen open
+NativePlayerBody.java	2269	getStack	server-only	-	container read with no screen open
+NativePlayerBody.java	2989	size	server-only	-	container read with no screen open
+NativePlayerBody.java	2991	getStack	server-only	-	container read with no screen open
+NativePlayerBody.java	2992	getStack	server-only	-	container read with no screen open
+NativeStairAction.java	246	getStack	sent	-	own inventory
+NativeStairAction.java	598	getStack	sent	-	own inventory
+NativeTakeAction.java	200	getStack	server-only	-	container read with no screen open
+NativeTakeAction.java	200	size	server-only	-	container read with no screen open
+PlayerRuntime.java	4223	getStack	sent	-	own inventory
+PlayerRuntime.java	4348	getTickTimes	server-only	log	server tick length
+PlayerRuntime.java	4360	getTickTimes	server-only	log	server tick length
+PlayerRuntime.java	5550	getStack	server-only	-	container read with no screen open
+PlayerRuntime.java	5550	isEmpty	server-only	-	container read with no screen open
+PlayerRuntime.java	5556	getStack	server-only	-	container read with no screen open
+PlayerRuntime.java	5556	isEmpty	server-only	-	container read with no screen open
+PlayerRuntime.java	8286	size	server-only	-	container read with no screen open
+PlayerRuntime.java	8287	getStack	server-only	-	container read with no screen open
+PlayerRuntime.java	8297	getStack	server-only	-	container read with no screen open
+PlayerRuntime.java	8297	size	server-only	-	container read with no screen open
+PlayerRuntime.java	8490	size	server-only	-	container read with no screen open
+PlayerRuntime.java	8491	getStack	server-only	-	container read with no screen open
+PlayerRuntime.java	8491	isEmpty	server-only	-	container read with no screen open
+PlayerRuntime.java	8491	size	server-only	-	container read with no screen open
+PlayerRuntime.java	8849	getOverworld	sent	-	the world's day count
+PlayerRuntime.java	11844	setStack	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	11847	discard	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	12081	getInventory	server-only	decision	a teammate's inventory
+PlayerRuntime.java	12082	getInventory	server-only	decision	a teammate's inventory
+PlayerRuntime.java	16890	isEmpty	none	-	our own list
+PlayerRuntime.java	17676	getStack	server-only	-	container read with no screen open
+PlayerRuntime.java	17676	size	server-only	-	container read with no screen open
+PlayerRuntime.java	17778	getStack	sent	-	dropped item's stack
+PlayerRuntime.java	17795	getStack	sent	-	dropped item's stack
+PlayerRuntime.java	19470	getWorlds	none	server-feature	host: finds a saved body
+PlayerRuntime.java	19633	isEmpty	none	-	our own list
+PlayerRuntime.java	20187	getAdvancementTracker	sent	-	advancements
+PlayerRuntime.java	20483	getInventory	server-only	server-feature	a player's inventory, to admit them to a match
+PlayerRuntime.java	20511	getInventory	server-only	server-feature	a player's inventory, to admit them to a match
+PlayerRuntime.java	20542	setBlockState	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20543	setBlockState	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20551	setBlockState	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20631	changeGameMode	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20673	changeGameMode	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20714	markDirty	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20772	addTicket	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20839	setStack	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20877	changeGameMode	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20944	spawnEntity	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20955	setBlockState	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	20963	setBlockState	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	21048	getAdvancementTracker	sent	-	advancements
+PlayerRuntime.java	21722	changeGameMode	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	22298	openHandledScreen	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	22357	openHandledScreen	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	22481	getOverworld	sent	-	the world's day count
+PlayerRuntime.java	22731	getOverworld	none	setup	a handle for an admin build
+PlayerRuntime.java	22739	setBlockState	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	22811	teleport	server-write	server-feature	builder, match, menu or admin feature
+PlayerRuntime.java	23595	getHungerManager	server-only	log	a human's hunger, recorded for learning
+PlayerRuntime.java	24282	getInventory	server-only	log	a human's hotbar, recorded for learning
+PlayerRuntime.java	24650	openHandledScreen	server-write	server-feature	builder, match, menu or admin feature
+PortalRunCampaign.java	6965	isEmpty	server-only	-	container read with no screen open
+PortalRunCampaign.java	6966	isEmpty	server-only	-	container read with no screen open
+PortalRunCampaign.java	7152	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7152	isEmpty	server-only	-	container read with no screen open
+PortalRunCampaign.java	7153	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7154	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7155	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7156	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7157	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7192	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7285	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7363	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7392	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	7392	isEmpty	server-only	-	container read with no screen open
+PortalRunCampaign.java	12714	isEmpty	none	-	an Optional, not a container
+PortalRunCampaign.java	12730	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	12750	isEmpty	none	-	an Optional, not a container
+PortalRunCampaign.java	12752	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	12755	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	12781	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	12790	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	12798	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	12805	isEmpty	none	-	an Optional, not a container
+PortalRunCampaign.java	12806	getStack	server-only	-	container read with no screen open
+PortalRunCampaign.java	20762	getStatHandler	sent	-	own statistics, sent on request
+PortalRunCampaign.java	21107	getStack	sent	-	dropped item's stack
+PortalRunCampaign.java	21684	getStack	sent	-	own inventory
+RoamingEdits.java	274	isEmpty	server-only	-	container read with no screen open
+Valuables.java	116	getLootTable	server-only	decision	whether anyone has opened the chest
+Valuables.java	121	getLootTable	server-only	decision	whether anyone has opened the chest
+WheatRunner.java	175	getStack	sent	-	dropped item's stack
