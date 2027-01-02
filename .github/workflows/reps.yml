@@ -1,4 +1,4 @@
-# Throwaway (World & Social): the E-08c1 counted bar. Never merged.
+# Throwaway (World & Social): E-08c1 suite cases x20 on the head to land. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,12 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: base-floor, ref: f8ea7b37ad455044fc1a5ec5aee25d550516b712, cls: NativeBuildBelowFloorGameTests, runs: 10}
-          - {name: base-hollows, ref: 9e4bc0c5763eab68e429e107851d96228539a1af, cls: NativeBuildBelowFloorGameTests, runs: 10}
-          - {name: change-floor-1, ref: 2daf506572932e64731de5dd96272fad878fb5bd, cls: NativeBuildBelowFloorGameTests, runs: 10}
-          - {name: change-floor-2, ref: 2daf506572932e64731de5dd96272fad878fb5bd, cls: NativeBuildBelowFloorGameTests, runs: 10}
-          - {name: base-classes, ref: f8ea7b37ad455044fc1a5ec5aee25d550516b712, cls: NativeBuildGameTests NativeBaseGameTests, runs: 10}
-          - {name: change-classes, ref: 2daf506572932e64731de5dd96272fad878fb5bd, cls: NativeBuildGameTests NativeBaseGameTests, runs: 10}
+          - {name: suite-1, ref: cd38b05a0bde7a67a60cf2669b75df0e37e717c8, cls: NativeBuildBelowFloorGameTests, runs: 10}
+          - {name: suite-2, ref: cd38b05a0bde7a67a60cf2669b75df0e37e717c8, cls: NativeBuildBelowFloorGameTests, runs: 10}
     steps:
       - uses: actions/checkout@v4
         with:
