@@ -20,7 +20,7 @@
 - **Named, not mended:** `e40a15-dbf4e5c-303-sol-72940`. The drowned swims up as it should, and the simulated player kills it. The native one dies to a thrown trident. The simulator's drowned has none: that is the next rule missing here.
 - **Named as lost, and it held:** `e40a13-fe2ba3b-505-sol-18180`. Both drowned come, and the player lives with half a health left.
 
-Development scenes, not fresh ones.
+**Development scenes, not fresh ones.** The day began at 0.675; the four mends since were all chosen from the same 53 wrong calls.
 
 ## The game's rule
 

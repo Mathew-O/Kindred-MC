@@ -11,6 +11,8 @@ The simulator is scored on the scenes where six native runs all agree. Here the 
 - **One run:** a single native run's verdict. A perfect copy of the game would score this, luck and all.
 - **Most of six:** the commoner verdict of the second six, three and three read as a pass. Near the best that one fixed answer a scene can do.
 
+**Since then** the simulator stands at 0.790 (0.730 to 0.855) on deaths, from the 0.675 below, **on development scenes**: four mends, all chosen from the same 53 wrong calls. The table is as it was when the ceiling was read.
+
 95% intervals draw whole seeds again. The scenes are old, not held out.
 
 | Labels: the stored six | Scenes | Failures caught | Passes called pass | Balanced accuracy |

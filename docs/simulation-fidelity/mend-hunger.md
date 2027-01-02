@@ -19,7 +19,7 @@
 - **Not named, mended:** `e40c1-eed2dc5-20261030-kindred-102990`, one of the five "not found". Hunger had taken three of its five health before a spider came.
 - **At risk, and it stayed right:** `factions-e40a16seeds-b7b4bec-8675309-echo-106722`.
 
-Development scenes, not fresh ones. Rust works hunger out for itself, so the rule is in both. Seen beside it and not built: with a full stomach and saturation the game heals once every 10 ticks, the simulator once every 80.
+**Development scenes, not fresh ones.** The day began at 0.675; the four mends since were all chosen from the same 53 wrong calls. Rust works hunger out for itself, so the rule is in both. Seen beside it and not built: with a full stomach and saturation the game heals once every 10 ticks, the simulator once every 80.
 
 ## The game's rule
 

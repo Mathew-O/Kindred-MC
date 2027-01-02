@@ -20,7 +20,7 @@
 - **Lost, as named:** `e40c12-6927f5d-202-kindred-265419`: backed off once, then nowhere to go, and back to its logs with the hoglins at it. Cause 1.
 - **Named, not mended:** `e40c12-6927f5d-202-kindred-212013`. The simulated player kills the wounded hoglin and lives. The native one had fought a piglin first and lost three health to it. It wants piglins.
 
-Development scenes, not fresh ones.
+**Development scenes, not fresh ones.** The day began at 0.675; the four mends since were all chosen from the same 53 wrong calls.
 
 ## The game's rule
 
