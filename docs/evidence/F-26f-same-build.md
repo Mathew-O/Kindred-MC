@@ -84,7 +84,10 @@ All six ran their 288,000 ticks. None was run again.
 - The cost is about 22 more runner hours on the repository's own runners, once for the reference and again for each build compared. That is why builds are compared rarely, and several repairs at a time.
 - One jar for all 120: the pilot built the same commit three times and got three different files. The counted games use the first batch's jar for every game, and its hash is recorded. The reader refuses the whole set if any game ran another.
 
-**How they are sent:** twelve batches of ten worlds, each one player's one play, named `f26f-ref-<player>-p<1 to 4>`. Plays 1 and 2 are the first half, 3 and 4 the second. A game that doesn't finish is played again in a batch ending `-again`; both are reported. The site publishes each batch's figures as it ends, so "not read before both are complete" means that nobody here looks them up, says them or acts on them before then.
+**How they are sent:** twelve batches of ten worlds, each one player's one play, named `f26f-ref-<player>-p<1 to 4>`. Plays 1 and 2 are the first half, 3 and 4 the second. A game that doesn't finish is played again in a batch ending `-again`; both are reported. **The site holds a planned set back until the whole of it is played** (`tools/dashboard/sets.json`). GitHub's own run pages stay public, so nobody here looks them up, says them or acts on them before then.
+
+- **No game ends early by doing well.** Each runs its 288,000 ticks whatever happens, the dragon's death included.
+- **A game played again could hide a bad one,** if it was the play that brought the server down. So each that didn't finish is named with how it ended, and the result says how many there were. With three or more, nothing is read until Engineering has looked at them.
 
 ## A "before" beside the reference: sixty games on the build before today's repairs
 
@@ -142,7 +145,7 @@ Written for the three-player run. For one player, read "batch" as "half".
 For each measure, over the ten worlds' differences (second batch minus first):
 
 1. The mean difference between the batches. No cause is ever given for it: nothing changed.
-2. The typical difference of one world: the root mean square, with its 95% interval by chi-square. Ten worlds fix it only to within about 0.7 to 1.8 times itself, so it is read beside the twelve pairs above.
+2. The typical difference of one world: the root mean square, with its 95% interval by chi-square. It takes that difference as centred on zero; a drift from the first plays to the second would show in the mean difference of point 1, given beside it with its own interval. With one jar there should be none. Ten worlds fix it only to within about 0.7 to 1.8 times itself, so it is read beside the twelve pairs above.
 3. **The smallest change a batch can show:** 2.8 × that difference ÷ √(worlds), for 80% power at 5%, two-sided. It is given for 10, 20 and 30 worlds.
 
 The two batches' 20 games together become the new reference.

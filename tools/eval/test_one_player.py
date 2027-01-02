@@ -26,8 +26,9 @@ class OnePlayerTest(unittest.TestCase):
                         continue
                     (batch / world).mkdir(parents=True)
                     (batch / "build.json").write_text(json.dumps({"build": batch.name}))
-                    (batch / world / "run.json").write_text(json.dumps({"jarSha256": jar}))
+                    (batch / world / "run.json").write_text(json.dumps({"jarSha256": jar, "exit": 1, "seconds": 600}))
                     if label in skip and not again:
+                        (batch / world / "console.txt").write_text("one\nSol died\nout of memory\n\n")
                         continue
                     (batch / world / "eval-result.json").write_text(json.dumps({"seed": int(world), "kind": "earned", "complete": True, "ticksRun": 288000,
                         "players": {player: {"deaths": [0] * count(i, player, play), "stages": {}}}}))
@@ -58,7 +59,16 @@ class OnePlayerTest(unittest.TestCase):
         self.games("a", 2, lambda *_: 3, skip=("101/Sol/2",), again="-again")
         said = self.run_it("--plays", 2, folder)
         self.assertIn("60 read", said)
-        self.assertIn("did not finish: 101/Sol/2", said)
+        self.assertIn("did not finish at first: 1", said)
+        self.assertIn("did not finish: 101/Sol/2, exit 1 after 10 min; one | Sol died | out of memory", said)
+
+    def test_three_played_again_are_agreed_to_first(self):
+        skip = ("101/Sol/1", "202/Sol/1", "303/Echo/1")
+        folder = self.games("a", 2, lambda *_: 3, skip=skip)
+        self.games("a", 2, lambda *_: 3, skip=skip, again="-again")
+        with self.assertRaisesRegex(SystemExit, "3 games did not finish at first(.|\n)*303/Echo/1, exit 1"):
+            self.run_it("--plays", 2, folder)
+        self.assertIn("60 read", self.run_it("--plays", 2, folder, "--replays-agreed", 3))
 
     def test_one_jar(self):
         folder = self.games("a", 1, lambda *_: 1, skip=("101/Sol/1",))

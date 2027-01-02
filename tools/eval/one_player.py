@@ -10,6 +10,13 @@ did not finish is played again in a batch named ...-<player>-p<play>-again.
 THE UNIT IS THE WORLD. All of a world's games are averaged first, so twelve games in one world count as one, and every interval is over the
 ten worlds. More games in a world make its average steadier; they never add a world.
 
+A game runs its 288,000 ticks whatever happens in it: EvalBootstrap ends one only at its ticks, and not at a death or at the dragon's. So fewer
+ticks always mean that the server stopped, and a game is never refused for having reached its goal.
+
+A game played again replaces one that did not finish. That is right for a server that fell by itself and wrong if the play made it fall, as the
+worst games would then be dropped. So each is named with how it ended: its exit, its minutes and its console's last lines. With three or more
+nothing is read until --replays-agreed says how many were looked at and agreed to.
+
 Nothing is printed of how the games went until every one is there: so no half is read before the other. A game still missing after its second
 try is let through only by --missing with its name (world/player/play; --missing-other for the other build's), and is said. Every game must have run one and the same jar.
 """
@@ -29,10 +36,19 @@ NAME = re.compile(r"-(kindred|sol|echo)-p(\d+)(-again)?$", re.I)
 T9, CHI_LOW, CHI_HIGH = 2.262, 3.247, 20.483  # 95%, two-sided: t on 9 degrees of freedom; chi-square on 10, for a mean square about zero.
 
 
-def collect(folder, plays, missing=()):
-    """{(world, player, play): (folder, result)} and the one jar; SystemExit, naming what is wrong, unless the whole plan is there."""
+def how_it_ended(run):
+    """Of a game that did not finish: its exit, its minutes, and the last three lines of its console."""
+    about = json.loads((run / "run.json").read_text(encoding="utf-8"))
+    console = run / "console.txt"
+    last = [x.strip()[:200] for x in console.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()][-3:] if console.is_file() else []
+    return "exit %s after %.0f min; %s" % (about.get("exit"), (about.get("seconds") or 0) / 60, " | ".join(last) or "no console")
+
+
+def collect(folder, plays, missing=(), agreed=0):
+    """{(world, player, play): (folder, result)} the one jar, and {label: how it ended} of each that did not finish at first; SystemExit, naming what is wrong, unless the whole plan is there."""
     planned = {"%s/%s/%d" % (w, p, n): (w, p, n) for w in WORLDS for p in PLAYERS for n in range(1, plays + 1)}
-    found, failed, jars, wrong = {}, [], collections.Counter(), []
+    found, failed, jars, wrong = {}, {}, collections.Counter(), []
+    again = set()
     for build in sorted(Path(folder).rglob("build.json")):
         about = json.loads(build.read_text(encoding="utf-8"))
         named = NAME.search(about["build"])
@@ -46,21 +62,28 @@ def collect(folder, plays, missing=()):
             if label not in planned:
                 wrong.append("%s is not in the plan" % label)
             elif not result or result.get("complete") is not True:
-                failed.append(label + (" (again)" if named[3] else ""))
+                failed[label + (" (again)" if named[3] else "")] = how_it_ended(run)
             elif result.get("kind") != "earned" or list(result["players"]) != [key[1]] or str(result["seed"]) != key[0] or result["ticksRun"] != 288000:
                 wrong.append("%s is not an earned 288,000-tick game of %s alone" % (label, key[1]))
             elif key in found:
                 wrong.append("%s is there twice" % label)
             else:
                 found[key] = (run, result)
+                if named[3]:
+                    again.add(label)
                 jars[json.loads((run / "run.json").read_text(encoding="utf-8")).get("jarSha256")] += 1
     gone = [label for label, key in planned.items() if key not in found]
     if sorted(gone) != sorted(missing):
         wrong.append("%d games planned, %d finished. Missing: %s" % (len(planned), len(found), ", ".join(gone) or "none, but some were said to be"))
+    for label in again - set(failed):
+        failed[label] = "nothing of it was kept, so why is unknown"
+    replayed = len({label.split(" ")[0] for label in failed})
+    if replayed >= 3 and replayed != agreed:
+        wrong.append("%d games did not finish at first: to be looked at and agreed to before anything is read (--replays-agreed %d)" % (replayed, replayed))
     if len(jars) > 1 or None in jars:
         wrong.append("not one jar for all: %s" % dict(jars))
     if wrong:
-        raise SystemExit("\n".join(["Not read:"] + wrong + (["Did not finish: " + ", ".join(failed)] if failed else [])))
+        raise SystemExit("\n".join(["Not read:"] + wrong + ["Did not finish: %s, %s" % x for x in sorted(failed.items())]))
     return found, next(iter(jars)), failed
 
 
@@ -96,6 +119,12 @@ def stuck(games):
     return {key: unclocked_stays.game(folder)[0]["official"] for key, (folder, _) in games.items()}
 
 
+def tell(failed):
+    print("  games that did not finish at first: %d" % len({label.split(" ")[0] for label in failed}))
+    for label, how in sorted(failed.items()):
+        print("  did not finish: %s, %s" % (label, how))
+
+
 def said(label, ten, unit=""):
     return "%s: %.2f%s, 95%% over the ten worlds %.2f to %.2f" % ((label,) + (lambda m: (m[0], unit, m[1], m[2]))(over_worlds(ten)))
 
@@ -108,13 +137,13 @@ def main(argv):
         got, argv[i:i + 1 + count] = argv[i + 1:i + 1 + count], []
         return got
     plays, other, missing, lacks = take("--plays", 1), take("--with", 2), take("--missing", 1), take("--missing-other", 1)
+    agreed = int((take("--replays-agreed", 1) or ["0"])[0])
     if not plays or len(argv) != 1:
         raise SystemExit(__doc__)
     plays = int(plays[0])
-    games, jar, failed = collect(argv[0], plays, missing[0].split(",") if missing else ())
+    games, jar, failed = collect(argv[0], plays, missing[0].split(",") if missing else (), agreed)
     print("Reference: %d games planned, %d read; worlds: 10; jar %s" % (30 * plays, len(games), jar))
-    for label in failed:
-        print("  did not finish: " + label)
+    tell(failed)
     if not other:
         for label, of, claim in (("Deaths a game", deaths(games), ""), ("Minutes stuck a game, the official clock (no claim)", stuck(games), "")):
             first, second = worlds(of, lambda n: n <= plays // 2), worlds(of, lambda n: n > plays // 2)
@@ -124,10 +153,9 @@ def main(argv):
             print("  " + said("second half less first, nothing changed", change))
             print("  one world moved by %.2f (95%%: %.2f to %.2f)" % spread(change))
         return
-    theirs, its, failed = collect(other[1], int(other[0]), lacks[0].split(",") if lacks else ())
+    theirs, its, failed = collect(other[1], int(other[0]), lacks[0].split(",") if lacks else (), agreed)
     print("Other build: %d games planned, %d read; jar %s" % (30 * int(other[0]), len(theirs), its))
-    for label in failed:
-        print("  did not finish: " + label)
+    tell(failed)
     for label, a, b in (("Deaths a game", deaths(games), deaths(theirs)), ("Minutes stuck a game, the official clock (no claim)", stuck(games), stuck(theirs))):
         ten = [y - x for x, y in zip(worlds(a), worlds(b))]
         _, low, high = over_worlds(ten)
