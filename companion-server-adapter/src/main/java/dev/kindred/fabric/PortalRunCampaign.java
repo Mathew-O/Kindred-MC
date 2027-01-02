@@ -7434,6 +7434,8 @@ final class PortalRunCampaign {
             cookBetween = Long.MIN_VALUE;
             cookLit = tick;
         }
+        // Set aside for want of a sight of it (E-75a): the cooking is let go, or it would stand by it asking nothing.
+        if (furnaceWalk.aside(cookAt, lastTick)) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "no sight of its furnace", tick);
         if (!(world.getBlockEntity(cookAt) instanceof AbstractFurnaceBlockEntity furnace)) {
             if (player.getInventory().count(Items.FURNACE) > 0) {
                 if (cookIn > 0) return cookOver(dev.kindred.core.survival.CookFirst.End.COOKED, "", tick);
@@ -7745,7 +7747,8 @@ final class PortalRunCampaign {
         // after a walk beside it failed was not "nearby", so the plan sent it for logs to make another and the table was
         // picked straight back up, 113 times in one live run (B7's second pairs).
         return knowledge.nearest(player.getServerWorld(), kind, feet, p -> p.getSquaredDistance(feet) <= radius * radius
-                && ownWorkstations.contains(p.asLong()) && (eyeDistance(player, p) <= 4.5 || !blocked(p) && !unreachable(p)));
+                && ownWorkstations.contains(p.asLong()) && !furnaceWalk.aside(p, lastTick)
+                && (eyeDistance(player, p) <= 4.5 || !blocked(p) && !unreachable(p)));
     }
 
     // ------------------------------------------------------------------ steps
@@ -8729,10 +8732,26 @@ final class PortalRunCampaign {
         return NativeBreakAction.bestTool(body, state) != -2;
     }
 
-    private Optional<Task> atWorkstation(ServerPlayerEntity player, BlockPos station, Task use) {
-        if (eyeDistance(player, station) <= 4.0) return Optional.of(use);
-        return Optional.of(go(station, 2.5, false, "Walk to the workstation"));
+    Optional<Task> atWorkstation(ServerPlayerEntity player, BlockPos station, Task use) {
+        if (eyeDistance(player, station) > 4.0) return Optional.of(go(station, 2.5, false, "Walk to the workstation"));
+        // A furnace is used only in sight (E-75a); what is mined, it looks at for itself.
+        if (!use.skill().equals("native_smelt")) return Optional.of(use);
+        if (furnaceWalk.aside(station, lastTick)) return Optional.empty();
+        if (NativePlayerBody.seen(player.getServerWorld(), player.getEyePos(), station, net.minecraft.block.ShapeContext.of(player))) {
+            furnaceWalk.seen(station);
+            return Optional.of(use);
+        }
+        furnaceWalk.ended(); // Asked again only once what it asked has ended.
+        var stand = furnaceWalk.next(player, station, lastTick);
+        if (stand.isEmpty()) {
+            event("its furnace at " + station.toShortString() + " set aside a while: " + furnaceWalk.why());
+            return Optional.empty();
+        }
+        return Optional.of(go(stand.get(), 0.5, false, "Walk to where its furnace is in sight"));
     }
+
+    private final SightWalk furnaceWalk = new SightWalk();
+
 
     /**
      * Break the nearest seen block of a kind, walking into reach first and clearing whatever blocks the view
@@ -19300,7 +19319,7 @@ final class PortalRunCampaign {
     }
 
     /** Room for the player to stand: solid ground under two open cells, no liquid. */
-    private static boolean standable(ServerWorld world, BlockPos pos) {
+    static boolean standable(ServerWorld world, BlockPos pos) {
         return sturdy(world, pos.down()) && world.getBlockState(pos).isAir() && world.getBlockState(pos.up()).isAir();
     }
 
