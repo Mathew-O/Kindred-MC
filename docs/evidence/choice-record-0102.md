@@ -112,3 +112,20 @@ The share of `ended: unknown` is reported beside the first row: an outcome that 
 ## Off against on, one staged case
 
 A player shut in a one-block cell of bedrock with a goal and a chestplate, 600 ticks, once with no recorder and once with it (`NativeExperienceGameTests`, after Simulation's method for F-22c281). Each side logs the order of what it was at, places and counts removed. Two local runs: the four steps (resume, put the chestplate on, done, no walkable route) were the same on both sides of each run. The cell keeps the player still, so this shows it for these steps only, not for play that wanders or fights.
+
+## The five worlds again, with endings
+
+2027-01-02, [run 53288377306](https://github.com/Mathew-O/Kindred-MC/actions/runs/53288377306), `ed52bb92`, the same seeds. All five shards pass `experience.py`; `choice_labels.py` relabels 120 starts with none differing.
+
+**Starts with no ending: 0 of 105**, leaving out 15 still open at the stop (bar: at most 1 in 10). By kind:
+
+| Kind | Completed | Blocked | Cut short | `unknown` | Open at the stop |
+| --- | --- | --- | --- | --- | --- |
+| Goal step | 0 | 5 (all died) | 50 | 0 | 15 |
+| Armour put on | 37 | 0 | 0 | 0 | 0 |
+| Night | 0 | 0 | 0 | 12 | 0 |
+| Team hand-over | 0 | 0 | 0 | 1 | 0 |
+
+`unknown`: 13 of 105 (12%). Sources: `assigned` 70, `ranked_first` 37, `default_routine` 12, `unknown` 1.
+
+**The goal's step is the one that matters, and it is not learnt.** No start of it reads `unknown`, but none reads done or given up either: 50 were cut by something else starting and 5 ended in death. The record treats the whole goal as one long step. To know how a step ends it would have to start one where the plan's purpose changes (its stage and what the step is for), end it `completed` where the campaign moves past that purpose, and `blocked` where the campaign sets the step aside. That needs a hook in the campaign, not in the recorder.
