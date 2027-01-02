@@ -9974,6 +9974,7 @@ final class PlayerRuntime {
                 bindBodyBlockScanBudget(body);
                 if (!validateCandidateStillExecutable(entry, body, candidateToDispatch)) {
                     netheriteUnsent(entry, taskCandidates, "no longer executable");
+                    walkOver(entry, candidateToDispatch.skill(), candidateToDispatch.arguments());
                     entry.cachedRoutineCandidates = List.of();
                     entry.routineRefreshPending = true;
                     attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
@@ -10002,11 +10003,13 @@ final class PlayerRuntime {
                     entry.dispatchingForBuild = entry.build != null && entry.buildTasks.containsKey(chosen.id());
                     int res;
                     try {
-                        res = dispatchNativeTask(Actor.console(), entry, candidateToDispatch.skill(), candidateToDispatch.arguments(), true);
+                        res = refuseForTest != null && refuseForTest.test(entry.data.id(), candidateToDispatch.arguments()) ? 0
+                                : dispatchNativeTask(Actor.console(), entry, candidateToDispatch.skill(), candidateToDispatch.arguments(), true);
                     } finally {
                         entry.dispatchingForBuild = false;
                     }
                     if (res != 1) netheriteUnsent(entry, taskCandidates, "refused: " + entry.blocker);
+                    if (res != 1) walkOver(entry, candidateToDispatch.skill(), candidateToDispatch.arguments());
                     if (res != 1 && experience != null) experience.refused(entry.data.id(), server.getTicks());
                     if (res == 1 && chosen.id().equals(entry.tacticalRetreatTaskId)) entry.lastTacticalRetreatTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.barricadeTaskId)) entry.lastBarricadeTick = server.getTicks();
@@ -10743,13 +10746,7 @@ final class PlayerRuntime {
                     entry.skillId, snapshot.lifecycle(), snapshot.stopLatched(), snapshot.intentRevision(), snapshot.taskRevision(),
                     entry.runner.lease().map(l -> l.intentRevision() + "/" + l.taskRevision()).orElse("none"));
         }
-        if ("native_goto".equals(entry.skillId) && entry.skillArgs != null) { // A step to a sight, ended (E-75a).
-            entry.storeWalk.ended(entry.skillArgs);
-            entry.furnaceWalk.ended(entry.skillArgs);
-            for (var build : new BuildRunner[] {entry.build, entry.baseBuild, entry.hallBuild}) {
-                if (build != null) build.walkEnded(entry.skillArgs);
-            }
-        }
+        walkOver(entry, entry.skillId, entry.skillArgs);
         // A step back that got nowhere (F-25c4dh9): none again for a while, in that direction or the one opposite.
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.tacticalRetreatTaskId)
                 && entry.runner.reason().filter(r -> r.startsWith("Retreat no headway") || r.startsWith("Retreat left its level")).isPresent()) {
@@ -19869,6 +19866,26 @@ final class PlayerRuntime {
     }
 
     /** Its goal's campaign, made as its first plan would make it, for a fixture to stage what the player saw before. */
+    /**
+     * A walk over, however: ended, refused as it was sent out or dropped. If it was a step to a sight (E-75a), the next ask
+     * judges it; one never counted was asked for again without end.
+     */
+    private void walkOver(Entry entry, String skill, Map<String, String> arguments) {
+        if (!"native_goto".equals(skill) || arguments == null) return;
+        boolean sought = entry.storeWalk.ended(arguments) | entry.furnaceWalk.ended(arguments);
+        for (var build : new BuildRunner[] {entry.build, entry.baseBuild, entry.hallBuild}) {
+            if (build != null) sought |= build.walkEnded(arguments);
+        }
+        if (!sought) return;
+        // The step that was kept is not sent out again as it was: its asker is asked anew.
+        entry.cachedRoutineCandidates = List.of();
+        entry.routineRefreshPending = true;
+        attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
+    }
+
+    /** For fixtures: a step of the player's own choosing that it says yes to is refused as it is sent out. */
+    java.util.function.BiPredicate<UUID, Map<String, String>> refuseForTest;
+
     PortalRunCampaign campaignForTest(UUID id) {
         requireThread();
         Entry entry = entries.get(id);

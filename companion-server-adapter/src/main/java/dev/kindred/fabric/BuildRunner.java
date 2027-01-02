@@ -1502,8 +1502,8 @@ final class BuildRunner {
 
     /** Within a few blocks of {@code target}, wherever the navigator finds to stand. */
     /** A walk ended, with these arguments: if it was the step to a sight of its storage, the next ask judges it (E-75a). */
-    void walkEnded(Map<String, String> args) {
-        storageWalk.ended(args);
+    boolean walkEnded(Map<String, String> args) {
+        return storageWalk.ended(args);
     }
 
     private PortalRunCampaign.Task near(Pos target, String reason) {

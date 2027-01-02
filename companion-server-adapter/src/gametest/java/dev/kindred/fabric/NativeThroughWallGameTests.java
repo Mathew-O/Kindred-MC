@@ -297,6 +297,66 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
                         : context.getWorld().getBlockState(cell).isOf(Blocks.COBBLESTONE), shut);
     }
 
+    // A step to a sight refused as it is sent out, every time: the block is set aside within the helper's six tries.
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    public void itsStepToAFurnaceRefusedItGivesItUp(TestContext context) {
+        refused(context, "OwnRefusedFire", false, (world, at) -> {
+            furnaceWithIngot(world, at);
+            corner(context);
+        }, f -> { }, f -> true);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    public void itsStepToItsBreadRefusedItSaysSoAndGoesOn(TestContext context) {
+        boolean[] said = {false};
+        refused(context, "OwnRefusedBread", true, (world, at) -> {
+            stockedChest(world, at, new ItemStack(Items.BREAD, 8));
+            corner(context);
+        }, f -> {
+            hungryPlayer(context, f);
+            // Said early and soon said over: read every tick from the start.
+            context.forEachRemainingTick(() -> said[0] |= f.runtime.lifeNote(f.id).contains("cannot see into my store"));
+        }, f -> {
+            return said[0]; // It goes on, and may well reach its bread from a side it can see it from.
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 900)
+    public void aBuildsStepToItsStorageRefusedItGoesWithoutIt(TestContext context) {
+        var pad = new dev.kindred.core.construction.Blueprint("sight pad", "E-75a fixture", "Kindred", "CC0-1.0",
+                java.util.List.of(new dev.kindred.core.construction.Blueprint.Block(new dev.kindred.core.construction.Pos(0, 0, 0),
+                        dev.kindred.core.construction.BlockSpec.of("minecraft:cobblestone"))));
+        refused(context, "OwnRefusedMason", true, (world, at) -> {
+            stockedChest(world, at, new ItemStack(Items.COBBLESTONE, 4));
+            corner(context);
+        }, f -> context.assertTrue(f.runtime.startBuild(f.source, f.id, pad, context.getAbsolutePos(new BlockPos(2, 2, 6)), 0) == 1, "Build started"),
+                f -> true);
+    }
+
+    /** Left 500 ticks with every step to a sight refused: between one and six asked, and {@code done} holds. */
+    private void refused(TestContext context, String name, boolean storage,
+                         BiConsumer<net.minecraft.server.world.ServerWorld, BlockPos> place,
+                         Consumer<NativePaidSkillsGameTests.Fixture> ask, java.util.function.Predicate<NativePaidSkillsGameTests.Fixture> done) {
+        int[] walks = {0};
+        long[] from = {-1};
+        boolean[] held = {false};
+        run(context, false, name, storage, place, f -> {
+            f.runtime.refuseForTest = (id, args) -> {
+                if (!id.equals(f.id) || !"0.5".equals(args.get("range"))) return false; // A step to a sight, no other.
+                walks[0]++;
+                return true;
+            };
+            ask.accept(f);
+        }, f -> {
+            if (from[0] < 0) from[0] = context.getTick();
+            held[0] = done.test(f);
+            context.assertTrue(context.getTick() - from[0] >= 500, "Watching: " + walks[0] + " walks");
+            context.assertTrue(walks[0] >= 1 && walks[0] <= 6 && held[0], "Walks refused " + walks[0] + ", done " + held[0] + " / "
+                    + f.runtime.lifeNote(f.id) + " / " + f.runtime.buildStatus(f.id).orElse(""));
+        });
+    }
+
     private static void furnaceWithIngot(net.minecraft.server.world.ServerWorld world, BlockPos at) {
         world.setBlockState(at, Blocks.FURNACE.getDefaultState());
         ((AbstractFurnaceBlockEntity) world.getBlockEntity(at)).setStack(2, new ItemStack(Items.IRON_INGOT, 1));
