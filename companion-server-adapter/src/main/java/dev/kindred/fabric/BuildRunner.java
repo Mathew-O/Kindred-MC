@@ -900,6 +900,7 @@ final class BuildRunner {
                     if (nearSite(feet) && feet.y() < siteFloor() && feet.equals(offWalkFailedFrom)) {
                         var out = backUp(body, supply);
                         if (out.isPresent()) {
+                            KindredMod.LOGGER.info("Build {}: climbing out after a failed walk off its site (E-08c1)", blueprint.name());
                             needsNote = "Out of the ground for " + what;
                             return out;
                         }
@@ -1120,7 +1121,11 @@ final class BuildRunner {
         if (needsTask(task)) {
             needsTask = null;
             if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) looks++;
-            if (OFF_TO_DIG.equals(task.label())) offWalkFailedFrom = completed ? null : offWalkFrom;
+            // Only a walk that found no way: one broken off by a threat or a meal also ends not completed (E-08c1).
+            if (OFF_TO_DIG.equals(task.label())) {
+                if (completed) offWalkFailedFrom = null;
+                else if (reason.contains("No walkable route")) offWalkFailedFrom = offWalkFrom;
+            }
             if (completed) failures = 0;
             return;
         }
