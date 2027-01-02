@@ -56,6 +56,10 @@ public final class NativeLavaFirstGameTests implements FabricGameTest {
         } catch (java.io.IOException unreadable) {
             throw new IllegalStateException("The kept moment could not be read", unreadable);
         }
+        // For a count only (F-25c6n34a): the first ticks in which nothing can hurt a player waited out. Not asked for, it is played as kept.
+        if (System.getenv("KINDRED_TEST_PUSH_DRY") != null) replay.addProperty("dryTicks", Integer.parseInt(System.getenv("KINDRED_TEST_PUSH_DRY").trim()));
+        PlayerRuntime.endsStepPushedIn = !"off".equals(System.getenv("KINDRED_TEST_PUSH_ENDS"));
+        FixtureGround.whenDone(context, () -> PlayerRuntime.endsStepPushedIn = true);
         int[] t = {0}, in = {0}, out = {-1}, clear = {0};
         String[] verdict = {null};
         ReplayGameTests.play(context, replay, "f25c6n34-" + id, 1, ALIVE + 200, body -> {

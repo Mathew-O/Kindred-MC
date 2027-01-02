@@ -5002,6 +5002,10 @@ final class PlayerRuntime {
                 UUID taskId = UUID.nameUUIDFromBytes(("hazard_retreat:" + entry.data.id() + ":" + feetPos.asLong() + ":" + direction).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 var candidate = new dev.kindred.core.TaskPreferences.Candidate(taskId, dev.kindred.core.TaskPreferences.Priority.URGENT, 99.0,
                         dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
+                if (!entry.inspecting) {
+                    entry.hazardStepId = taskId;
+                    entry.hazardStepTo = stepCell(feetPos, direction);
+                }
                 candidates.add(new NativeTaskCandidate(candidate, "native_retreat", Map.of("direction", direction, "blocks", "1")));
             }
             // On magma and nothing worse, no cell of the eight to step to (F-25c6n15): crouched (the body's own), where the floor does it no harm, and walked off to the
@@ -6792,6 +6796,18 @@ final class PlayerRuntime {
         return new NativeTaskCandidate(candidate, t.skill(), t.args());
     }
 
+    /** For a test: off, a hazard's step goes on when the player is pushed into lava during it, as before F-25c6n34a. */
+    static volatile boolean endsStepPushedIn = true;
+
+    /** The cell one step that way from {@code feet}, a side or a corner. */
+    private static BlockPos stepCell(BlockPos feet, String way) {
+        return feet.add(way.endsWith("east") ? 1 : way.endsWith("west") ? -1 : 0, 0, way.startsWith("south") ? 1 : way.startsWith("north") ? -1 : 0);
+    }
+
+    private static boolean inLava(ServerPlayerEntity player) {
+        return player.isInLava() || player.getServerWorld().getFluidState(player.getBlockPos()).isIn(FluidTags.LAVA);
+    }
+
     /**
      * In lava, or with lava for its floor, the way out there is as its hazard step offers it: the cell beside it, or in lava the nearest dry ground; null with neither, or by no lava
      * (F-25c6n34).
@@ -6799,7 +6815,7 @@ final class PlayerRuntime {
     private String wayOutOfLava(Entry entry, ServerPlayerEntity player) {
         if (player == null) return null;
         BlockPos feet = player.getBlockPos();
-        boolean in = player.isInLava() || player.getServerWorld().getFluidState(feet).isIn(FluidTags.LAVA);
+        boolean in = inLava(player);
         if (!in && !player.getServerWorld().getBlockState(supportOf(player)).isOf(Blocks.LAVA)) return null;
         String cell = retreatDirection(player);
         if (cell != null) return "a step " + cell;
@@ -9768,8 +9784,12 @@ final class PlayerRuntime {
                     entry.data.displayName(), roomyRetreatCells(body.entity()), entry.activeCampaignTask.label());
         }
         // A step back from a mob is no way out of lava (F-25c6n34): it doesn't jump. Begun a tick before the player was in, it pressed at the bank, one up, until the player was dead (303 Echo's moment, played again).
-        String outOfLava = "native_retreat".equals(entry.skillId) && entry.tacticalRetreatTaskId != null && entry.tacticalRetreatTaskId.equals(entry.currentTaskId) ? wayOutOfLava(entry, body.entity()) : null;
-        if (usable && busy && outOfLava != null) tellLavaFirst(entry, "its step back from a mob", outOfLava);
+        // Nor is a hazard's step whose cell is a block up from where the player is in the lava by now (F-25c6n34a): an arrow had pushed it in off the bank's edge, and it pressed there until it was dead. A cell on its own level, or within a step up, is the way out itself.
+        boolean stepBack = entry.tacticalRetreatTaskId != null && entry.tacticalRetreatTaskId.equals(entry.currentTaskId);
+        boolean pushedIn = endsStepPushedIn && entry.hazardStepUnderWay != null && inLava(body.entity())
+                && retreatFloor(body.entity(), entry.hazardStepUnderWay) - body.entity().getY() > RETREAT_STEP_UP;
+        String outOfLava = "native_retreat".equals(entry.skillId) && (stepBack || pushedIn) ? wayOutOfLava(entry, body.entity()) : null;
+        if (usable && busy && outOfLava != null) tellLavaFirst(entry, stepBack ? "its step back from a mob" : "its step aside, by now a block up", outOfLava);
         if (usable && busy && (isHazardousSituation(body.entity()) && !burningInFight && !puttingOut && !eatingAlight && !coveringAlight && !onAlight && !diggingOut && !offHotFloor && !settingInLava
                 || creeperThreat && !handlingCreeper || breakFall)
                 && (!"native_retreat".equals(entry.skillId) || outOfLava != null) && !"native_lava_escape".equals(entry.skillId) && !"native_clutch".equals(entry.skillId)
@@ -9970,6 +9990,7 @@ final class PlayerRuntime {
                     if (res != 1) netheriteUnsent(entry, taskCandidates, "refused: " + entry.blocker);
                     if (res != 1 && experience != null) experience.refused(entry.data.id(), server.getTicks());
                     if (res == 1 && chosen.id().equals(entry.tacticalRetreatTaskId)) entry.lastTacticalRetreatTick = server.getTicks();
+                    if (res == 1) entry.hazardStepUnderWay = chosen.id().equals(entry.hazardStepId) ? entry.hazardStepTo : null;
                     if (res == 1 && chosen.id().equals(entry.barricadeTaskId)) entry.lastBarricadeTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.attentionTaskId)) entry.attendedAt = entry.addressedAt;
                     entry.activeCampaignTask = res == 1 ? entry.campaignTasks.get(chosen.id()) : null;
@@ -23231,6 +23252,9 @@ final class PlayerRuntime {
         private boolean campaignFightInterrupt;
         private boolean endPortalAnnounced, dragonAnnounced;
         private UUID tacticalRetreatTaskId;
+        /** The hazard's one step aside as last offered and the cell it goes to, and that cell while the step is the one sent out last (F-25c6n34a). */
+        private UUID hazardStepId;
+        private BlockPos hazardStepTo, hazardStepUnderWay;
         /** Its meal as offered this tick; whether it stands in the place of a wait shut in, offered and chosen; and the wait it was last said of (F-25c4ho). */
         private UUID mealTaskId;
         private boolean waitMealOffered, waitMeal;
