@@ -20,6 +20,9 @@ ORIGINS = {"assigned": "assigned", "default_routine": "default", "ranked_first":
            "composed": "self_selected", "unknown": "unknown"}
 
 
+RULE = "v2"
+
+
 def label(event):
     """The source rule v2 gives a start."""
     choice = event["privileged"]["choice"]
@@ -47,9 +50,14 @@ def starts(lines):
 
 def main(paths):
     total, wrong = 0, 0
+    other = {}
     for path in paths:
         with open(path, encoding="utf-8", errors="replace") as handle:
             for event in starts(handle):
+                rule = event["privileged"]["choice"].get("label_rule")
+                if rule != RULE:  # Judged by its own rule alone; counted apart, by name.
+                    other[str(rule)] = other.get(str(rule), 0) + 1
+                    continue
                 total += 1
                 said = event["privileged"]["choice"]["source"]
                 expected = label(event)
@@ -57,7 +65,8 @@ def main(paths):
                 if said != expected or (event.get("goal") and goal_origin != ORIGINS[said]):
                     wrong += 1
                     print(f"{path}: sequence {event['sequence']}: says {said}/{goal_origin}, the rule gives {expected}")
-    print(f"{total} starts, {wrong} differ")
+    apart = "".join(f", {count} of rule {rule} not judged" for rule, count in sorted(other.items()))
+    print(f"{total} starts, {wrong} differ{apart}")
     return 0 if total and not wrong else 1
 
 
