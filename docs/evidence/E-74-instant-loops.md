@@ -61,7 +61,7 @@ Loops shorter than that: 221 seconds of console time over the ten games hold som
 
 The consoles agree. In all six rows the food was refused as it fell, "goes after food it saw fall" is said once, and **the player picks food up within a second of that**: one or two porkchops or muttons. "Sets aside the food that fell" is never said for it after. It was most likely the same food, already in the pack. Only one of the six loops ended before the game did, when a mob attacked (Echo).
 
-**The drop's own state: the record doesn't hold it.** No kept moment falls in a loop, and no line gives the drop's id or whether it was at rest. It isn't needed for the fault: with the drop gone, or hanging in the air, the same stopped clock holds the walk. What would prove it is a staged case with no goal: food picked up as its walk is refused, and the walk given up within 100 ticks or not.
+**The drop's own state: the record doesn't hold it.** No kept moment falls in one of these six loops. The nearest, `Echo-28801`, is Echo's death by a skeleton about 25 seconds after its loop was broken off, and it holds neither the clock nor the drop. No console line gives the drop's id or whether it was at rest. It isn't needed for the fault: with the drop gone, or hanging in the air, the same stopped clock holds the walk. What would prove it is a staged case with no goal: food picked up as its walk is refused, and the walk given up within 100 ticks or not.
 
 Why Sol's and Echo's two other steps are chosen again, and why the stuck counter stays still through most of this, wasn't traced.
 
