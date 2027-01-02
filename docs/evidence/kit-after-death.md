@@ -1,6 +1,6 @@
 # After a death, the kit: go back for it, or make it again?
 
-2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ir and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ir first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). The walk back (F-25c4iq) is built, its scenes and bar are below, and it is counted, every bar met; F-25c4ir is not built.**
+2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ir and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ir first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). The walk back (F-25c4iq) is built, its scenes and bar are below, and it is counted, every bar met; F-25c4ir is counted too, every bar met.**
 
 **In short.** After a death far from home no player ever went back for its kit. It then went 30 to 92 game minutes without a chestplate, or never had one again. The kit lay 80 to 256 blocks off. Making armor again fails for want of iron, not because the goal comes first. **I would build the walk back, and not "armor before the goal".** But the walk reaches only 3 of the 24 unarmored deaths directly, and most of these kits lie deep in the mine the player died in.
 
@@ -236,6 +236,29 @@ Run [53305315938](https://github.com/Mathew-O/Kindred-MC/actions/runs/5330531593
 **But `NativeKitBeforeNight` was red, 3 of 3, in its case with a husk by the kit, and the case is right.** The player saw the husk and began its shelter. Down in its hole it no longer saw it, and walked out at night with nothing in hand. Out of sight was out of mind: by day the rule remembers for 600 ticks, by night it didn't remember at all. **Mended:** a hostile seen by its things or about itself that night keeps it in until day. Main knew when the mob had gone; now a kit can be lost for a husk that went off, and that is part of the cost.
 
 **Counted again from zero,** the bars unchanged, the same starts as nothing was shaped on them, and `NativeKitBeforeNight` in all 40 rounds: 40 of 40 in its three cases. Main's six deaths were just the number asked. If it dies less often this time, the bar for a gain is missed, and the two counts aren't added.
+
+### The count from zero: every bar met
+
+Run [53307424110](https://github.com/Mathew-O/Kindred-MC/actions/runs/53307424110), `c16730406`, one build, 123 servers started and 123 judged, read from the result files.
+
+| Case | Main, 40 | With the rule, 40 | Bar |
+|---|---|---|---|
+| STANDS: armor back, no second death | 30; **10 died** | **40, no death** | no death; main 6 dead or more: met |
+| STANDS, ticks: least, middle, most | 1,019, 1,253, 1,490 | 1,176, 1,284, 1,419 | told |
+| TURNS: armor back | 40 | 40 | as many as main: met |
+| TURNS, ticks | 137, 183, 232 | 141, **927**, 1,043 | told |
+| `NativeKitBeforeNight`, three cases | | 40 each | 40: met |
+| `NativeArmFirst`, `NativeKitWay` | | all passed, three rounds | met |
+
+10 deaths against none is p = 0.001, two-sided.
+
+**Why main dies there.** It goes 13 to 16 times to and fro, as the zombie has the kit in its sight or not, unarmed, until the zombie is on it. With the rule it turns off twice, arms itself and goes in.
+
+**What it costs.** Where the mob would have gone by itself, some 750 ticks more, as it arms itself first. By night a kit can be lost for a mob that has walked off, which main knew and a player can't. No case shows how often that is.
+
+**What it doesn't show:** one zombie, by day, trees at hand. No archer, no creeper, no two mobs.
+
+**Against it in the reference games,** read by [`walks.py`](kit-after-death-scripts/walks.py): a death in one of five or more such spells, from ten on; armor had after fewer than half.
 
 ## How it was read
 

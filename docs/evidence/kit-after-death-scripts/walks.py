@@ -9,6 +9,8 @@ Beside the walks stand the wakings after a death with no walk, and how many of e
 
 Counted against the rule, by its page, from ten walks on: DIED and AFTER together in one walk of five or more; armor had in fewer than half; two deaths going back for one kit; a place found empty
 walked to again. A place is the same within 8 blocks. A game with no walk says nothing of the rule: UNVERIFIED, not a pass. Every line printed is to be read in its console.
+F-25c4ir, a mob seen by its things with nothing to fight with: each such spell, and what came first after it, armor had, a death, or neither. Against it: a death in one spell of five or more, from
+ten on; armor had after fewer than half. By night the rule writes no line.
 Not told apart: armor picked up on the way that is not its own. Ticks of a pickup are the last the console gave before it, so right to some hundred.
 """
 import collections
@@ -19,6 +21,7 @@ import sys
 OUT = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) sets out from (-?\d+), (-?\d+), (-?\d+) for what it dropped at (-?\d+), (-?\d+), (-?\d+), (\d+) off, (.*) \(tick (\d+)\)')
 GO = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) lets go of what it dropped at .*?-?\d+, -?\d+, -?\d+: (.*) \(tick (\d+)\)')
 ARMOR = re.compile(r'(\w+) picked up \d+ minecraft:\w+_(?:helmet|chestplate|leggings|boots)\b')
+MOB = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4ir: (\w+) at .* sees an? (\w+) by what it dropped at .*\(tick (\d+)\)')
 WOKE = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) woke at .* \(tick (\d+)\)')
 TICK = re.compile(r'\bat tick (\d+)|\(tick (\d+)[),]')
 AFTER, AGAIN = 600, 3000
@@ -26,7 +29,7 @@ DIED = re.compile(r'\b(\w+) died at (-?\d+), (-?\d+), (-?\d+): (.*?) \(tick (\d+
 
 
 def read(name):
-    walks, open_, lives, arrived, now = [], {}, [], {}, 0
+    walks, open_, lives, arrived, now, spells = [], {}, [], {}, 0, []
 
     def end(who, how, number, tick=None):
         walk = open_.pop(who, None)
@@ -39,6 +42,13 @@ def read(name):
         for number, line in enumerate(lines, 1):
             if m := TICK.search(line):
                 now = int(m[1] or m[2])
+            if (m := ARMOR.search(line)) or (m := DIED.search(line)):
+                for spell in spells:
+                    if spell['who'] == m[1] and spell['then'] is None:
+                        spell['then'] = 'armor had' if ARMOR.search(line) else 'DIED'
+                        spell['end'] = number
+            if m := MOB.search(line):
+                spells.append({'who': m[1], 'mob': m[2], 'line': number, 'then': None, 'end': None})
             if m := WOKE.search(line):
                 lives.append({'who': m[1], 'tick': int(m[2]), 'walk': False, 'again': False})
             elif m := OUT.search(line):
@@ -64,7 +74,7 @@ def read(name):
                 end(m[1], 'EMPTY' if 'nothing more of it lies there' in m[2] else ('DIED: ' if 'died a second time' in m[2] else 'LET GO: ') + m[2], number, int(m[3]))
             elif m := ARMOR.search(line):
                 end(m[1], 'HAD', number, now)
-    return walks, lives
+    return walks, lives, spells
 
 
 def near(a, b):
@@ -72,9 +82,10 @@ def near(a, b):
 
 
 def main(names):
-    every, every_life, met = [], [], 0
+    every, every_life, every_spell, met = [], [], [], 0
     for name in names:
-        walks, lives = read(name)
+        walks, lives, spells = read(name)
+        every_spell += spells
         every_life += lives
         met += bool(walks)
         print(f'{name}: {len(walks)} walks')
@@ -85,10 +96,14 @@ def main(names):
                 print('    AGAINST: walked again to a place found empty')
             if w['how'].startswith('DIED') and any(o['how'].startswith('DIED') for o in same):
                 print('    AGAINST: a second death going back for one kit')
+        for x in spells:
+            print(f"  F-25c4ir {x['who']}, line {x['line']} to {x['end']}: a {x['mob']} by its things; then {x['then'] or 'neither'}")
         every += walks
     for walk, what in ((True, 'with a walk'), (False, 'with none')):
         some = [life for life in every_life if life['walk'] == walk]
         print(f"wakings after a death {what}: {len(some)}; dead again within {AGAIN} ticks: {sum(life['again'] for life in some)}")
+    then = collections.Counter(x['then'] or 'neither' for x in every_spell)
+    print(f'F-25c4ir: {len(every_spell)} spells, ' + ', '.join(f'{v} {k}' for k, v in sorted(then.items())) if every_spell else f'F-25c4ir: UNVERIFIED, no such spell in {len(names)} games')
     if not every:
         print(f'F-25c4iq: UNVERIFIED, no walk in {len(names)} games')
         return
