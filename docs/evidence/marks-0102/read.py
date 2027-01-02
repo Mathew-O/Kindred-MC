@@ -6,6 +6,10 @@ portal for food climb by night; it must not die on that climb. This lists every 
 
     python3 read.py CONSOLE [CONSOLE ...]        (plain or .gz)
 
+Met and gone wrong are told apart, for each repair. F-25c4ig is met when a player cuts a plant or has a dig refused for one in its own
+cells, F-25c4ea5 when it climbs by night while held for food. A game that never met it says nothing of it, and a repair no game met is
+unverified: that is not a pass. Nor is "met, nothing to read": it says only that none of the faults listed here was seen.
+
 It judges nothing and compares with no earlier batch: those had three players a game. Each line it prints is to be read in its console.
 Ticks are the last the console gave before a line, as most lines carry none: a span is right to some hundred ticks.
 """
@@ -28,7 +32,7 @@ AFTER_CUT, HELD, GAP, NIGHT = 200, 1200, 4000, 12000
 
 def read(name):
     opened = gzip.open(name, 'rt', errors='replace') if name.endswith('.gz') else open(name, errors='replace')
-    tick, cuts, climbs, holds, found = 0, [], {}, {}, []
+    tick, cuts, climbs, holds, found, refused = 0, [], {}, {}, [], 0
     last_cut, climbing = {}, {}
     with opened as lines:
         for number, line in enumerate(lines, 1):
@@ -53,6 +57,7 @@ def read(name):
                 feet, cell = tuple(map(int, m.group(2, 3, 4))), tuple(map(int, m.group(6, 7, 8)))
                 own = cell[0] == feet[0] and cell[2] == feet[2] and cell[1] - feet[1] in (0, 1)
                 if own and PLANT.search(m[5]):
+                    refused += 1
                     hold = holds.get(m[1])
                     if hold is None or hold['feet'] != feet or tick - hold['to'] > GAP:
                         hold = holds[m[1]] = {'feet': feet, 'from': tick, 'to': tick, 'line': number, 'told': False}
@@ -60,13 +65,23 @@ def read(name):
                     if tick - hold['from'] > HELD and not hold['told']:
                         hold['told'] = True
                         found.append(f"  F-25c4ig HOLD over {HELD} ticks: {m[1]} at {feet}, its digs refused for the {m[5]} in its own cells, from line {hold['line']}")
-    print(f'{name}: plants cut {len(cuts)}, climbs for food by night {sum(climbs.values())}, to read {len(found)}')
+    print(f'{name}: plants cut {len(cuts)}, digs refused for a plant in its own cells {refused}, climbs for food by night {sum(climbs.values())}, to read {len(found)}')
     print(*found, sep='\n', end='\n' if found else '')
-    return len(cuts), sum(climbs.values()), len(found)
+    return {'F-25c4ig': (len(cuts) + refused, sum('F-25c4ig' in f for f in found)), 'F-25c4ea5': (sum(climbs.values()), sum('F-25c4ea5' in f for f in found))}
+
+
+def told(games):
+    """One line a repair: how many games met it and how often, and apart from that what there is to read."""
+    for repair in ('F-25c4ig', 'F-25c4ea5'):
+        met = [g[repair] for g in games if g[repair][0]]
+        if met:
+            yield (f'{repair}: met in {len(met)} of {len(games)} games, {sum(n for n, _ in met)} times; '
+                   f'to read {sum(n for _, n in met)}, in {sum(n > 0 for _, n in met)} of those {len(met)}')
+        else:
+            yield f'{repair}: UNVERIFIED, met in 0 of {len(games)} games'
 
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    totals = [read(name) for name in sys.argv[1:]]
-    print('all: games %d, plants cut %d, climbs for food by night %d, to read %d' % (len(totals), *map(sum, zip(*totals))))
+    print(*told([read(name) for name in sys.argv[1:]]), sep='\n')
