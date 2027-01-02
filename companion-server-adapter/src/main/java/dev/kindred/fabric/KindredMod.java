@@ -37,6 +37,9 @@ public final class KindredMod implements ModInitializer {
     private static EvalBootstrap eval;
     /** Whether this server plays an evaluation game ({@code KINDRED_EVAL}), where a fault is left to go red (F-31m). */
     static boolean evaluating() { return eval != null; }
+
+    /** What records the players' experience (F-26e), only with {@code KINDRED_EXPERIENCE=on}; null otherwise. */
+    private static ExperienceTap experience;
     /** Whether deaths are kept as replays (F-27): {@code KINDRED_REPLAYS=on|off}, on by default under an evaluation run. */
     private static boolean replays;
     /** Whether the players draw their own lessons from their deaths (E-46): {@code KINDRED_LESSONS=off} turns them off. */
@@ -176,6 +179,11 @@ public final class KindredMod implements ModInitializer {
                 }
                 if (watch != null) runtime.watch(watch);
             }
+            if ("on".equalsIgnoreCase(String.valueOf(System.getenv("KINDRED_EXPERIENCE")).trim())) {
+                experience = ExperienceTap.ofServer(server, eval == null ? null : eval.scenario());
+                runtime.recordExperience(experience);
+                LOGGER.info("The players' fights and recoveries are recorded under experience/ (KINDRED_EXPERIENCE=on)");
+            }
             if (replays) {
                 var run = server.getRunDirectory();
                 runtime.captureReplays(new DeathReplays(run.resolve("kindred").resolve("replays").resolve(server.getSaveProperties().getLevelName()),
@@ -275,6 +283,10 @@ public final class KindredMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             if (eval != null) eval.stopping(server);
             if (runtime != null) runtime.stop();
+            if (experience != null) {
+                experience.close();
+                experience = null;
+            }
             PortalRunCampaign.sayHeldPlanChecks();
         });
         ServerLifecycleEvents.SERVER_STARTING.register(server -> StaleUnloads.started());
