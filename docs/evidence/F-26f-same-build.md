@@ -60,6 +60,21 @@ Each seed is the first four bytes of its label's SHA-256, big-endian, the top bi
 - **Why log(1 + deaths):** one player dying again and again in one place then counts as one bad game, not as the whole batch. It still falls when deaths fall. It says "fewer in a typical game", not "fewer in all".
 - Later builds are compared at the same number of games, with one look, and claimed only if the 95% interval over the ten worlds lies wholly below zero.
 
+### The pilot's answer, 2027-01-02
+
+All six ran their 288,000 ticks. None was run again.
+
+| | Real minutes | Deaths |
+| --- | --- | --- |
+| The six games | 14.9, 19.2, 23.0, 23.8, 23.9, 27.0; mean 22.0 | 1, 2, 2, 4, 4, 5; *m* 3.0, *s* 1.55 |
+
+- **N = 58.8, so by the rule: 60 games.** (For log(1 + deaths) it is 60.3; that is not asked, as the first is under 240.)
+- **It is a close call, and six games settle it poorly.** The fifty three-player games gave N = 125. If that is nearer the truth, 60 games show a fall of 3 in 10 about half the time, and reliably only one of about 4 in 10.
+- Sixty games are about 22 runner hours, 120 about 44. The number may be raised only before the first counted game.
+- **The missing `cap=24` touched nothing:** the longest game took 27 minutes of the two hours.
+- The jars, in the order Kindred, Sol, Echo: sha256 `37c10191…`, `39c4cde3…`, `3d677c4f…`. The same commit, built three times.
+- These six deaths are for the scatter alone. They say nothing of how the players do, and are not used again.
+
 ## What earlier pairs already say
 
 Twelve times, two batches of one build were played on the same ten worlds (two game hours, goal Nether). `python3 docs/evidence/eval/same-build/pairs.py` reads them from the kept summaries.
