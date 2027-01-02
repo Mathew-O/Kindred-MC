@@ -55,7 +55,7 @@ USAGE:
   kindred inspect <scene-id> [--root .]
   kindred corpus validate [--root .] [--baseline <path>] [--jobs N]
   kindred corpus import --out <dir> [--root .] [--cache <dir>] [--baseline <path>] [--scene <id>...] [--seed <seed>] [--jobs N]
-  kindred replay (--scene <id>... | --seed <seed> | --all) [--backend java|rust|differential] [--root .] [--out <dir>] [--cache <dir>] [--jobs N]
+  kindred replay (--scene <id>... | --seed <seed> | --all) [--backend java|rust|differential] [--join-shield replay|none] [--root .] [--out <dir>] [--cache <dir>] [--jobs N]
   kindred compare <baseline-report.json> <candidate-report.json>
   kindred compare --traces --native <dir> --sim <dir> [--json]
   kindred capture-native (--scene <id>... | --all) --out <dir> [--root .] [--dry-run]
@@ -276,6 +276,14 @@ fn run_replay(args: &[String]) -> Result<(), String> {
         ));
     }
 
+    // Handed on by the environment, so the Java run started here and the Rust replay beside it read the one choice.
+    if let Some(choice) = flag_val(args, "--join-shield")? {
+        kindred_replay::join_shield(Some(&choice))?;
+        std::env::set_var(kindred_replay::JOIN_SHIELD_SWITCH, choice);
+    }
+    let join_shield = kindred_replay::join_shield(
+        std::env::var(kindred_replay::JOIN_SHIELD_SWITCH).ok().as_deref(),
+    )?;
     // Pure Rust backend: NEVER spawns Java and explicitly reports closed_loop_env mode.
     if backend == "rust" {
         let scene_files = list_scene_files(&scenes_dir)?;
@@ -310,6 +318,7 @@ fn run_replay(args: &[String]) -> Result<(), String> {
         let summary = serde_json::json!({
             "schemaVersion": 2,
             "backend": "rust",
+            "joinShield": join_shield,
             "executionMode": "closed_loop_env",
             "note": "Standalone Rust environmental physics (gravity, drowning, lava, magma, burning, hunger, parsed-item eating, OutTracker). Does NOT simulate Java AI decisions or hostile mob AI.",
             "importMs": manifest.elapsed_ms,
@@ -470,6 +479,7 @@ fn run_replay(args: &[String]) -> Result<(), String> {
         let summary = serde_json::json!({
             "schemaVersion": 3,
             "backend": "differential",
+            "joinShield": join_shield,
             "executionMode": "trace_replay",
             "traceFormatVersion": 2,
             "importMs": manifest.elapsed_ms,
@@ -507,6 +517,7 @@ fn run_replay(args: &[String]) -> Result<(), String> {
     let summary = serde_json::json!({
         "schemaVersion": 2,
         "backend": "java",
+        "joinShield": join_shield,
         "importMs": manifest.elapsed_ms,
         "sceneCacheHits": manifest.cache_hits,
         "sceneCacheMisses": manifest.cache_misses,

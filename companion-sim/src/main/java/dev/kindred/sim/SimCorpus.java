@@ -33,6 +33,17 @@ public final class SimCorpus {
      */
     static final int JOIN_SHIELD = 59;
 
+    /** The shield's switch, for Java and Rust alike: {@code replay}, the default, as the native replay has it; {@code none}, as the recorded player had it. */
+    static final String JOIN_SHIELD_SWITCH = "KINDRED_SIM_JOIN_SHIELD";
+
+    static int joinShield(String choice) {
+        return switch (choice == null || choice.isBlank() ? "replay" : choice.trim()) {
+            case "replay" -> JOIN_SHIELD;
+            case "none" -> 0;
+            default -> throw new IllegalArgumentException(JOIN_SHIELD_SWITCH + " is replay or none, not " + choice);
+        };
+    }
+
     static final int CORNER = 48;
 
     record Played(
@@ -270,7 +281,7 @@ public final class SimCorpus {
             var run = new SimRun(new SimRun.Config("corpus", id.hashCode(), ticks, SimRun.Start.FRESH, fields.get("name")), priors, world, feet, items);
             run.body(Float.parseFloat(fields.get("health")), Integer.parseInt(fields.get("food")), Float.parseFloat(fields.get("saturation")));
             run.trackOut(sx, sy, sz);
-            run.joinShield(JOIN_SHIELD);
+            run.joinShield(joinShield(System.getenv(JOIN_SHIELD_SWITCH)));
             if (fields.containsKey("air")) run.air(Integer.parseInt(fields.get("air")));
             run.difficulty(fields.getOrDefault("difficulty", "easy"));
             for (String[] mob : mobs) {

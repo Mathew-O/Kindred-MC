@@ -13,6 +13,17 @@ use std::time::Instant;
 
 /// Ticks from a native replay's start in which nothing hurts its player, as `SimCorpus.JOIN_SHIELD`.
 pub const JOIN_SHIELD: i64 = 59;
+
+/// The shield's switch, for Java and Rust alike: `replay`, the default, as the native replay has it; `none`, as the recorded player had it.
+pub const JOIN_SHIELD_SWITCH: &str = "KINDRED_SIM_JOIN_SHIELD";
+
+pub fn join_shield(choice: Option<&str>) -> Result<i64, String> {
+    match choice.map(str::trim).filter(|c| !c.is_empty()).unwrap_or("replay") {
+        "replay" => Ok(JOIN_SHIELD),
+        "none" => Ok(0),
+        other => Err(format!("{JOIN_SHIELD_SWITCH} is replay or none, not {other}")),
+    }
+}
 pub const SCENE_FORMAT_VERSION: u32 = 14;
 /// The layers of stone the native replay stands an Overworld scene on, bedrock under them (`corpus_scenes.GROUND_LAYERS`).
 pub const GROUND_LAYERS: i32 = 4;
@@ -1276,7 +1287,8 @@ impl ParsedEngineScene {
             chest_tier: self.chest_tier,
             start_tick: self.start_tick,
             budget: self.budget,
-            join_shield: JOIN_SHIELD,
+            join_shield: join_shield(std::env::var(JOIN_SHIELD_SWITCH).ok().as_deref())
+                .unwrap_or_else(|e| panic!("{e}")),
             items: self.items.clone(),
         }
     }
@@ -1913,6 +1925,15 @@ pub fn io_err(e: io::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_join_shield_is_the_replays_unless_switched_off() {
+        assert_eq!(join_shield(None), Ok(JOIN_SHIELD));
+        assert_eq!(join_shield(Some("")), Ok(JOIN_SHIELD));
+        assert_eq!(join_shield(Some("replay")), Ok(JOIN_SHIELD));
+        assert_eq!(join_shield(Some("none")), Ok(0));
+        assert!(join_shield(Some("off")).is_err());
+    }
 
     #[test]
     fn block_and_item_mapping_parity() {

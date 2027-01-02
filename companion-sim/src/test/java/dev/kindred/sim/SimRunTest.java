@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -63,5 +64,14 @@ class SimRunTest {
         assertTrue(json.contains("\"Kindred\""), json);
         assertTrue(json.contains("\"wooden_tool\""), "a fresh start gets its first pickaxe within a game day: " + json);
         assertTrue(json.contains("\"complete\": true"), json);
+    }
+
+    /** The join shield is the native replay's unless it is switched off by name. */
+    @Test
+    void theJoinShieldIsTheReplaysUnlessSwitchedOff() {
+        assertEquals(SimCorpus.JOIN_SHIELD, SimCorpus.joinShield(null));
+        assertEquals(SimCorpus.JOIN_SHIELD, SimCorpus.joinShield("replay"));
+        assertEquals(0, SimCorpus.joinShield("none"));
+        assertThrows(IllegalArgumentException.class, () -> SimCorpus.joinShield("off"));
     }
 }
