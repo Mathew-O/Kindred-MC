@@ -1,0 +1,75 @@
+{
+ "no answer but to back away": [
+  "diag-holepit-079bdc2-202-sol-91124",
+  "e40a13-fe2ba3b-404-sol-112229",
+  "e40a13-fe2ba3b-505-sol-43879",
+  "e40a13-fe2ba3b-606-echo-36448",
+  "e40a13-fe2ba3b-606-echo-70238",
+  "e40a14-80b7150-202-sol-101142",
+  "e40a20-79a9aad-8675309-kindred-34442",
+  "e40c1-eed2dc5-505-kindred-193792",
+  "e40c1-eed2dc5-8675309-echo-173225",
+  "e40c1-eed2dc5-8675309-echo-87200",
+  "factions-110-d5057a4-110-kindred-190720",
+  "factions-e40a16seeds-b7b4bec-20261030-sol-120608",
+  "factions-e40a16seeds-b7b4bec-303-sol-76362",
+  "factions-e40a16seeds-b7b4bec-707-sol-44222"
+ ],
+ "water: only straight up": [
+  "e40a14-80b7150-404-sol-27785",
+  "e40a14-80b7150-8675309-echo-14098",
+  "e40a20-79a9aad-202-echo-120527",
+  "e40a20-79a9aad-202-kindred-108666",
+  "factions-110-d5057a4-110-echo-64326",
+  "factions-110-d5057a4-110-sol-13799",
+  "factions-e40a16seeds-b7b4bec-101-kindred-87219"
+ ],
+ "no way out of lava": [
+  "diag-holepit-079bdc2-404-echo-49188",
+  "e40a13-fe2ba3b-404-echo-73717",
+  "e40a13-fe2ba3b-707-sol-141783",
+  "e40a17-7bc5b42-707-echo-36256"
+ ],
+ "burns up at once by day": [
+  "e40a14-80b7150-101-sol-84338",
+  "e40a23-3115b1c-101-sol-113884",
+  "e40a23-3115b1c-101-sol-135766",
+  "e40c4-b23acc0-303-kindred-210785",
+  "e40c4-b23acc0-303-kindred-216560"
+ ],
+ "the same fight lost": [
+  "e40a13-fe2ba3b-101-echo-5287",
+  "e40a13-fe2ba3b-505-sol-110664",
+  "e40a16-922f4fd-101-echo-18586",
+  "e40a16-922f4fd-505-sol-8079",
+  "factions-e40a16seeds-b7b4bec-20261030-echo-41484"
+ ],
+ "the night shelter comes second": [
+  "e40a17-7bc5b42-303-echo-67647",
+  "e40a22-d2389c9-707-kindred-68291",
+  "factions-110-d5057a4-110-kindred-118253",
+  "factions-110-d5057a4-110-kindred-231984",
+  "factions-e40a16seeds-b7b4bec-707-kindred-21883"
+ ],
+ "a mob it does not know": [
+  "e40a17-7bc5b42-303-kindred-108090",
+  "e40a23-3115b1c-101-sol-133523",
+  "e40c12-6927f5d-202-kindred-212013",
+  "e40c12-6927f5d-202-sol-243424"
+ ],
+ "drowned cannot swim up": [
+  "e40a15-dbf4e5c-303-sol-72940",
+  "factions-110-d5057a4-110-kindred-254029"
+ ],
+ "starves on Easy": [
+  "e40c1-eed2dc5-20261030-kindred-247093",
+  "factions-110-d5057a4-110-sol-185342"
+ ],
+ "not found": [
+  "e40a14-80b7150-505-echo-8422",
+  "e40a23-3115b1c-101-sol-132003",
+  "e40c1-eed2dc5-20261030-kindred-102990",
+  "e40c1-eed2dc5-505-echo-42820",
+  "factions-110-d5057a4-110-echo-227579"
+ ]
+}
