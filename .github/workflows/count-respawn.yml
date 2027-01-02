@@ -1,0 +1,43 @@
+# Throwaway: F-25c4ik's three new cases, 40 plays each. Never merged. Rule: docs/evidence/README.md, "A new gametest case joins CI".
+name: Respawn cases, forty plays (F-25c4ik)
+on:
+  push:
+    branches: [claude/f25c4ik-count-run-0102]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: f47744346ae00a2148894898e19d77c2b70d910c}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Ten plays
+        run: |
+          set -u; mkdir -p out; A=companion-server-adapter
+          python3 - <<'P'
+          import json
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeRespawnUnderAttackGameTests']; json.dump(d,open(p,'w'),indent=2)
+          P
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$i.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$i.xml 2>/dev/null || echo "$i NO RESULT"
+            echo "$i $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$i.log) | $(grep -a -o 'F-25c4ik scene: .*' out/$i.log | cut -c1-200 | tr '\n' '|')" | tee -a out/plays.txt; gzip -f out/$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: f25c4ik-${{ matrix.part }}
+          path: out/
+          retention-days: 14
