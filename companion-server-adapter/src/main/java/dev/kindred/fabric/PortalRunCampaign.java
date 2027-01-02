@@ -335,6 +335,24 @@ final class PortalRunCampaign {
      */
     static final int KIT_WALK_MOST = 40, KIT_HOSTILE_SIGHT = 24, DROP_LIFE = 6_000, KIT_TICKS_A_BLOCK = 5, KIT_WALKS_LEFT = 4;
     private String progress = "Starting";
+    /** F-26e2, written for the record and read by no decision: the plan's steps, the one last given, and one set aside. */
+    private List<PortalRunPlanner.Step> planned = List.of();
+    private PortalRunPlanner.Step givenStep;
+    private String asidePurpose;
+
+    private static String purposeWord(PortalRunPlanner.Step step) {
+        String item = step.item() == null ? "" : step.item().substring(step.item().indexOf(':') + 1);
+        return step.action().name().toLowerCase(java.util.Locale.ROOT) + (item.isEmpty() ? "" : "." + item);
+    }
+
+    /** The purpose of the step the plan last gave a task for, or null where it has given none. */
+    String givenPurpose() { return givenStep == null ? null : purposeWord(givenStep); }
+
+    /** How a purpose stands: {@code set_aside}, {@code left_plan} where the plan no longer holds it, or null where it does. */
+    String endOfPurpose(String purpose) {
+        if (purpose.equals(asidePurpose)) return "set_aside";
+        return planned.stream().anyMatch(step -> purposeWord(step).equals(purpose)) ? null : "left_plan";
+    }
     private PortalRunPlanner.Stage stage = PortalRunPlanner.Stage.WOOD;
     private long lastTick;
     // A walk back along its trail that ended where it began (a step up it cannot walk), or was refused: retracing waits a while.
@@ -1680,6 +1698,7 @@ final class PortalRunCampaign {
         if (!(staleRetried && task.label().startsWith("Cast: ")) && repeatFailures.merge(task, 1, Integer::sum) >= 3) {
             repeatFailures.remove(task);
             setAside.put(task, tick + 1200);
+            if (givenStep != null) asidePurpose = purposeWord(givenStep);
             if ("native_goto".equals(task.skill())) refusedFrom.refused(task, lastFeet.toImmutable(), tick);
         }
         // A step over the water that did not go is its own count's to judge (F-22c233): its opening set aside here, a second try at closing it was never made.
@@ -5121,6 +5140,7 @@ final class PortalRunCampaign {
                 return down;
             }
         }
+        planned = List.copyOf(steps); // F-26e2, for the record only.
         StringBuilder refusedSteps = new StringBuilder(); // F-25c4do: the stage's steps and why each gave nothing, for "waiting".
         if (!legActive) options.begin(); // F-22c281, log only, with each line of it below.
         for (PortalRunPlanner.Step step : steps) {
@@ -5154,6 +5174,8 @@ final class PortalRunCampaign {
             if (task.isPresent()) {
                 progress = stageLabel(stage) + ": " + step.why() + " - " + task.get().label();
                 options.gave(step.action().name(), step.why(), tick);
+                givenStep = step;
+                if (purposeWord(step).equals(asidePurpose)) asidePurpose = null; // Worked at again.
                 for (var later : steps.subList(steps.indexOf(step) + 1, steps.size())) options.notAsked(later.action().name(), later.why(), tick);
                 return task;
             }

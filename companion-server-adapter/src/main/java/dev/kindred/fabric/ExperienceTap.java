@@ -83,7 +83,8 @@ final class ExperienceTap {
     }
 
     /** What the runtime knows of a choice that the candidates do not say: {@link ChoiceBook#source}'s inputs. */
-    record Standing(ExperienceEvent.GoalOrigin goalFrom, Boolean asked, Set<String> open) { }
+    record Standing(ExperienceEvent.GoalOrigin goalFrom, Boolean asked, Set<String> open, String purpose,
+                    java.util.function.Function<String, String> endOfPurpose) { }
 
     /** The kind the chosen step belongs to, or null where it starts nothing: a reflex or upkeep. */
     static String startKind(PlayerRuntime.NativeTaskCandidate chosen) {
@@ -97,10 +98,12 @@ final class ExperienceTap {
         try {
             String kind = startKind(chosen);
             if (kind == null) return;
-            var change = choices.chose(player, kind, standing.open()).orElse(null);
+            String purpose = kind.equals("goal:step") ? standing.purpose() : null;
+            var change = choices.chose(player, kind, purpose, standing.open()).orElse(null);
             if (change == null) return;
             var actor = pseudonyms.actor(player, name);
             if (change.unseen().isPresent()) over(player, change.unseen().get(), null, null, false, tick);
+            if (change.passed().isPresent()) passed(player, change.passed().get(), standing, tick);
             if (change.interrupted().isPresent()) {
                 var cut = change.interrupted().get();
                 recorder.offer(ExperienceEvent.builder(actor, ExperienceEvent.Kind.OUTCOME, tick).intention(cut.kind())
@@ -131,12 +134,13 @@ final class ExperienceTap {
             if (standing.asked() == null) how.unknown("asked");
             else how.put("asked", standing.asked().booleanValue());
             if (change.resumes() > 0) how.put("resumes", change.resumes());
+            if (purpose != null) how.tokenIfAny("purpose", purpose);
             if (source == ChoiceBook.Source.RANKED_FIRST) how.put("rank", 1).put("of", kinds.size());
             var event = ExperienceEvent.builder(actor, ExperienceEvent.Kind.DECISION, tick).intention(kind).candidates(open)
                     .privileged(Facts.builder().facts("choice", how.build()).build());
             if (seen != null) event.dimension(Facts.codeWord(seen.dimension())).observation(observed(seen));
             if (goal != null && goal != SurvivalGoal.NONE) event.goal(goal.name().toLowerCase(Locale.ROOT), source.origin());
-            choices.started(player, kind, recorder.offer(event.build()).sequence());
+            choices.started(player, kind, purpose, recorder.offer(event.build()).sequence());
             if (kind.startsWith("chore:")) plays.computeIfAbsent(player, ignored -> new Play()).choreTask = chosen.candidate().id();
         } catch (RuntimeException failure) {
             unbuilt(failure);
@@ -156,6 +160,23 @@ final class ExperienceTap {
             else over(player, open, ExperienceEvent.Result.BLOCKED, ending, observed, tick);
         } catch (RuntimeException failure) {
             unbuilt(failure);
+        }
+    }
+
+    /** A goal's purpose the plan has gone on from (F-26e2): set aside, gone from the plan, or only left for another. */
+    private void passed(UUID player, ChoiceBook.Open open, Standing standing, long tick) {
+        String end = open.purpose() == null ? null : standing.endOfPurpose().apply(open.purpose());
+        if (end == null) {
+            var event = ExperienceEvent.builder(pseudonyms.actor(player, null), ExperienceEvent.Kind.OUTCOME, tick).intention(open.kind())
+                    .result(ExperienceEvent.Result.CANCELLED).truncation("another_step").outcomeOf(open.sequence())
+                    .privileged(Facts.builder().facts("choice", Facts.builder().put("observed", false).build()).build());
+            recorder.offer(event.build());
+        } else if (end.equals("set_aside")) {
+            over(player, open, ExperienceEvent.Result.BLOCKED, end, false, tick);
+        } else {
+            recorder.offer(ExperienceEvent.builder(pseudonyms.actor(player, null), ExperienceEvent.Kind.OUTCOME, tick).intention(open.kind())
+                    .result(ExperienceEvent.Result.COMPLETED).outcomeOf(open.sequence())
+                    .privileged(Facts.builder().facts("choice", Facts.builder().put("observed", false).token("by", end).build()).build()).build());
         }
     }
 
