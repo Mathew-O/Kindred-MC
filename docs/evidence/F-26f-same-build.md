@@ -93,6 +93,8 @@ All six ran their 288,000 ticks. None was run again.
 
 ### What the reference won't tell
 
+**How often a player turns from one choice to another, and back.** With the record off, its options are not written down. Raised by ChatGPT, 2027-01-02. What it did start is in the console.
+
 **Whether a build that stood back from its storage is finished later** (`claude/body-build-resume-0102`). A player with the dragon goal starts no build: not one build line in the 16 such games read, e40c22's ten and the pilot's six. That is known beforehand. The 120 are searched for those lines all the same.
 
 ### The armor walk and a mob by the kit: four numbers, and their limits
@@ -104,6 +106,7 @@ Read by [`walks.py`](kit-after-death-scripts/walks.py), written before any of th
 ### The players' record is off
 
 - **What happened, 2027-01-02.** Engineering decided to play the reference with the record on. Before any game, it was found to hold what the public console doesn't: a player's options and their scores, its health and food at each choice, and what the server knew of a mob. This repository's run files are public, and only sanitized aggregates may be published. So it is off until the owner decides.
+- **Its cost would not have stopped it:** [+0.3% a tick, 95% −5.1% to +5.7%](choice-record-0102.md#bar-5-measured), with one player.
 - **Nothing the reference is for needs it:** not deaths, the stuck clock or how far a world moves by itself.
 - **`one_player.py` refuses a set that has it on in some games and off in others,** and one where a game doesn't say. `run.json` says it (`recorder`).
 - **If the owner allows it:** thirty games on this same jar with it on, `f26f-record-<player>-p1`: ten worlds × Kindred, Sol, Echo × one. They are paired with the reference's play 1 by world and player (`--with 1 … --record-differs`), on deaths a game, one look: that is the record's first whole-game set, and a test of whether it changes play. Thirty pairs show only a large change.
