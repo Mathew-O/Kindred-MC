@@ -24,27 +24,33 @@ import net.minecraft.util.math.BlockPos;
 public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalPostSoon", tickLimit = 9000)
     public void aCowOnAPostLetGoWithinTheWaitStillGetsAWholePen(TestContext context) {
-        play(context, 0, 0, 300);
+        play(context, 0, 0, 300, 0);
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalGateSoon", tickLimit = 9000)
     public void aCowInTheGatewayLetGoWithinTheWaitStillGetsAWholePen(TestContext context) {
-        play(context, 3, 6, 300);
+        play(context, 3, 6, 300, 0);
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalPostLate", tickLimit = 14000)
     public void aCowOnAPostLetGoAfterTheWaitStillGetsAWholePen(TestContext context) {
-        play(context, 0, 0, 1800);
+        play(context, 0, 0, 1800, 0);
     }
 
     @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalGateLate", tickLimit = 14000)
     public void aCowInTheGatewayLetGoAfterTheWaitStillGetsAWholePen(TestContext context) {
-        play(context, 3, 6, 1800);
+        play(context, 3, 6, 1800, 0);
     }
 
-    @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalStays", tickLimit = 26000)
+    /** Let go late, and while the ranch is set aside the player is put 150 blocks off, as other work may carry it (staged). */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalCarriedOff", tickLimit = 14000)
+    public void aPlayerCarriedFarOffWalksBackToItsPen(TestContext context) {
+        play(context, 0, 0, 1800, 150);
+    }
+
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalStays", tickLimit = 27000)
     public void aCowThatNeverLeavesIsGivenUpOnlyAfterThreeReturns(TestContext context) {
-        play(context, 3, 6, 0);
+        play(context, 3, 6, 0, 0);
     }
 
     private static int standing(net.minecraft.server.world.ServerWorld world, Blueprint pen, BlockPos origin) {
@@ -57,7 +63,7 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
     }
 
     /** A cow held in the pen's cell ({@code dx}, {@code dz}), let go {@code after} ticks from when the other 23 blocks stand, or never (0). */
-    private static void play(TestContext context, int dx, int dz, int after) {
+    private static void play(TestContext context, int dx, int dz, int after, int carried) {
         long[] refusedAt = {-1};
         // Waiting: the span of the refusals of each visit to the pen, a visit ending where none follows for a minute.
         long[] visit = {-1, -1}, waited = {0};
@@ -84,7 +90,8 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
         BlockPos[] origin = new BlockPos[1], ground = new BlockPos[1];
         CowEntity[] cow = new CowEntity[1];
         long[] allAt = {-1}, endedAt = {-1};
-        boolean[] meanwhile = {false};
+        boolean[] meanwhile = {false}, moved = {false};
+        String[] said = {null};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Penner"))
@@ -130,6 +137,11 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
                     int standing = standing(world, pen, origin[0]);
                     if (allAt[0] < 0 && refusedAt[0] >= 0 && standing == 23) allAt[0] = now;
                     if (after > 0 && allAt[0] >= 0 && now - allAt[0] >= after && cow[0].isAlive()) cow[0].discard();
+                    if (carried > 0 && !moved[0] && allAt[0] >= 0 && now - allAt[0] >= 4000) {
+                        moved[0] = true;
+                        var at = ground[0].add(-carried, 0, 0);
+                        f.player().requestTeleport(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                    }
                     String said = String.join(" ", f.runtime.said(f.id));
                     // Set aside once the chickens' ranch holds no step and the goal takes up: the chestplate then.
                     if (allAt[0] >= 0 && now - allAt[0] >= 900 && now - allAt[0] < 920) f.player().getInventory().setStack(9, new ItemStack(Items.IRON_CHESTPLATE));
@@ -152,6 +164,16 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
                     else if (after == 0 && f.runtime.said(f.id).stream().noneMatch(line -> line.contains("cow"))) first = "It does not say what stood there";
                     else if ((after == 0 || after > 900) && !meanwhile[0]) first = "No other work while the ranch waited";
                     context.assertTrue(first == null, String.valueOf(first));
+                    said[0] = String.join(" ", f.runtime.said(f.id));
+                })
+                // Watched on past its next decisions: a whole pen stays whole, and a pen given up is not taken up again.
+                .createAndAdd(() -> context.assertTrue(context.getWorld().getTime() - endedAt[0] >= 600, "Watching on"))
+                .createAndAdd(() -> {
+                    String work = f.runtime.nativeActivityStatus(dev.kindred.core.Actor.console(), f.id).work();
+                    int standing = standing(context.getWorld(), pen, origin[0]);
+                    KindredMod.LOGGER.info("F-22c250 after {} {} {}: {} of 24, {}", dx, dz, after, standing, work);
+                    context.assertTrue(after > 0 ? standing == 24 : standing == 23, "The pen as it ended: " + standing);
+                    context.assertTrue(after > 0 || String.join(" ", f.runtime.said(f.id)).split("could not be built", -1).length == 2, "Said once: " + f.runtime.said(f.id));
                     f.runtime.stop();
                 })
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))

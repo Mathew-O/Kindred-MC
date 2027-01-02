@@ -86,3 +86,22 @@ Lost animals or items are not at stake in these guards, as no animal is in the p
 - Not kept over a restart.
 
 Local runs, not counted: the five cases with `NativeOwnRanchGameTests`, 23 of 23 in one run and 22 of 23 in another. The one failure: on the last visit the walk back never arrived, and the give-up said only that; it now says what had stood there too. A player that cannot get back loses the pen, which is a limit of this repair.
+
+## The counted bar, before any counted play
+
+2027-01-02, as Engineering asked. Main plays each case 20 times, the repair 40. Each play is watched 600 ticks past its end: a whole pen stays whole; a pen given up is said once and not taken up again.
+
+| Case | Main red, of 20 | Repair green, of 40 | What it shows |
+| --- | --- | --- | --- |
+| Post, cow gone at 300 ticks | 2 or fewer (main waits long enough) | 38 or more | guard |
+| Gateway, gone at 300 | 2 or fewer | 38 or more | guard |
+| Post, gone at 1,800 | 18 or more | 38 or more | the ranch is held and comes back |
+| Gateway, gone at 1,800 | 18 or more | 38 or more | the same |
+| Cow never leaves | 18 or more | 38 or more | given up only after the third return, the cow named; waiting 2,600 ticks or less; other work between |
+| Gone at 1,800, player put 150 blocks off while set aside (staged) | 18 or more | 38 or more | the walk back in legs |
+
+Ranch and build classes, 20 runs a side: no case fails more with the repair.
+
+**Two changes, not one.** The runtime holding the ranch and opening it again is shown by the late cases; walking back in legs by the carried-off case. Only the ranch gets the legs, because only the ranch is what this change sends a player away from: an open build still stops the chain from offering other work, so its builder is not carried off by it. A build too far for one walk for another reason (a bed at home, a goal before it) stops as on main; that is not touched here.
+
+**The 22 of 23** was the never-leaves case: the walk back after the third return did not arrive, and the give-up's sentence left out the cow. The change to it is that sentence alone, no step of play.
