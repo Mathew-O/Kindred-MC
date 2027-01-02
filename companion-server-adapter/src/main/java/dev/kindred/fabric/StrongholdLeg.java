@@ -1292,6 +1292,7 @@ final class StrongholdLeg {
         if (crossingHoldOver) KindredMod.LOGGER.info("F-25c4ea1: {}'s hold at its crossing, given up in its last life, is asked again in this one", holdWho.isEmpty() ? "it" : holdWho);
         crossingHoldOver = healingHoldOver = false;
         pickaxeWait.reset(); // F-25c6n31.
+        stemOver(); // F-25c4io.
         keptWay.reset();
         keptClimb.reset();
         tellClimb(null);
@@ -4064,9 +4065,76 @@ final class StrongholdLeg {
      * makes there goes through netherrack, which a way may not dig without one; the climb digs by hand, and only up. In main-t73's ten
      * games 172 of the 242 minutes stuck in the Nether with no pickaxe had the makings in the bag, 606 Kindred's 96 in one stay among
      * them, 25 blocks from its portal.
+     *
+     * <p>With stone for one and only the wood lacking, a log of a stem it knows or sees within {@value #STEM_WITHIN} blocks of where it first lacked it (F-25c4io), as
+     * {@link #pickaxeBeforeThePortal} has it in the Overworld, and by its bounds ({@link dev.kindred.core.survival.PickaxeWait}): never a search for one, nor a climb. Not with a
+     * mob after it, nor a hoglin it sees or saw near a while ago. In e40c22 202 Echo, 15 sticks and 144 cobbled deepslate in its pack and no table, knew 128 logs of crimson stem, the nearest a
+     * block off, and stood without a pickaxe to the game's end, its last 75 minutes under the Nether's roof.
      */
     private Optional<PortalRunCampaign.Task> pickaxeInTheNether(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
-        return nether(body.entity()) ? pickaxeFirst(body, policy) : Optional.empty();
+        var player = body.entity();
+        if (!nether(player)) return Optional.empty();
+        Optional<PortalRunCampaign.Task> made = pickaxeFirst(body, policy);
+        if (pickaxeUses(player) > 0) {
+            if (stemWait.on()) KindredMod.LOGGER.info("F-25c4io: {} has its pickaxe, {} ticks after it went for a stem", player.getName().getString(), stemWait.spent());
+            stemOver();
+            return made;
+        }
+        if (PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR) || hoglinAbout(player)) return made;
+        var need = campaign.pickaxeNeed(body, PICKAXE_TABLE_WITHIN);
+        Optional<PortalRunCampaign.Task> step = made;
+        if (step.isEmpty() && need.stone() >= 3) {
+            if (stemFrom == null) stemFrom = player.getBlockPos().toImmutable();
+            // Its pack full, a slot for the log first: cut without one, it lies there.
+            if (!need.makes()) step = campaign.logFor(body, policy, stemFrom, STEM_WITHIN).map(log -> need.full() ? campaign.roomForWood(player).orElse(log) : log);
+            // Cut, and its table refused where it stands, or its pack full: as before the portal (F-25c6n31). Only once it went for the stem; before that as it was.
+            else if (stemWait.on()) step = campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN).or(() -> campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue)
+                    .filter(task -> PortalRunCampaign.ROOM_FOR_STATION.equals(task.label())));
+        }
+        if (!stemWait.on() && (made.isPresent() || step.isEmpty())) { // Made from its pack, or nothing in reach: as it was.
+            if (step.isEmpty()) stemFrom = null;
+            return made;
+        }
+        long now = campaign.lastTick();
+        switch (stemWait.pass(now, step.isPresent(), need.worth())) {
+            case BEGINS -> KindredMod.LOGGER.info("F-25c4io: {} goes for a stem for its pickaxe in the Nether: none held, {} stone, {} sticks, {} planks, {} logs{} at {}: {} (tick {})",
+                    player.getName().getString(), need.stone(), need.sticks(), need.planks(), need.logs(), need.full() ? ", its pack full," : "", player.getBlockPos().toShortString(), step.get().label(), now);
+            case OVER -> KindredMod.LOGGER.info("F-25c4io: {} goes on without a pickaxe: {} in {} ticks at {} (tick {})", player.getName().getString(),
+                    step.isPresent() ? "nothing gained" : "nothing in reach", stemWait.spent(), player.getBlockPos().toShortString(), now);
+            default -> { }
+        }
+        if (!stemWait.on()) return Optional.empty();
+        if (step.isEmpty()) step = Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Its pickaxe in the Nether: a moment"));
+        pickaxeStep = step.get();
+        return step;
+    }
+
+    /** How far off a stem may be for its pickaxe in the Nether (F-25c4io). */
+    static final int STEM_WITHIN = 16;
+    private final dev.kindred.core.survival.PickaxeWait stemWait = new dev.kindred.core.survival.PickaxeWait();
+    /** Where it first lacked its wood there, null while it has not. */
+    private BlockPos stemFrom;
+
+    private void stemOver() {
+        stemWait.reset();
+        stemFrom = null;
+    }
+
+    /** Where it last saw a hoglin near, and when (F-25c4io). */
+    private BlockPos hoglinAt;
+    private long hoglinSeenAt;
+    /** How long it minds a hoglin it no longer sees: behind the very trunk it would cut, one was out of its sight for a moment, and it walked up to it. */
+    static final int HOGLIN_MINDED = 1_200;
+
+    /** A hoglin it sees within {@value #PICKAXE_MOB_NEAR} blocks, after it or not, or saw there in the last {@value #HOGLIN_MINDED} ticks (F-25c4io). */
+    private boolean hoglinAbout(ServerPlayerEntity player) {
+        long now = campaign.lastTick();
+        var seen = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.HoglinEntity.class, player.getBoundingBox().expand(PICKAXE_MOB_NEAR), mob -> mob.isAlive() && player.canSee(mob));
+        if (!seen.isEmpty()) {
+            hoglinAt = seen.getFirst().getBlockPos().toImmutable();
+            hoglinSeenAt = now;
+        }
+        return hoglinAt != null && now - hoglinSeenAt <= HOGLIN_MINDED && hoglinAt.isWithinDistance(player.getBlockPos(), PICKAXE_MOB_NEAR + STEM_WITHIN);
     }
 
     /** How near a mob after it keeps it from making its pickaxe (F-25c4fz), and how long it goes on asking for its table back. */
@@ -4105,6 +4173,7 @@ final class StrongholdLeg {
     /** A task of the runtime's own begun in the plan's place (F-25c6n31). */
     void elsewhere() {
         if (pickaxeWait.on()) pickaxeWait.elsewhere(campaign.lastTick());
+        if (stemWait.on()) stemWait.elsewhere(campaign.lastTick()); // F-25c4io.
     }
 
     /**
@@ -4121,6 +4190,7 @@ final class StrongholdLeg {
             pickaxeWait.reset();
             return Optional.empty();
         }
+        stemOver(); // Back over here: the next time there is another (F-25c4io).
         if (pickaxeUses(player) > 0) {
             boolean was = pickaxeWait.on();
             if (was) KindredMod.LOGGER.info("F-25c6n31: {} has its pickaxe, {} ticks after it began to make one before its portal", player.getName().getString(), pickaxeWait.spent());

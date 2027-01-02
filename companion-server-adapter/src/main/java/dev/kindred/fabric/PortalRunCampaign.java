@@ -7573,6 +7573,9 @@ final class PortalRunCampaign {
                 .map(table -> go(table, 2.5, false, "Walk to the crafting table"));
     }
 
+    /** A slot for the log it is about to cut, its pack full (F-25c4io): what would go for a craft; none with a mob about. */
+    Optional<Task> roomForWood(ServerPlayerEntity player) { return distracted(player, "drop") ? Optional.empty() : makeRoomFor(player, "log"); }
+
     /** A log of a tree it knows or sees, no further than {@code within} of {@code from}; never a climb or a search for one (F-25c6n31). */
     Optional<Task> logFor(NativePlayerBody body, EditPolicy.ServerPolicy policy, BlockPos from, int within) {
         this.policy = policy;

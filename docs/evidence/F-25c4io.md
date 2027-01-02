@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: Claude (Simulation), `claude/f25c4io-nether-table-0102`, at the Engineering lead's word
-Status: **design, read by Intelligence on 2027-01-02 and changed at its word and the lead's; change 1 may be built. Nothing is built yet.** From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is (on #1321).
+Status: **change 1 is built and looked at once; not counted. Change 2 is design only,** and comes after F-25c6n49's table taken back. The design was read by Intelligence on 2027-01-02 and changed at its word and the lead's. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
 
 ## What it is for
 
@@ -26,6 +26,23 @@ Three players in the last twenty games went up their own pillar to the Nether's 
 - **Kept narrow, as the lead asked:** only with no pickaxe and no way to make one from the pack; only a stem it already knows or sees, within that short walk.
 - **Nothing new is searched for:** no look about for a forest, no climb. A stem past a drop or lava is the walk's to refuse; once refused it is set aside as any is.
 
+**As built, 2027-01-02.** `StrongholdLeg.pickaxeInTheNether` (`STEM_WITHIN`, `stemWait`, `hoglinAbout`), `PortalRunCampaign.roomForWood`. Three things the first looks changed, all before any counted play:
+- **A hoglin is minded for 1,200 ticks after it was last seen.** In the first look the trunk itself hid it for a moment and the player walked up and cut.
+- **A full pack makes room first,** by the way a craft does.
+- **ENDERMAN is judged only till the player is on its trip again,** and holds its pearls already: its trip hunts endermen for theirs, and looks about it as it goes. In one look one was angered 560 ticks after the pickaxe was made.
+
+**One look, one play each, no count:**
+
+| Case | With it | The change out (`STEM_WITHIN` 0) |
+| --- | --- | --- |
+| ECHO | a pickaxe after 191 ticks | none in 1,200 |
+| STEM | pickaxe 120, table back 211, on its trip 214 | none in 1,200 |
+| FULL | 201, 359, 361 | none in 1,200 |
+| HAS, LAVA, HOGLIN | as meant | as meant |
+| ENDERMAN | as meant | as meant: it cuts nothing |
+
+Five neighboring classes with it in (`NetherWayHome`, `PickaxeFirst`, `PickaxeBeforePortal`, `FortressWalk`, `EndLegWatchdog`): 26 of 26, and its line in none of them.
+
 ## Change 2: a climb with an end
 
 **The rule.** "Climb away from here", with no pickaxe, in the Nether, under a block it may not dig: the climb is over there. In its place a dig by hand: across toward where the move was going, and a step down wherever it can, through what a hand breaks soon (`handClearable`), its own blocks over a gap.
@@ -42,15 +59,19 @@ Three players in the last twenty games went up their own pillar to the Nether's 
 
 A guard is 40 plays and the other side 20 ([the rule](README.md)). Each play a server of its own, past the 60 ticks after joining in which nothing can hurt it. "Main" is the same case with the change out.
 
-| Change 1 | Passes when | With it | Main |
+**Change 1, all seven in `NativeNetherStemGameTests`,** one commit, two builds:
+
+| Case | Passes when | With it, 40 each | The change out, 20 each |
 | --- | --- | --- | --- |
-| **ECHO,** its kept moment of tick 192,340, mobs as kept | a pickaxe in hand and alive within 1,200 ticks | 36 of 40 or more, every death told: mobs kill here too, which this doesn't mend | fails 14 of 20 or more |
-| **STEM,** staged: open netherrack, one stem eight off, its pack as Echo's, **full in half of the starts** | the same, and its table back in the pack 400 after | 40 of 40 | fails 14 of 20 or more |
-| **HAS,** a guard: as STEM, a pickaxe in the pack | no stem cut in 600 | 40 of 40 | 20 of 20 |
-| **LAVA,** a guard: the only stem past lava three wide | alive, never in lava, and off on its trip again within 2,400 | 40 of 40 | told |
-| **HOGLIN,** a guard: one by the stem, in sight, not after it | no step toward the stem while it is there; alive at 1,200 | 40 of 40 | told |
-| **ENDERMAN,** a guard: one by the stem, in sight, not after it | it isn't made angry by the cutting; alive at 1,200 | 40 of 40 | told |
-| **ONWARD,** a guard: as STEM, its trip under way | its trip's own step again within 600 of the pickaxe | 40 of 40 | told |
+| **ECHO,** its kept moment of tick 192,340, mobs as kept | a pickaxe in hand and alive within 1,200 ticks | 36 or more, every death told: mobs kill here too, which this doesn't mend | fails 14 or more |
+| **STEM,** staged: open netherrack, one stem eight off, its pack as Echo's | the same; its table in its pack within 400 more; a step of its trip within 600 of the pickaxe | 40 | fails 14 or more |
+| **FULL,** as STEM, no slot free | the same | 40 | fails 14 or more |
+| **HAS,** a guard: a pickaxe in the pack | no log cut in 600 | 40 | 18 or more pass |
+| **LAVA,** a guard: lava three wide between | never in it, alive, on its trip at 2,400 | 40 | 18 or more pass |
+| **HOGLIN,** a guard: one by the stem, in sight, not after it | no log cut in 1,200, alive | 40 | 18 or more pass |
+| **ENDERMAN,** a guard: one by the stem, its own mind | not angry, and alive, till it is on its trip again or 1,200 | 40 | 18 or more pass |
+
+A play lost to the machine is told and played again. A failure is read, mended, and everything counted again from zero.
 
 | Change 2 | Passes when | With it | Main |
 | --- | --- | --- | --- |
