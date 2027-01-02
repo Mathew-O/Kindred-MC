@@ -20,7 +20,7 @@ The outgoing lead's [transition note](lead-transition.md) (PR #1289) is the sour
 | Parked, not to be revived without new code | #996 (blaze fire counted: fortress batch p 0.39), #930 (climb kept in the air: corpus gate p 0.026), #501, #254 (corpus gates), #1020 (stuck-minutes page, clean, tools only, undecided) |
 | E-40 | Exit bar not met: stuck time and deaths. Newest batch e40c22 (run 52355177573 on `4f8f7c9a`) unpublished: stuck 77.2 mean, no seed under 24, 68 deaths; its seed artifacts expire 2027-01-27. No batch has run since #1272 changed route code. Reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture. Details in the [transition note](lead-transition.md) |
 | Scheduled tasks outside Git | At Mathew's word (2027-01-02) the old fleet's hourly "Fleet check-in" and its 3 January one-off were turned off (not deleted). One "Kindred lead check-in" runs every three hours into the lead session |
-| E-73 | Authorized by Mathew on 2027-01-02. Audit and pinned baseline protocol in progress on `claude/e73-audit-0102`; no run yet, no behavior changed |
+| E-73 | First baseline run, read and recorded on main 2027-01-02 ([evidence](../evidence/E-73.md), #1300): 0 projects in 5 of 5 worlds, a skill running 0.4% to 15.1% of the time, 4 to 266 deaths. Hold on further runs lifted by the owner the same day; the baseline and the five held-out seeds are preserved. Cause of the death loops: draft #1307 |
 
 ## Verified evidence
 
