@@ -38,6 +38,11 @@ It answers two things only: how long a one-player game takes, and how widely dea
 
 Each seed is the first four bytes of its label's SHA-256, big-endian, the top bit cleared, as for E-73. None was drawn again. None is one of the ten worlds, an E-40 reserved seed or an E-73 seed.
 
+**Started 2027-01-02, 11:18 UTC, on `89050884e`**: Kindred [53289921454](https://github.com/Mathew-O/Kindred-MC/actions/runs/53289921454), Sol [53289923146](https://github.com/Mathew-O/Kindred-MC/actions/runs/53289923146), Echo [53289924853](https://github.com/Mathew-O/Kindred-MC/actions/runs/53289924853), two games each. Three departures from the plan, written down while they ran and before any result was read:
+- The scenario was sent without e40c22's `cap=24`, by mistake. The allowance is charged in real time and is two hours unless set, so it can touch only a game that takes longer than that. Each batch's host note says how long its games took; one over two hours is not used and is run again with `cap=24`. The counted games carry `cap=24`.
+- Each batch built its own jar from that commit, where one jar for all was meant. The jars' hashes are given with the result.
+- The batches are named `f26f-pilot-<player>-89050884`, not by the labels above. Seeds and players are as in the table.
+
 **The number of games, worked out once from the pilot:** N = (3.15 × √2 × *s* ÷ (0.3 × *m*))², where *m* is the pilot's mean deaths a game and *s* its standard deviation. That is the earlier formula, for a change of 3 in 10.
 
 | N | What is done |
