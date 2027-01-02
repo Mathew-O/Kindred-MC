@@ -145,3 +145,12 @@ Run 52282290253, `83d68f7ab` against main `a7ef2cc3d`:
 | This row's change taken out (the old test at the retreat's start and each tick), waited out | 20 | red in 14 or more |
 
 A play lost to the machine is told and played again. CARPET and SOUL aren't played.
+
+**Counted, 2027-01-02, [run 53278499044](https://github.com/Mathew-O/Kindred-MC/actions/runs/53278499044): both bars met.** One commit, one build a side, 60 plays, none lost to the machine.
+
+| Side | Result | Bar | |
+| --- | --- | --- | --- |
+| As main is, waited out | **40 of 40**, began and ended at 10.33 health in every play | 40 of 40 | met |
+| This row's change taken out, waited out | **red 20 of 20**, "undecided after 600 ticks" | red in 14 or more | met |
+
+**So KEPT never rested on the three seconds.** The scene keeps its `dryTicks`, so that the next reader needn't ask.
