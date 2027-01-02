@@ -61,6 +61,24 @@ public final class CookFirst {
         return true;
     }
 
+    /** Log only: the first thing {@link #holds} would refuse to begin for, in its own order; empty where it would begin. Asks and changes nothing else. */
+    public String why(Look look, long tick) {
+        if (tick < restsUntil) return "rests";
+        if (look.mob()) return "a mob";
+        if (tick - blowAt < QUIET) return "a blow";
+        if (look.shutIn()) return "shut in";
+        if (!look.overworld()) return "not the Overworld";
+        if (!look.dry()) return "not on dry ground";
+        if (look.dark() && !look.sheltered()) return "too late";
+        if (look.raw() <= 0) return "no raw meat";
+        if (look.other()) return "better food";
+        if (!look.furnace()) return "no furnace";
+        if (!look.fuel()) return "nothing to burn";
+        if (look.furnaceBusy()) return "furnace in use";
+        if (!look.pickaxe()) return "no pickaxe";
+        return look.bar() <= HUNGRY && look.raw() == 1 ? "its only piece" : "";
+    }
+
     /** Asked as its next step is through its lit portal to the Nether: whether it begins to cook first. A mob or a blow just now puts it off; anything else it lacks doesn't. */
     public boolean crosses(Look look, long tick) {
         mob = look.mob();

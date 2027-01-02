@@ -198,6 +198,15 @@ final class StrongholdLeg {
     private final SearchTurns turned = new SearchTurns();
     /** The clock's turn back, after the watchdog's own moves (F-25c6v, ruling (e)). */
     private final ClockTurn clockTurn = new ClockTurn();
+    /** Its turn back for want of a pickaxe, in place of the watchdog's first move elsewhere (F-25c6n50). */
+    private final dev.kindred.core.survival.HomeForPickaxe homeForPickaxe = new dev.kindred.core.survival.HomeForPickaxe();
+    /** Where it turned back so, and till when it may fetch wood it knows near there first. */
+    private BlockPos homeWoodFrom;
+    private long homeWoodUntil;
+    private static final int HOME_WOOD_WITHIN = 32, HOME_WOOD_TICKS = 1200;
+    /** When its fortress search was last the plan's step, and for how long after it still is: an answer is kept that long (F-25c6j8). */
+    private long searchAskedAt = Long.MIN_VALUE / 2;
+    private static final int SEARCH_ASKED = 40;
     private StrongholdRunPlanner.Stage stage;
     private StrongholdRunSnapshot lastSnapshot;
     private boolean killRemembered;
@@ -330,6 +339,7 @@ final class StrongholdLeg {
             coverBrokenOff = false;
             turnedBack = null;
             clockTurn.reset();
+            homeForPickaxe.reset();
             turned.clear();
             searchWalks.forget();
         }
@@ -746,12 +756,25 @@ final class StrongholdLeg {
      */
     private Optional<PortalRunCampaign.Task> turnBack(NativePlayerBody body, EditPolicy.ServerPolicy policy) {
         var player = body.entity();
+        searchAskedAt = campaign.lastTick();
         if (!nether(player) || netherPortal == null) return Optional.empty();
         // Its way home only a guess (F-31k) and no portal seen: nowhere to go back to, and turned back it searches no more.
         if (netherPortalGuessed) {
             var world = player.getServerWorld();
             if (campaign.knowledge().nearest(world, WorldKnowledge.Kind.PORTAL, player.getBlockPos(),
                     b -> world.getBlockState(b).isOf(Blocks.NETHER_PORTAL)).isEmpty()) return Optional.empty();
+        }
+        if (homeForPickaxe.on() && pickaxeUses(player) > 0) {
+            // It has one again, of wood it fetched or was given: its search goes on.
+            homeForPickaxe.over();
+            goesOnSearching(player, "it has a pickaxe again");
+            return Optional.empty();
+        }
+        if (homeForPickaxe.on() && homeWoodFrom != null) {
+            // Wood it knows or sees near by before the way home: with it the pickaxe is made where it stands (F-25c6n24).
+            Optional<PortalRunCampaign.Task> wood = campaign.lastTick() > homeWoodUntil ? Optional.empty() : campaign.logFor(body, policy, homeWoodFrom, HOME_WOOD_WITHIN);
+            if (wood.isPresent()) return wood;
+            homeWoodFrom = null;
         }
         if (turnedBack == null) {
             turnedBack = clockTurn.pass(campaign.stuckLevel(), coverage.seenCount());
@@ -768,6 +791,43 @@ final class StrongholdLeg {
         // watchdog saw headway in the shuffle (the End leg's THIRD case, two spells where three were due).
         // The look round stays under the walk's headway, timed by the leg's own clock (F-25c6k3) as the walk is.
         return enterPortal(body, policy).or(() -> Optional.of(new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "Look round for a way back to the portal")));
+    }
+
+    /**
+     * A spell of the watchdog's falls due: whether it turns back toward its portal in place of the move elsewhere (F-25c6n50). In e40c21 606 Sol and 101 Kindred,
+     * no pickaxe and nothing to make one of, were sent 24 blocks along, could dig nothing that way by hand, and climbed by hand to the Nether's bedrock,
+     * where they stood for 160 and 173 minutes; each could have walked home till then.
+     */
+    boolean turnsHomeForPickaxe(NativePlayerBody body) {
+        var player = body.entity();
+        if (netherPortal == null || turnedBack != null) return false;
+        double off = Math.sqrt(player.getBlockPos().getSquaredDistance(netherPortal));
+        if (!homeForPickaxe.turns(new dev.kindred.core.survival.HomeForPickaxe.Look(nether(player), campaign.lastTick() - searchAskedAt <= SEARCH_ASKED, pickaxeUses(player) > 0,
+                campaign.pickaxeNeed(body, 0).makes(), !netherPortalGuessed, PortalRunCampaign.hostileAfterWithin(player, PICKAXE_MOB_NEAR)), off)) return false;
+        turnedBack = "no pickaxe and nothing to make one of";
+        heldUntil = campaign.lastTick() + 2 * campaign.stuckTicks();
+        searchWalks.turnedBack();
+        homeWoodFrom = player.getBlockPos().toImmutable();
+        homeWoodUntil = campaign.lastTick() + HOME_WOOD_TICKS;
+        KindredMod.LOGGER.info("F-25c6n50: {} at {} turns back toward its Nether entry at {}, {} off, in place of a move elsewhere: {}", player.getName().getString(),
+                player.getBlockPos().toShortString(), netherPortal.toShortString(), Math.round(off), turnedBack);
+        return true;
+    }
+
+    /** A spell since: with home no nearer, its turn back for want of a pickaxe is over, and all is as before it (F-25c6n50). */
+    void homeForPickaxeSpell(ServerPlayerEntity player) {
+        if (!homeForPickaxe.on() || netherPortal == null || !nether(player)) return;
+        double from = homeForPickaxe.from(), off = Math.sqrt(player.getBlockPos().getSquaredDistance(netherPortal));
+        if (homeForPickaxe.keeps(off)) return;
+        goesOnSearching(player, String.format(java.util.Locale.ROOT, "its portal %.0f off, no nearer than the %.0f before", off, from));
+    }
+
+    private void goesOnSearching(ServerPlayerEntity player, String why) {
+        turnedBack = null;
+        heldUntil = -1;
+        homeWoodFrom = null;
+        searchWalks.forget();
+        KindredMod.LOGGER.info("F-25c6n50: {} at {} no longer turns back for want of a pickaxe: {}", player.getName().getString(), player.getBlockPos().toShortString(), why);
     }
 
     /**

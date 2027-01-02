@@ -2722,6 +2722,9 @@ final class PortalRunCampaign {
                 // On the End leg its move elsewhere is along where it is, never home, as the leg's own is (F-25c6t1): home is
                 // in another world there, every third spell (relocateFor's level % 3).
                 boolean endLeg = endGoal() && stronghold.active(body.entity());
+                if (endLeg) stronghold.homeForPickaxeSpell(body.entity());
+                // With no pickaxe, home in place of its first move elsewhere (F-25c6n50): the spell is counted, and no move begun.
+                if (endLeg && groundBelow(body.entity()) && stronghold.turnsHomeForPickaxe(body)) return spellTurnsHome(planned);
                 startRelocating(groundBelow(body.entity()), !endLeg);
                 // On the End leg its move elsewhere is the leg's to carry on (legHeadway clears any other), in this world.
                 if (endLeg && relocate != null) {
@@ -2854,13 +2857,8 @@ final class PortalRunCampaign {
         return better;
     }
 
-    /**
-     * Pick somewhere else to work from: a new heading two dozen blocks off, and every third time home. A sky island
-     * has no somewhere else, and a tunnel across it only spends the ground it stands on (sky-island run 1 dug its
-     * top layer away): there, everything set aside is looked at again from where the player stands. Without
-     * {@code homeward} (the End leg, F-25c6t1) its move is along where it is, never home nor up, as the leg's own is.
-     */
-    private void startRelocating(boolean elsewhere, boolean homeward) {
+    /** A spell with no progress counted, its clock begun anew. */
+    private void newSpell() {
         stuckSpells++;
         logHold.clear(); // F-25c4cr3: nothing held into a new spell.
         treesLetGoAt = Long.MIN_VALUE; // F-25c4gs1, log only.
@@ -2868,6 +2866,23 @@ final class PortalRunCampaign {
         stuckLevel++;
         stuckClock = 0;
         digger.forgetTunnelled();
+    }
+
+    /** The spell counted, and no move elsewhere: its plan turns it back from the next pass on (F-25c6n50). */
+    private Optional<Task> spellTurnsHome(Optional<Task> planned) {
+        newSpell();
+        lastActive = true;
+        return planned;
+    }
+
+    /**
+     * Pick somewhere else to work from: a new heading two dozen blocks off, and every third time home. A sky island
+     * has no somewhere else, and a tunnel across it only spends the ground it stands on (sky-island run 1 dug its
+     * top layer away): there, everything set aside is looked at again from where the player stands. Without
+     * {@code homeward} (the End leg, F-25c6t1) its move is along where it is, never home nor up, as the leg's own is.
+     */
+    private void startRelocating(boolean elsewhere, boolean homeward) {
+        newSpell();
         if (!elsewhere) {
             cellsAside.clear();
             futile.clear(); // What was set aside is looked at again: so is every hopeless way (F-25c6k1).
@@ -3016,6 +3031,7 @@ final class PortalRunCampaign {
             else leg.spellCounted(h.off());
             digger.forgetTunnelled();
             legMoveHeading = digDirection();
+            stronghold.homeForPickaxeSpell(player); // Home no nearer: over, and this move as before (F-25c6n50).
             relocateFor(stuckLevel, false, legMoveHeading);
             legRelocate = true;
             legMovesAgain = false;
@@ -7253,6 +7269,9 @@ final class PortalRunCampaign {
                 mob -> mob.isAlive() && player.canSee(mob)).isEmpty();
     }
 
+    /** When a raw meal eaten as it is was last said why (F-25c4ea2). */
+    private long cookRefusedAt = Long.MIN_VALUE / 2;
+
     /**
      * Asked by the eating as it would eat a piece of raw meat ({@code other}: with better food in its bag): whether that meal waits, its meat cooked first
      * ({@link dev.kindred.core.survival.CookFirst}). It begins the cooking, which {@link #cookFirstStep} carries out. Only while its plan runs.
@@ -7261,8 +7280,15 @@ final class PortalRunCampaign {
         if (tick - lastTick > 20) return false;
         var player = body.entity();
         var world = player.getServerWorld();
-        boolean begun = cookFirst.on(), holds = cookFirst.holds(cookLook(body, other, dev.kindred.core.survival.CookFirst.MOST), tick);
+        var look = cookLook(body, other, dev.kindred.core.survival.CookFirst.MOST);
+        boolean begun = cookFirst.on();
+        String why = begun ? "" : cookFirst.why(look, tick);
+        boolean holds = cookFirst.holds(look, tick);
         if (!begun && cookFirst.on()) cookBegins(player, "it eats", tick);
+        else if (!why.isEmpty() && !other && tick - cookRefusedAt >= 200) {
+            cookRefusedAt = tick; // Log only: what its raw meals are eaten raw for.
+            KindredMod.LOGGER.info("F-25c4ea2: {} at {} eats its meat raw, {} of it, food {}: {}", player.getName().getString(), player.getBlockPos().toShortString(), look.raw(), look.bar(), why);
+        }
         return holds;
     }
 
