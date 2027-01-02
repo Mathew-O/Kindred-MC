@@ -30,17 +30,18 @@ public final class NativeDeliveryGameTests implements FabricGameTest {
     /** Hal and Wren on a stone floor, Wren eight blocks off; Hal's chest at (2, 2, 2) with what {@code stored} holds. */
     private static void delivery(TestContext context, int tickLimit, ItemStack[] held, ItemStack[] stored, String item, int count,
                                  java.util.function.BiConsumer<NativePaidSkillsGameTests.Fixture, ServerPlayerEntity> check, boolean interrupt) {
-        delivery(context, tickLimit, held, stored, item, count, check, interrupt, (world, o) -> { });
+        delivery(context, tickLimit, held, stored, item, count, check, interrupt, (world, o) -> { }, false);
     }
 
     /** As above, with walls set about the chest before it is asked (E-75a). */
     private static void delivery(TestContext context, int tickLimit, ItemStack[] held, ItemStack[] stored, String item, int count,
                                  java.util.function.BiConsumer<NativePaidSkillsGameTests.Fixture, ServerPlayerEntity> check, boolean interrupt,
-                                 java.util.function.BiConsumer<net.minecraft.server.world.ServerWorld, BlockPos> walls) {
+                                 java.util.function.BiConsumer<net.minecraft.server.world.ServerWorld, BlockPos> walls, boolean watched) {
+        boolean[] refused = {false};
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, tickLimit - 200);
         UUID[] wren = new UUID[2];
         BlockPos chest = context.getAbsolutePos(new BlockPos(2, 2, 2));
-        boolean[] stopped = {false};
+        boolean[] stopped = {false, false};
         var runner = context.createTimedTaskRunner();
         runner.createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Hal"))
@@ -83,6 +84,8 @@ public final class NativeDeliveryGameTests implements FabricGameTest {
                 .createAndAdd(() -> {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                     context.assertTrue(f.runtime.nativeDeliver(f.source, f.id, item, count, wren[1]) == 1, "Asked to bring " + count + " " + item);
+                    if (watched) context.forEachRemainingTick(() -> refused[0] |= !stopped[1]
+                            && f.runtime.nativeActivityStatus(Actor.console(), f.id).work().contains("out of sight"));
                 });
         if (interrupt) {
             // Stopped once the first stack is handed over, and resumed.
@@ -97,15 +100,21 @@ public final class NativeDeliveryGameTests implements FabricGameTest {
                 f.runtime.nativeLifecycle(f.source, "resume", f.id);
             });
         }
-        runner.createAndAdd(() -> {
+        runner = runner.createAndAdd(() -> {
                     var receiver = body(context, wren[1]);
                     if (context.getWorld().getTime() % 100 == 0) {
                         KindredMod.LOGGER.info("Delivery fixture: {} has {}; Hal {}; {}", "Wren", receiver.getInventory().main.subList(0, 4),
                                 f.player().getInventory().main.subList(0, 9), f.runtime.nativeLastResult(f.id));
                     }
                     context.assertTrue(f.runtime.deliveryStatus(f.id) == null, "Delivered: " + java.util.Arrays.toString(f.runtime.deliveryStatus(f.id)));
-                })
-                .createAndAdd(() -> {
+                });
+        if (watched) runner = NativeThroughWallGameTests.watched(context, runner, () -> {
+            context.assertTrue(f.runtime.deliveryStatus(f.id) == null, "Still delivered");
+            context.assertTrue(!refused[0], "Refused for sight");
+            check.accept(f, body(context, wren[1]));
+        });
+        runner.createAndAdd(() -> {
+                    stopped[1] = true;
                     check.accept(f, body(context, wren[1]));
                     var box = (ChestBlockEntity) context.getWorld().getBlockEntity(chest);
                     KindredMod.LOGGER.info("Delivery fixture: done; the chest holds {}", box.getStack(0));
@@ -164,7 +173,7 @@ public final class NativeDeliveryGameTests implements FabricGameTest {
                     context.assertTrue(f.runtime.said(f.id).stream().anyMatch(line -> line.equals("I brought you 5 iron ingots.")), "Said: " + f.runtime.said(f.id));
                 }, false, (world, o) -> {
                     for (int x = 1; x <= 3; x++) for (int y = 2; y <= 4; y++) world.setBlockState(o.add(x, y, 3), Blocks.STONE.getDefaultState());
-                });
+                }, true);
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "deliverShut", tickLimit = 2400)
@@ -178,6 +187,6 @@ public final class NativeDeliveryGameTests implements FabricGameTest {
                     for (var side : net.minecraft.util.math.Direction.values()) {
                         if (side != net.minecraft.util.math.Direction.DOWN) world.setBlockState(chest.offset(side), Blocks.STONE.getDefaultState());
                     }
-                });
+                }, true);
     }
 }
