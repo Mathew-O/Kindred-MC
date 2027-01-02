@@ -129,3 +129,7 @@ A player shut in a one-block cell of bedrock with a goal and a chestplate, 600 t
 `unknown`: 13 of 105 (12%). Sources: `assigned` 70, `ranked_first` 37, `default_routine` 12, `unknown` 1.
 
 **The goal's step is the one that matters, and it is not learnt.** No start of it reads `unknown`, but none reads done or given up either: 50 were cut by something else starting and 5 ended in death. The record treats the whole goal as one long step. To know how a step ends it would have to start one where the plan's purpose changes (its stage and what the step is for), end it `completed` where the campaign moves past that purpose, and `blocked` where the campaign sets the step aside. That needs a hook in the campaign, not in the recorder.
+
+## The class on the code it lands with
+
+2027-01-02, [run 53291366274](https://github.com/Mathew-O/Kindred-MC/actions/runs/53291366274), `378aa4bc`: `NativeExperienceGameTests` 40 times, 240 of 240 cases. The shut-in player's steps were the same with the recorder off and on in 40 of 40 runs. `choice_labels.py` relabels 80 starts from the logs, none differing.
