@@ -1859,6 +1859,11 @@ final class StrongholdLeg {
                     break;
                 }
             }
+            // Nothing of that either, by night and deep: up toward the food meanwhile (F-25c4ea5). A climb that gains no height rests as by day.
+            if (task.isEmpty() && crossingHold.looks(now)) {
+                task = campaign.climbsForHeldFood(body);
+                if (task.isPresent()) kind = climbs(task.get()) ? CrossingHold.Step.NIGHT_CLIMB : CrossingHold.Step.OTHER;
+            }
         }
         String why = crossingHold.pass(now, player.getServerWorld().getTimeOfDay(), player.getBlockY(), kind,
                 holdGains(player, s, p, task.map(t -> PortalRunCampaign.position(t.args())).orElse(null)));
