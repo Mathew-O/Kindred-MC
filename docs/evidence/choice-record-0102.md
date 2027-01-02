@@ -53,11 +53,40 @@ The record does not mark an option that came from something the player could not
 | 2 | 20 of 20: `chore:equip` chosen over `goal:step`, both named, `selected` | yes |
 | 3 | 20 starts relabelled by `tools/eval/choice_labels.py`, none differing | yes |
 | 4 | 20 shards pass `experience.py`; none lost an event | yes |
-| 5 | Not run | open |
+| 5 | Mean tick +0.00 ms, 95% −0.36 to +0.37, over ten pairs; about 0.7 MB a player-hour. One player, a local machine ([below](#bar-5-measured)) | within the bar |
 
 All 20 starts are one staged case, and the chosen one is always the armour: the `assigned` half of the fixture's check was never exercised in the world, only in unit tests. The share of starts in earned play with two or more kinds is not yet known.
 
-## Bar 5 left open
+## Bar 5 measured
+
+2027-01-02, Research Data. Asked for by Engineering with a limit: over 5% of ticks a second, and it is told before anything is played.
+
+**How.** The jar of run 53292600884 (`391058dca`), one player, goal dragon, 24,000 ticks a game, one game at a time on one machine, the order of off and on alternating. Seeds 1990709197, 565130020, 1670451435, 467708886, 678742818, each twice.
+
+| Pair | Seed | Off, ms a tick | On |
+| --- | --- | --- | --- |
+| 2 | 565130020 | 6.45 | 6.66 |
+| 3 | 1670451435 | 5.52 | 5.51 |
+| 4 | 467708886 | 5.82 | 6.27 |
+| 5 | 678742818 | 6.87 | 6.50 |
+| 6 | 1990709197 | 6.53 | 6.63 |
+| 7 | 565130020 | 7.84 | 7.86 |
+| 8 | 1670451435 | 6.21 | 6.31 |
+| 9 | 467708886 | 6.14 | 6.21 |
+| 10 | 678742818 | 6.45 | 7.12 |
+| 11 | 1990709197 | 7.01 | 5.80 |
+| **Mean** | | **6.48** | **6.49** |
+
+- **On less off: +0.3%, 95% −5.1% to +5.7%.** No cost is seen, and one of just over 5% is not quite ruled out.
+- **The answer leans on pair 11,** the one pair much quicker with it on. Without it the other nine give +0.14 ms, about 2%. Seven of the ten are dearer with it on.
+- **Pair 1 is left out** (5.88 off, 6.38 on): other work ran on the machine. That was decided and written down before any pair was read, and pair 11 was added in its place.
+- **The machine alone moves a game more than this:** the same seed and setting played twice differ by 0.06 to 1.39 ms.
+- **A profile** of one game of 72,000 ticks with it on: 2 of 32,639 samples of the server's thread were in the recorder, 0.01%. Waiting and memory clean-up don't show there.
+- **Earlier, three players, before the choice lines:** +0.41 ms on 9.18, 4.5%.
+- **Size:** 161 to 389 KB a game here, mean 247. A game of 72,000 ticks gave 561 KB. So 1 to 3 MB for a counted game of 288,000, by proportion and not measured.
+- **Nothing about play.** Nobody died in any of the 22 games, so they can't say whether the record changes how often a player dies.
+
+## Why bar 5 was left open at first
 
 Engineering, 2027-01-02: overhead is not needed until someone wants the recorder on by default, which is the owner's decision. It is off by default, and forty plays would answer a question nobody is asking yet.
 
