@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: Claude (Simulation), `claude/f25c4io-nether-table-0102`, at the Engineering lead's word
-Status: **change 1 missed a bar in its first count (PASSING, 37 of 40), is mended, and is counted again from zero. Change 2 is built on its own page, F-25c4ir.** The design was read by Intelligence on 2027-01-02 and changed at its word and the lead's. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
+Status: **change 1 missed a bar in its first count (PASSING, 37 of 40), is mended, and is counted again from zero. Change 2 is built on its own page, F-25c4ip.** The design was read by Intelligence on 2027-01-02 and changed at its word and the lead's. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
 
 ## What it is for
 

@@ -738,7 +738,7 @@ public final class Digger {
     }
 
     /**
-     * Down and away by hand, its climb over under blocks it may not dig (F-25c4ir): its staircase down toward {@code targetY},
+     * Down and away by hand, its climb over under blocks it may not dig (F-25c4ip): its staircase down toward {@code targetY},
      * {@code ways}' first way asked first, and where no step down is to be had, along, each of {@code ways} in turn, its own
      * blocks over a drop. Every refusal of {@link #digDown(Body, int, String)} and {@link #tunnel(Body, String)} stands: no
      * cell by lava or water, no drop opened under a step, no step into what falls. It digs beside it, never the block it stands on.

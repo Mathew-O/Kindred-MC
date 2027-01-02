@@ -1,4 +1,4 @@
-# F-25c4ir: a climb with an end
+# F-25c4ip: a climb with an end
 
 Date: 2027-01-02
 Agent / branch: Claude (Simulation), `claude/f25c4ir-climb-end-0102`, at the Engineering lead's word; on top of F-25c4io's stem and F-25c6n49's table
