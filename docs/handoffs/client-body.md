@@ -59,6 +59,15 @@ The map is on `claude/client-body-0102` (`docs/evidence/E-75-map.md`, `E-75-serv
 - The real cost is the code, not the knowledge. Decisions read live server objects directly, and the server moves the body; a client moves its own.
 - For today's player: which mob is after it is read from the server, in places through walls. Filed as F-22c135l, counted before any repair.
 
+## Step 2, done 2027-01-02
+
+The design is on the same branch (`docs/evidence/E-75-port.md`), read and accepted by Engineering.
+
+- **Recommended: the ordinary Minecraft client running our code,** not a protocol library. By the compiler, 9,924 of 10,391 decision places (95.5%) use something a client's classes also have; a library has none of the game's classes. The session estimates that over 90% of the code would keep its text. That estimate is untested.
+- **The main risk is silence.** What no client is told still compiles there, and would most likely come back empty: nothing hunting the player, nothing in the chest. So every such fact goes through one interface that can answer "not known".
+- **The larger cost isn't in those figures:** `PlayerRuntime` both hosts the players and decides for them. A client needs the second without the first.
+- **Not known:** whether Minecraft's terms let a program drive the ordinary client. Minecraft's own pages answered with an error (503) on two tries by two readers. Nobody has guessed.
+
 ## Next action
 
-Step 2, by the `Client body` session: a design page comparing a protocol library with the ordinary client running our code. Then Engineering's review.
+Nothing until the owner has answered the rule wording above. Then the smallest proof, on our own test server. Before it: read Minecraft's terms and put the question to him, and Engineering's word on a way to run a client without a screen.
