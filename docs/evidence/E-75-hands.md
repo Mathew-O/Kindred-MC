@@ -19,7 +19,7 @@ Paths are in `companion-server-adapter/src/main/java/dev/kindred/fabric/`; `Body
 | 3 | **Places a block without looking at it.** A crafting table, a wall or a pillar goes down while it looks elsewhere. | `PortalRunCampaign` 17928–17948 passes a side and a slot, no look; `Body.placeBlock` turns only when a look is given (1949). It prefers a face in sight, and uses an unseen one if there is none (`SeenFaces.choose`). `NativePillarAction` gives no look. Bridge, stair and build steps do look. | Clicks what the crosshair is on, so it must look first, at a face it can see. | 1,781 places, 65 pillar steps | E-33b |
 | 4 | **Spins half round and throws things behind it**, in one tick. | `Body.discard` (3056–3068): yaw + 180, pitch 0, drop. | Turns, then presses drop. | 338 | none found |
 | 5 | **Furnace used from where it stands**: no look, no hand, nothing opened. | `Body.smelt` (1819–1878) moves the stacks into and out of the block; distance check only, no sight check. | Looks at the furnace, opens it, clicks, closes. It cannot through a wall. | 503 (119 loads, 384 takes) | none found |
-| 6 | **Things leave or enter a chest that never opens**: the lid stays shut, no sound. | `Body.takeFromContainer` (2261–2284) and `applyChestMove` (2980): distance check only. `useContainer` (2305) already does it right: looks, clicks, swings, opens the screen. | Opens the chest. It cannot through a wall. | 0 takes in these games; chest sorting not counted | none found |
+| 6 | **Things leave or enter a chest that never opens**: the lid stays shut, no sound. | `Body.takeFromContainer` (2261–2284) and `applyChestMove` (2980): distance check only. `useContainer` (2305) looks, clicks, swings and opens the screen, but tests distance only too. | Opens the chest. It cannot through a wall. | 0 takes in these games; chest sorting not counted | none found |
 | 7 | **Crafts without a glance at the table**, and the whole recipe takes one tick. | `Body.craft3x3Internal` (1358–1421): opens the screen, sets the grid slots directly, takes the result and closes. `craft2x2Internal` (1313) likewise. | Looks at the table, opens it, places ingredients click by click, and cannot walk meanwhile. | 900 | none found |
 | 8 | **Stares ahead while walking; head and body never apart.** | `walk` (713) and `move` (645–646) set head yaw to body yaw. Looking about runs only in the wait (E-33a). | A person looks around. | not countable | E-33b, E-33c |
 | 9 | **Two players say the same thing at once**, such as both claiming the portal obsidian. | Team lines in chat. Replies to people already wait 250–2,000 ms by length (`SpeechTiming`). | A person reads the other's line first. | 11 of 83 chat lines repeat another player's line within the same second of the log | E-55 (typing pace) is nearest |
@@ -32,7 +32,7 @@ Also seen in code and left out of the ranking: `tossTowardPlayer` (3026–3034) 
 - An ordinary hit keeps a client's reach and needs sight (`Body.attack`, 1004–1005).
 - Mining needs reach and a line to some part of the block (`canMine`, 3142).
 - `walk` eases the turn, at most 45 degrees a tick.
-- Loot and the base-chest store use the chest the way a person does (`useContainer`).
+- Loot and the base-chest store look, click, swing and open the chest (`useContainer`). **Corrected 2027-01-02:** they test no sight, and a probe stored into a chest through a wall. Table crafting and sleeping work through a wall too. [E-75a](E-75a.md) has the probes and the fixes made since.
 - Chat is not answered in the tick it was heard.
 
 ## Counts

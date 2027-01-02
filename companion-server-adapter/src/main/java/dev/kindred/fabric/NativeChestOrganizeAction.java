@@ -93,6 +93,7 @@ final class NativeChestOrganizeAction extends NativeRecordedAction {
             if (player.getEyePos().squaredDistanceTo(chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5) > 20.25) {
                 return Step.blocked("Chest is out of reach", true);
             }
+            if (!body.seesBlock(chestPos)) return Step.blocked("Chest is out of sight", true);
 
             var blockId = Registries.BLOCK.getId(world.getBlockState(chestPos).getBlock()).toString();
             // The one edit decision: its work area's rules, or with none the server's roaming rules, which let a player
@@ -206,6 +207,7 @@ final class NativeChestOrganizeAction extends NativeRecordedAction {
         if (player.getEyePos().squaredDistanceTo(chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5) > 20.25) {
             return false;
         }
+        if (!body.seesBlock(chestPos)) return false;
         if (playerBefore != null && !playerBefore.matches(body)) return false;
         var currentSetup = setup.get();
         if (currentSetup == null || currentSetup.revision() != setupRevision) return false;

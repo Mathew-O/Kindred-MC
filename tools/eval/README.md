@@ -94,6 +94,8 @@ operator guide.
   e40c13 was seen, so it decides nothing for that batch or an earlier one.
 - **The fourth stuck column.** `unclocked_stays.py <run dir> [seeds] [-v]` prints official, missed, the circles in neither, and the time held
   under steps the bot's stuck clock skips: [the rule](../../docs/evidence/eval/stuck-by-change/clock-not-running.md).
+- **The way back after a death (F-25c4iq).** `way_to_death.py <run dir or console.txt> [...]` counts, from the line a player writes as it wakes,
+  how many died 80 blocks or more off and how many of those still knew their own way in. A waking with no line is unknown. Its rule is in its head.
 - **Time lost to instant repeats (E-74).** A step that ends as it begins and is asked for again at once, eight times or more in every twenty
   ticks, thirty game seconds or more in the run. `score.py` gives it for every batch: a line and a table in `summary.md`, by player and by
   step, and in `summary.json` each player's `instantRepeatSeconds` and `instantRepeats` (null where no console was kept), each
