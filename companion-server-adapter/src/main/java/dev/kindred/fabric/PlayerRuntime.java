@@ -9156,7 +9156,9 @@ final class PlayerRuntime {
             }
 
             @Override public String step() {
-                return entry.activeCampaignTask == null ? "no step of its goal" : entry.activeCampaignTask.label();
+                // Asked while a step is still being chosen, it has no label yet: then what its goal or work last said.
+                if (entry.activeCampaignTask != null) return entry.activeCampaignTask.label();
+                return entry.goalProgress.isEmpty() ? "no goal or work" : "choosing, after: " + entry.goalProgress;
             }
         };
         OwnBuilt.register(body.entity().getUuid(), entry.ownBuilt);
