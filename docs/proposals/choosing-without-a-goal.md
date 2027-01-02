@@ -12,10 +12,22 @@ With nothing to fear and no goal, the player does nothing at all ([E-73, Peacefu
 
 A repair, and no claim about autonomy.
 
-- **The gap:** a player with no goal looks for food or its bed only if it has a build, a field or a ranch, or the server allows bases (`PlayerRuntime.lifeFirst`). Night shelter runs only under a goal.
-- **The change:** food when hunger is low, and shelter or a bed by night, for every player admitted to work.
+**Sized before building, and the first plan was wrong.** It was to let the existing food rule (hunger at 14 or below) run for a player with no goal. In the five Easy baseline worlds, 72,000 samples, one a second:
+
+| | Share |
+| --- | --- |
+| Hunger at 14 or below | **0.0%**, lowest seen 17 |
+| Hurt, and too hungry to heal (hunger under 18) | **38.0%** of the time alive; 19% to 53% by world |
+| Deaths at night | 288 of the 438 seen in the samples, 66%; night is 45% of a day |
+
+That rule would never have acted. A player that stands still hardly gets hungry, but it sits hurt, one point of food short of healing, with nothing to eat and nothing that makes it look.
+
+- **The change, as it now stands:** a player with no goal that is hurt, under 18 and carrying nothing to eat looks for food, by the hunting and searching the goal uses. By night it shuts itself in first, where a goal's player does.
+- **Order:** after the respawn repair (F-25c4ik), and measured on top of it. Before that it would die on the way to the food.
 - **Its label:** authored needs.
-- **Against it:** a goal player's games change in any way, or the player starves beside food it has seen.
+- **Against it:** on the five Easy worlds the share of time hurt and unable to heal doesn't at least halve; more deaths on the way to food than meals eaten; or any change in a goal player's games.
+
+Sizing: [`need.py`](../evidence/E-73-scripts/need.py) on run 53249737292's `e40-view-*` artifacts. Deaths here are those a once-a-second sample caught; the baseline's own count is 465.
 
 ## Slice 2: wants that come from what it noticed
 
