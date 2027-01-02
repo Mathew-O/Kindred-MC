@@ -1,7 +1,9 @@
 # The fresh cohort: what would count, written before it is captured
 
 2027-01-02 · Simulation · branch `claude/phase5-fresh-cohort-bar-0102`, from main `110e5c7b`
-Status: **proposed. The Engineering lead settles the bars and the size. Nothing captured, no cohort scene exists.** After the lead's go nothing on this page changes; a later change is added below with its date and reason.
+Status: **sealed 2027-01-02. The Engineering lead accepted the bars for each kind and the sizes: 54 games for deaths, 20 for spells. Nothing captured, no cohort scene exists; the capture waits for the lead's go.** Nothing above "After sealing" changes from here on; a later change is added there with its date and reason.
+
+**The 0.617 told so far joins two kinds: deaths 0.693 (25 of 35 native failures caught) and stuck spells 0.497 (1 of 19, with no verdict of the simulator's own on 63 of 86).**
 
 ## What the history says once it is taken apart
 
@@ -42,7 +44,7 @@ For each kind, with its counts: balanced accuracy, 95% by drawing whole seeds ag
 | **Not useful** | At least 20 native failures; the **upper** bound below 0.70 | No screening with it for that kind. Next work is that kind's largest class of divergence, on the old scenes, not more scenes |
 | **Undecided** | Anything else | Said so. No bar moves, no screening. If the point is below 0.60, the largest class of divergence is next as well |
 
-The first is the lead's, with the 20 added. The lead's "below 0.60" is kept as what to do next; the verdict asks for the interval, since with few failures a point below 0.60 comes by luck: with 7 failures 18% of the time for a simulator as good as the history's on deaths, with 20 failures 5%.
+The verdict asks for the interval, since with few failures a point below 0.60 comes by luck: with 7 failures 18% of the time for a simulator as good as the history's on deaths, with 20 failures 5%.
 
 **Scored once.** No rule, threshold or weight is changed on these scenes afterwards. Once scored they are old scenes.
 
@@ -66,12 +68,17 @@ Chance to be found useful on deaths (reckoned, seeds taken as no more alike than
 | 80%, 80% | 53% | 78% |
 | 85%, 85% | 86% | 99% |
 
-## What I would do
+## Before the capture, in this order (the lead's ruling)
 
-**Close the design now, and don't spend the cohort on this simulator.** On its own tuning scenes it meets the bar for neither kind. On spells no fresh scene is needed to know that. A cohort scored now is spent to learn what the table above says already.
+A fresh cohort is spent once. None is spent on a simulator that has no verdict on a stuck spell.
 
-1. Keep the page, the seeds and the scorer. Let scenes gather at no extra cost where a batch on fresh seeds is run anyway, unscored.
-2. First give the simulator a verdict of its own on spells, then mend its largest class on deaths, both on the old scenes.
-3. Capture and score once when a frozen simulator meets the bar on the old scenes, kind by kind.
+1. A verdict of its own on stuck spells, from what the native replay judges by. Scored on the old scenes, and labelled as not held out.
+2. Deaths, by the largest class of divergence, on the old scenes.
+3. `fresh-cohort-capture.yml` made to capture, its estimate with the games that make the scenes in it, and rehearsed on known scenes.
+4. The lead's go, then the capture, then one score.
 
-If a score now is wanted all the same: 20 games. That decides spells and leaves deaths undecided, and it is said beforehand.
+The seeds are taken in order. If both kinds are captured at once, all 54 games serve both: the spells come with the deaths at no more cost. If spells are captured alone, it is the first 20, and deaths later go on from the 21st.
+
+## After sealing
+
+Nothing yet.
