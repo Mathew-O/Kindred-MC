@@ -11,7 +11,7 @@ With each start of a goal player, and every 600 ticks at a decision: `needs` wit
 | 1 | Staged: health 10, food 12, no weapon | the start and a checkpoint carry the needs, food 0.75, 40 of 40 with the class |
 | 2 | Recorder off against on (the shut-in case) | the same steps |
 
-**Limits:** checkpoints fall only where a decision is made, so a player long at one skill is sampled less. A threat is known only from its own choice to fight or fall back. A bed of its own further than 64 blocks counts as none.
+**Limits:** checkpoints fall only where a decision is made, so a player long at one skill is sampled less. A threat is known only from its own choice to fight or fall back, and only while the record has been on since the game started: **a `defence` of 0.3 does not mean no mob came.** A bed of its own further than 64 blocks counts as none.
 
 ## Results
 
