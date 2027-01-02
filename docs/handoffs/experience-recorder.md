@@ -22,6 +22,7 @@ Branch `claude/experience-recorder-0102`, draft PR against main. Nothing is merg
 - **Decision and result are two events**, joined by `outcomeOf`. The result carries the next observation, and `nextObservation` is then its own sequence. A decision with no such event has no known outcome.
 - **Losses are in the record.** Every event offered takes a number. `droppedBefore` owns to the gap before an event, and the last footer to those after it, by cause. After a crash the shard ends `truncated` and its `dropped` is a lower bound.
 - **Identity.** Actor ids come from `Pseudonyms`, for one episode. Strings are lower-case code words; capitals, spaces, UUIDs and shortened UUIDs are refused when the event is built. A name that looks like a code word is refused only if `Pseudonyms` was told of it, so tell it of every person a new event could mention.
+- **Other people on a server: nothing about them is kept.** No name, id, word, action, place or count of theirs, and no record of a server Kindred joins. Anything beyond that is privacy and the owner's decision alone; who wants it asks Research Data first (Engineering, 2027-01-02).
 - **`privileged` is not an observation.** Leave it out of any training input.
 
 ## Evidence and decisions
@@ -84,10 +85,26 @@ No difference reached the bar. With it on, the first iron pickaxe came 1.9 minut
 **Limits, read before relying on the pass.**
 
 1. Mean tick +0.41 ms against a bar of 0.5 is inside the bar but close. It comes from 20 plays a side, each one game hour with three players, so nothing is established for eight players or long runs.
-2. The first iron pickaxe came at 20.6 minutes off and 22.5 on. Not significant; to be watched.
+2. The first iron pickaxe came at 20.6 minutes off and 22.5 on. Not significant; to be watched. Recorder-off batches of five plays differ among themselves: 18.9, 22.9, 20.5 and 20.1 minutes, 2.1 apart on average and 4.0 at most, so a 1.9 gap is within that (one play's standard deviation is 4.1). Each of the four on batches was nevertheless later than the off batch before it (21.1, 24.4, 22.4, 22.3).
 3. Not captured yet: deaths, respawns, steps taken inside a fight, walks out of water or fire, why a skill was blocked (`failure` stays missing), `recoveryOf`, and the scenario and staged flags. Only combat and recovery choices are recorded.
 
 The run artifacts expire 30 days after the runs.
+
+## The archive's record of changes
+
+Every change to records already in the private archive is listed here. Game bundles are never rewritten.
+
+| Date | Change | Before | After | Revision before → after |
+| --- | --- | --- | --- | --- |
+| 2027-01-02, [run 53283153007](https://github.com/Mathew-O/Kindred-MC/actions/runs/53283153007) | Relabel to `kindred.archive.episode.v2` (#1314): staged starts no longer called earned; the jar hash read from the run itself | 692 rows `earned`; 629 without a jar hash | 254 `earned`, 438 `stage batch, non-qualifying`; those 629 have their hash; nothing else changed; 0 approved for training | `0a5f39776cecffe0c28f080c9b838aea7ca9dd2f` → `a6ced8095875cac6c68f4df73551b788bcad44c8` |
+
+422 bundles before and after, none changed by the store's own hashes; eight were downloaded and hashed again.
+
+**To undo the relabel.** No button does this; it takes a small reviewed change to `archive.py`, as only the workflow may write.
+1. By the rows themselves: where `kindV1` or `jarSha256V1` is present, put it back in `kind` or `jarSha256` (the old jar value is null in all 629). Then drop both, drop `reportedKind`, and set `schema` back to `kindred.archive.episode.v1`.
+2. Or by the history: read each catalog at the revision before and write it back. Bundles archived since then are not in that revision, so restore single files, never the whole revision.
+
+Try either without writing first, and read it back as the relabel was.
 
 ## Next action
 
