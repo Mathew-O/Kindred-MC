@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
-from archive import package, digest, artifact_source, remote_base, local_raw, Hub, is_candidate
+from archive import (package, digest, artifact_source, remote_base, local_raw, Hub, is_candidate, relabelled,
+                     ROW_SCHEMA, relabel)
 
 
 class ArchiveTests(unittest.TestCase):
@@ -54,6 +55,72 @@ class ArchiveTests(unittest.TestCase):
             self.assertFalse(any(n.endswith(("console.txt", "usercache.json")) for n in z.namelist()))
             for name, meta in data["evidenceFiles"].items():
                 self.assertEqual(meta["sha256"], hashlib.sha256(z.read("evidence/" + name)).hexdigest())
+
+    def test_labels_and_jar(self):
+        self.write({
+            "a/build.json": {"stageBatch": {"worlds": {}}},
+            "a/1/run.json": {"exit": 0, "jarSha256": "jar"},
+            "a/1/eval-result.json": {"kind": "earned"},
+            "b/2/run.json": {"exit": 0},
+            "b/2/eval-result.json": {"kind": "earned", "policy": {"freeItems": True}},
+            "c/3/run.json": {"exit": 0},
+            "c/3/eval-result.json": {"kind": "earned", "policy": {"teleport": False, "freeItems": False}},
+            "d/4/run.json": {"exit": 0, "jarSha256": "one"},
+            "d/4/episode.jsonl": {"jarSha256": "other"},
+        })
+        data = self.pack()
+        a, b, c = data["episodes"]
+        self.assertEqual([r["kind"] for r in (a, b, c)], ["stage batch, non-qualifying", "staged", "earned"])
+        self.assertEqual([r["reportedKind"] for r in (a, b, c)], ["earned"] * 3)
+        self.assertEqual([r["jarSha256"] for r in (a, b, c)], ["jar", None, None])
+        self.assertEqual(data["issues"], [{"path": "d/4", "issue": "invalid episode metadata"}])
+
+    def test_relabel_rebuilds_from_the_bundle(self):
+        self.write({"t/build.json": {"stageBatch": {"worlds": {"-9": {"runs": ["-9-r1"], "sha256": "w"}}}},
+                    "t/-9-r1/run.json": {"exit": 0, "jarSha256": "jar"},
+                    "t/-9-r1/eval-result.json": {"kind": "earned", "complete": True}})
+        current = self.pack()
+        self.assertIsNone(relabelled(current, self.bundle))
+        row = {k: v for k, v in current["episodes"][0].items() if k != "reportedKind"}
+        row.update(schema="kindred.archive.episode.v1", kind="earned", jarSha256=None)
+        old = dict(current, episodes=[row])
+        corrected = dict(current["episodes"][0], kindV1="earned", jarSha256V1=None)
+        self.assertEqual(relabelled(old, self.bundle), dict(current, episodes=[corrected]))
+        with self.assertRaisesRegex(ValueError, "beyond its labels"):
+            relabelled(dict(old, episodes=[dict(row, worldSeed="1")]), self.bundle)
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            relabelled(dict(old, bundleSha256="0" * 64), self.bundle)
+        self.assertEqual(ROW_SCHEMA, current["episodes"][0]["schema"])
+
+    def test_relabel_rewrites_only_old_catalogs(self):
+        self.write({"1/run.json": {"exit": 0, "jarSha256": "jar"}})
+        current = self.pack()
+        old = dict(current, episodes=[{**{k: v for k, v in current["episodes"][0].items() if k != "reportedKind"},
+                                       "schema": "kindred.archive.episode.v1", "jarSha256": None}])
+        remote = {"github/0/1-a.json": json.dumps(old).encode(), "github/0/1-a.zip": self.bundle.read_bytes(),
+                  "github/0/2-b.json": json.dumps(current).encode(), "github/0/3-c.json": b"{}"}
+        written = {}
+
+        class Fake:
+            head = "before"
+            files = {path: len(data) for path, data in remote.items()}
+
+            def fetch(self, path, folder):
+                local = Path(folder) / Path(path).name
+                local.write_bytes(remote[path])
+                return local
+
+            def replace(self, batch):
+                written.update({path: json.loads(local.read_text()) for path, local in batch})
+                self.head = "after"
+                return len(batch)
+
+        with patch("builtins.print"):
+            stats = relabel(Fake(), self.root)
+        self.assertEqual(stats, {"relabelled": 1, "alreadyCurrent": 1, "rows": 1, "failed": 1, "kindChanged": 0,
+                                 "jarSha256Changed": 1, "revisionBefore": "before", "revisionAfter": "after"})
+        self.assertEqual(written, {"github/0/1-a.json": dict(current, episodes=[dict(current["episodes"][0],
+                                                                                   jarSha256V1=None)])})
 
     def test_current_id_and_missing_result(self):
         self.write({"build.json": {"scenario": "test"}, "101/run.json": {"exit": 0},

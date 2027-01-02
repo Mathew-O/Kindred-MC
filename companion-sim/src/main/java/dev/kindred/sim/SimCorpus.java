@@ -279,7 +279,7 @@ public final class SimCorpus {
             }
             var result = run.run();
             var outTracker = run.outTracker();
-            // SimRun does not expose authoritative PortalRunCampaign.lastGain() (goalProgressTick).
+            // Its gain by the campaign's own counters, as SimRun reads them for its watchdog: the replay asks PortalRunCampaign.lastGain().
             Verdict verdict = ReplayVerdict.evaluate(
                     kind,
                     result.deaths(),
@@ -287,8 +287,8 @@ public final class SimCorpus {
                     run.playedTicks(),
                     ticks,
                     outTracker,
-                    false,
-                    false,
+                    run.gained(),
+                    true,
                     run.completedSteps());
             if (tracing) {
                 String summaryLine = String.format(Locale.ROOT,

@@ -9,9 +9,35 @@
 ## State, 2027-01-02
 
 - **Baseline inputs (this PR, #1291).** The December profile could not be repeated from main: its runner options lived on the unmerged `claude/m06k-read-1226`. They are ported: the probe workflow takes `policy`, `memory` and `spark`; `run.py` takes `--extra-mod`, `--memory-start` and `--console-on`, and writes heap, added mods (with hashes) and console commands into `build.json`. The exact December line is in the [runner guide](../../tools/eval/README.md) under "A load read".
-- **Not run yet.** Next: seeds 101 and 20261030, one world at a time, first with `spark=over-200` as in December (a like-for-like repeat), then `spark=off` for timing. The profiler adds work, so the two are reported apart.
+- **Run and read 2027-01-02:** the repeat is below, "The eight-player repeat".
 - **Comparison point:** run 51935147532 on `241d9567`: mean 21–30 ms a tick, day p99 42–58 ms, over the 50 ms bar on 4 of 8 game days ([M-06k](../evidence/M-06k.md)). Main has moved since; a difference is a difference between builds, not proof of a cause.
 - **Against the claim:** if the repeat on current main differs from December by more than the two December seeds differ from each other, the December numbers are not a usable baseline and the first experiment starts from the repeat.
+
+## The eight-player repeat, 2027-01-02
+
+Build `7bb93b7e`, seeds 101 and 20261030, December's scenario, policy and heap, one world at a time, 84,000 ticks at normal speed. Run 53258313310 has the profiler on (`spark=over-200`, as December had), run 53258319742 has it off. No tick was left out. A game day passes E-74's line when at most 1% of its ticks take over 50 ms.
+
+| Run | Seed | Host CPU | Mean ms a tick | Over 50 ms | Game days that pass | Worst day | Longest tick |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| December, profiler on | 101 | Xeon 6975P-C | 22.4 | 0.87% | 3 of 4 | 1.7% | 2,323 ms |
+| Repeat, profiler on | 101 | EPYC 9V45 | 17.3 | 0.56% | 4 of 4 | 1.0% | 2,004 ms |
+| Repeat, profiler off | 101 | EPYC 7763 | 27.6 | 1.55% | 1 of 4 | 3.0% | 1,654 ms |
+| December, profiler on | 20261030 | Xeon 6975P-C | 28.2 | 1.26% | 1 of 4 | 1.9% | 855 ms |
+| Repeat, profiler on | 20261030 | Xeon 6973P-C | 32.0 | 1.58% | 0 of 4 | 2.0% | 997 ms |
+| Repeat, profiler off | 20261030 | EPYC 9V45 | 26.3 | 1.05% | 3 of 4 | 1.6% | 1,032 ms |
+
+- **Eight players miss the line in every batch: 4 of 8 game days each time, 12 of 24 in all.** The fourth day of each world is a part day of 12,363 ticks.
+- **The condition written beforehand did not come true:** the repeat differs from December by 5.1 and 3.8 ms a seed, less than the 5.8 ms December's own two seeds differ by. December's figures stay usable as a rough level.
+- **These runners can't time a change between batches.** Seed 101 took 17.3 ms with the profiler on one CPU and 27.6 ms without it on another. The profiler only adds work, so the host is the likely cause; the games also went differently, so it is not proven. GitHub chooses the CPU.
+- **Every world has single ticks of 0.9 to 2.3 seconds.** A player standing in a fight sees those, and the daily share hides them.
+- **Play, two worlds a batch, no comparison claimed:** deaths 5, 2 and 3; stuck game minutes 24 and 54, 36 and 90, 6 and 18, in the table's batch order. The spread between batches of near-identical builds is the size any bar on behavior has to allow for.
+- **This load is not goal-less play.** The scenario says `goal=none`, but a faction world gives such a player the standing goal of the dragon or the End (`StandingGoal`), and these reached a lit portal. It must not be cited beside [E-73](../evidence/E-73.md).
+
+Not measured: how long each player takes to react, and the worst-served player. Simulation is asked whether the recordings can give it.
+
+**Next, at no cost:** time a change by running control and candidate one after the other on the same runner in one job, with the order alternated. Two 70-minute worlds fit the six-hour limit. A qualifying run needs pinned hardware, which is the owner's to decide and not needed yet.
+
+Reproduce: [`ticks.py`](../evidence/E-74-scripts/ticks.py) on the seed artifacts of the three runs.
 
 ## First experiment
 
