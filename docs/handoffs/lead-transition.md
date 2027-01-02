@@ -146,7 +146,7 @@ python3 tools/eval/unclocked_stays.py <folder> 101 -v
 
 | PR | What | Status on 2 January |
 | --- | --- | --- |
-| [#1288](https://github.com/Mathew-O/Kindred-MC/pull/1288) | Private training archive, another agent's | CI running at my last look |
+| [#1288](https://github.com/Mathew-O/Kindred-MC/pull/1288) | Private training archive, another agent's | Merged 2027-01-02 as b8166096; backfill verified (see [lead page](lead.md)) |
 | [#1283](https://github.com/Mathew-O/Kindred-MC/pull/1283) | Adaptive native pacing, another agent's draft | Hold: 2 ms pacing may hide a survival failure |
 | [#1279](https://github.com/Mathew-O/Kindred-MC/pull/1279) | E-74, fifty players, docs | Behind main |
 | [#1020](https://github.com/Mathew-O/Kindred-MC/pull/1020) | Stuck minutes by change, tools and docs | Mergeable, never decided. Its sums are upper bounds |
@@ -232,7 +232,7 @@ Each has its evidence on the row's page. **[V]** for the outcome, **[J]** for "d
 - **[J] Deaths reset trouble.** A death can end a long stay, so a fix for deaths may raise stuck minutes and the reverse. Read both together.
 - **[J] When a session is certain, ask for the log line.** Confident summaries were sometimes wrong, mine included. I once passed on a fact about a play I had not checked, and a session built on it.
 - **[J] Most test reds were the test.** The dangerous ones were the few real faults filed as flakes. F-25c4ic, a player filling in its own way out again, showed in two batches' logs before anyone counted it.
-- **[V] Two scheduled wakes live outside Git.** An hourly coordinator check-in still tells its session to resume the fleet. A one-off, on 3 January at 04:20 UTC, wakes a worker for the weekly comparison (session report). Neither fits this transition. The owner decides; I changed neither.
+- **[V] Two scheduled wakes lived outside Git; both were switched off on 2027-01-02** and one three-hourly lead check-in replaced them. As written at handover: an hourly coordinator check-in told its session to resume the fleet, and a one-off on 3 January at 04:20 UTC woke a worker for the weekly comparison (session report). Neither fits this transition. The owner decides; I changed neither.
 - **[V] My working files go with my container:** 3,483 lines of run log, unpacked batches e40c15 to e40c22, and small scripts. What matters is here, on row pages or in `tools/`. Consoles of the batches before it are on `claude/corpus-data-…` branches. **e40c22's are only in its artifacts until 27 January.**
 
 ## Evidence and decisions
