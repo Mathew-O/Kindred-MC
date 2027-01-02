@@ -117,6 +117,30 @@ From zero, on the twice mended code: eleven cases, 40 rounds with it and 20 with
 - **None of them met the refusal:** not one table was refused in those plays. **So STOOD IN is this change's only cover there.** In the second count's 60 rounds, before the change, a table was refused so 4 times, and one of the four failed its case.
 - **Not a loop, as Intelligence reads it:** the search for a place already passes over a cell with anything living in it, the player too. The refusal comes only when it moves in after the choice.
 
+## Its measure against the reference games, written before any of them was read
+
+The reference is the 120 one-player games on the ten worlds, without this change. The same worlds are to be played with it. Both are read by [nether_roof.py](../../tools/eval/nether_roof.py): minutes in the Nether, without a pickaxe there, and of those at Y 116 or higher; how each lack of a pickaxe ended; each trip for a stem.
+
+**The reader against the 391 minutes:** those were stuck minutes, 316 in e40c21 and 75 in e40c22. On ten games of e40c22 the reader gives **72.6,** all Echo's in 202, in one stay, and no other player any. e40c21's consoles are not at hand, so its 316 is not read again.
+
+| | With the change I expect | Against it |
+| --- | --- | --- |
+| **Lacks of a pickaxe in the Nether that end made** | a greater share than the reference's. In forty games before, 167 of 212 | the share no greater, over 20 lacks or more on each side |
+| **Minutes without a pickaxe, a player-hour in the Nether** | fewer, by a third or more | as many or more |
+| **Minutes under the roof, a game** | half or fewer: it acts before the climb, and only where a stem is near. The rest is F-25c4ip's | as many or more. Long stays are rare (3 in 60 player-games before), so this one alone decides nothing |
+| **Trips for a stem** | two in three or more end with a pickaxe | more than one in three end without, or a wait on 6,000 ticks after it began |
+| **No trip at all** in games where a player lacked wood alone | | the change doesn't reach what it was made for |
+
+**What it could cost: deaths it makes itself.** It walks up to 16 blocks to a stem and stands there some seconds cutting, making and picking up, hurt by what it did not see: a hoglin or a piglin behind the trunks, a blaze or ghast from above, a fall or lava by the way.
+- **Counted:** every death from a trip's beginning to 600 ticks after its end.
+- **Against it:** more than one trip in ten ends so; or two deaths by a mob the console shows it was not fighting or fleeing when it set out; or the deaths a player-hour in the Nether higher than the reference's at one-sided p under 0.10.
+- **Each such death is read by hand,** whatever the count.
+
+## Open, neither blocking
+
+- **ENDERMAN red in 3 of 20 with the change out:** main's own fault, now [F-25c6n53](F-25c6n53.md). First look: the head's pitch against the enderman's eyes, tick by tick, on "step down".
+- **PASSING red once in 20 with the three mends out:** the first count's fault, at the same spot, 18 on and 11 aside from where it began. With the mend for it in, 80 of 80 in the second and third counts. First look, if it ever comes back with them in: whether its last three refused walks were all within three blocks of where it then stood.
+
 ## To watch in the next games
 
 - **A wait for the pickaxe still on 6,000 ticks after it began counts against the change** (Intelligence). While the player is stranded the clock stands still, up to 1,200 ticks each time, so one stranded again and again never reaches the wait's own 3,600. Its way goes on meanwhile, so it isn't held.
