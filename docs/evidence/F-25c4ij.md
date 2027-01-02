@@ -39,3 +39,9 @@ Every "handed over" line in e40c9 to e40c22 and their re-runs, 154 games' consol
 | 3 | the teammate |
 
 One play each, four in all: it can be staged, it is no count. In the three, the sword lay 0.8 to 1.0 from the teammate and 1.4 to 1.7 from the giver. A tossed piece can't be picked up for its first 40 ticks. As those ran out the giver had come to 0.4 to 0.8 of it, and had it first. In the fourth the giver had gone 3.5 off.
+
+## The cause
+
+**The giver fetches its own gift.** After the toss its plan sees a loose piece near and asks for "Pick up iron sword" (`PortalRunCampaign.pickUpLoose`). Nothing there knows that it has just given it away. In the consoles that step came between the toss and the pick-up in at least 20 of the 21 the giver took back, and in most of those the teammate got, who was quicker.
+
+In [F-25c4ih](F-25c4ih.md)'s count, with the same stage, the giver had the sword again in 40 of 60 plays.
