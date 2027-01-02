@@ -8113,17 +8113,23 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("F-25c4iu: {} hurt and too hungry to heal, at {}: health {}, hunger {}, {} carried; it looks for food (tick {})", entry.data.displayName(), player.getBlockPos().toShortString(),
                     String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), hunger, carried, now);
         }
+        // Nothing is hunted until every player's pens are read: an animal penned is nobody's to hunt.
+        boolean read = true;
+        for (var other : entries.values()) read &= basesLoaded(other);
+        if (!read) return null;
+        var penned = penned(player.getServerWorld().getRegistryKey().getValue().toString());
+        java.util.function.Predicate<net.minecraft.entity.passive.PassiveEntity> spare = animal -> penned.test(animal.getBlockPos());
         if (entry.campaign == null) entry.campaign = new PortalRunCampaign();
         entry.campaign.policy(edits);
         var found = entry.campaign.inForTheNight(body);
         if (found.isEmpty() && player.getServerWorld().isNight()) return null;
         if (found.isEmpty()) found = entry.campaign.outOfItsHole(body); // The morning after: nothing is seen or walked to from down there.
-        if (found.isEmpty()) found = entry.campaign.huntFood(body, animal -> false); // With a ranch it has work of its own, and isn't here.
+        if (found.isEmpty()) found = entry.campaign.huntFood(body, spare);
         if (found.isEmpty()) found = entry.campaign.fish(body);
         // One in clear sight past the hunt's own 24 blocks: to it. The walk there stands while it is on, as the animal wanders.
         String onIt = runnerBusy(entry) && entry.lifeTask != null && entry.lifeTaskId != null && entry.lifeTaskId.equals(entry.currentTaskId) ? entry.lifeTask.label() : "";
         if (found.isEmpty() && onIt.startsWith(PortalRunCampaign.TO_GAME_SEEN)) found = Optional.of(entry.lifeTask);
-        if (found.isEmpty()) found = entry.campaign.towardGameSeen(body);
+        if (found.isEmpty()) found = entry.campaign.towardGameSeen(body, spare);
         // A walk out under way stands till it is walked or an animal is seen: planned anew each pass from where it was by then, none was ever counted, and it looked without end.
         if (found.isEmpty() && onIt.startsWith("Explore")) found = Optional.of(entry.lifeTask);
         if (found.isEmpty() && entry.foodLooks < UNFED_LOOKS) found = entry.campaign.lookFor(body, "food");
@@ -8140,6 +8146,18 @@ final class PlayerRuntime {
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(id, dev.kindred.core.TaskPreferences.Priority.PROJECT, dev.kindred.core.survival.LifeFirst.FOOD,
                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
         return List.of(new NativeTaskCandidate(candidate, task.skill(), task.args()));
+    }
+
+    /**
+     * Whether a place in {@code dimension} is within the fences of a pen any player has recorded, by the ranch's own test
+     * ({@link dev.kindred.core.survival.Ranch#inside}), finished or not. A pen no player's record holds is not known.
+     */
+    private java.util.function.Predicate<BlockPos> penned(String dimension) {
+        var pens = entries.values().stream().filter(e -> e.bases != null).flatMap(e -> e.bases.allPens().stream())
+                .filter(p -> p.dimension().equals(dimension))
+                .map(p -> new dev.kindred.core.survival.Ranch(new dev.kindred.core.construction.Pos(p.x(), p.y(), p.z()), 7, 7, dev.kindred.core.survival.Ranch.Kind.valueOf(p.kind())))
+                .toList();
+        return at -> pens.stream().anyMatch(pen -> pen.inside(new dev.kindred.core.construction.Pos(at.getX(), at.getY(), at.getZ())));
     }
 
     /**
@@ -13583,6 +13601,19 @@ final class PlayerRuntime {
         requireThread();
         var entry = entries.get(player);
         return entry != null && basesLoaded(entry);
+    }
+
+    /** The player of that name, by the id its records are kept under, for fixtures; null for none. */
+    UUID playerIdForTest(String name) {
+        return entries.values().stream().filter(e -> e.data.displayName().equals(name)).map(e -> e.data.id()).findFirst().orElse(null);
+    }
+
+    /** A finished pen of the fixture's recorded as this player's, its corner at {@code origin}. */
+    void penForTest(UUID player, BlockPos origin, String kind) {
+        var entry = entries.get(player);
+        var pen = new PlayerMemoryStore.Pen(server.getOverworld().getRegistryKey().getValue().toString(), origin.getX(), origin.getY(), origin.getZ(), kind, true);
+        if (entry.bases.ranch == null) entry.bases.ranch = pen;
+        else entry.bases.pens.add(pen);
     }
 
     /** For fixtures: its bases' anchor, where its first base is reckoned from (M-06i2a); null before it is set. */

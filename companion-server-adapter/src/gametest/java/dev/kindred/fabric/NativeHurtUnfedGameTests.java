@@ -27,18 +27,20 @@ import java.util.Locale;
  *   <li><b>WELL</b>, <b>HEALS</b>, guards: COW at full health; COW at hunger 20 and full of it. Good: no step for food in {@value #WATCHED} ticks, the cows alive.</li>
  *   <li><b>BREAD</b>, a guard: COW with two loaves. Good: it eats, no step for food in {@value #WATCHED}, the cows alive.</li>
  *   <li><b>NIGHT</b>, a guard: COW by night, held. Good: dug in and no step for food in {@value #WATCHED}; then day, and as COW.</li>
+ *   <li><b>OWNPEN</b>, <b>OTHERPEN</b>, guards: a cow in a recorded pen {@value #PEN} off, its own or another player's, and COW's three the other way. Good: as COW, and the penned cow unhurt.</li>
+ *   <li><b>FARPEN</b>, a guard: only the penned cow, {@value #FAR_PEN} off in sight, another player's. Good: no step toward it in {@value #WATCHED}, the cow unhurt.</li>
  *   <li><b>WORK</b>, a guard: COW, and it builds a base of its own. Good: none of this rule's words, in {@value #WATCHED}: the older food rule is its.</li>
  *   <li><b>GOAL</b>, a guard: COW with the portal goal. Good: none of this rule's words, in {@value #WATCHED}.</li>
  * </ul>
  */
 public final class NativeHurtUnfedGameTests implements FabricGameTest {
-    static final int HEALTH = 10, HUNGER = 17, DRY = 80, NEAR = 20, FAR = 40, HEALED = 15, COW_IN = 3000, HILL_IN = 6000, WATCHED = 1200, REST = 600;
+    static final int HEALTH = 10, HUNGER = 17, DRY = 80, NEAR = 20, FAR = 40, HEALED = 15, COW_IN = 3000, HILL_IN = 6000, WATCHED = 1200, REST = 600, PEN = 9, FAR_PEN = 32;
     private static final int HALF = 46, MID = 60;
     /** For a count: which start, ten directions by distances, and "off" for the rule turned off in the same build. */
     private static final int START = System.getenv("KINDRED_TEST_UNFED_START") == null ? 0 : Integer.parseInt(System.getenv("KINDRED_TEST_UNFED_START").trim());
     private static final boolean OFF = "off".equals(System.getenv("KINDRED_TEST_UNFED"));
 
-    private enum Kind { COW, HILL, NONE, WELL, HEALS, BREAD, NIGHT, WORK, GOAL }
+    private enum Kind { COW, HILL, NONE, WELL, HEALS, BREAD, NIGHT, OWNPEN, OTHERPEN, FARPEN, WORK, GOAL }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "unfedCow", tickLimit = COW_IN + 900)
     public void hurtAndUnfedItGetsFoodAndHeals(TestContext context) { play(context, Kind.COW); }
@@ -61,17 +63,38 @@ public final class NativeHurtUnfedGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "unfedNight", tickLimit = WATCHED + COW_IN + 900)
     public void byNightItShutsItselfInAndGoesInTheMorning(TestContext context) { play(context, Kind.NIGHT); }
 
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "unfedOwnPen", tickLimit = COW_IN + 900)
+    public void itsOwnPensCowIsLeftAndAFreeOneTaken(TestContext context) { play(context, Kind.OWNPEN); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "unfedOtherPen", tickLimit = COW_IN + 900)
+    public void anothersPensCowIsLeftAndAFreeOneTaken(TestContext context) { play(context, Kind.OTHERPEN); }
+
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "unfedFarPen", tickLimit = WATCHED + 900)
+    public void noWalkToAPennedCowItSeesFarOff(TestContext context) { play(context, Kind.FARPEN); }
+
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "unfedWork", tickLimit = WATCHED + 900)
     public void withWorkOfItsOwnTheRuleSaysNothing(TestContext context) { play(context, Kind.WORK); }
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "unfedGoal", tickLimit = WATCHED + 900)
     public void withAGoalItsOwnFoodRuleStands(TestContext context) { play(context, Kind.GOAL); }
 
+    private static final String KEEPER = "Keeper";
+
+    /** A ring of fences 7 by 7 about {@code middle}, as the ranch builds one. */
+    private static void fence(net.minecraft.server.world.ServerWorld world, BlockPos middle) {
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            boolean side = Math.abs(x) == 3, end = Math.abs(z) == 3;
+            if (side || end) world.setBlockState(middle.add(x, 0, z), Blocks.OAK_FENCE.getDefaultState()
+                    .with(net.minecraft.block.FenceBlock.NORTH, side && z > -3).with(net.minecraft.block.FenceBlock.SOUTH, side && z < 3)
+                    .with(net.minecraft.block.FenceBlock.WEST, end && x > -3).with(net.minecraft.block.FenceBlock.EAST, end && x < 3));
+        }
+    }
+
     private static void play(TestContext context, Kind kind) {
         PlayerRuntime.hurtLooksForFood = !OFF;
         FixtureGround.whenDone(context, () -> PlayerRuntime.hurtLooksForFood = true);
         String name = "Unfed" + kind.name().toLowerCase(Locale.ROOT);
-        int whole = switch (kind) { case COW -> COW_IN; case HILL, NONE -> HILL_IN; case NIGHT -> WATCHED + COW_IN; default -> WATCHED; };
+        int whole = switch (kind) { case COW, OWNPEN, OTHERPEN -> COW_IN; case HILL, NONE -> HILL_IN; case NIGHT -> WATCHED + COW_IN; default -> WATCHED; };
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, whole + 700);
         List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_", "F-25c4iu");
         var world = context.getWorld();
@@ -80,6 +103,8 @@ public final class NativeHurtUnfedGameTests implements FabricGameTest {
         double angle = Math.toRadians(36 * (START % 10) + 9 * (START / 40));
         int off = (kind == Kind.HILL ? FAR : NEAR) + START / 10 % 4 - 1;
         List<CowEntity> cows = new ArrayList<>();
+        CowEntity[] penned = {null};
+        boolean pen = kind == Kind.OWNPEN || kind == Kind.OTHERPEN || kind == Kind.FARPEN;
         int[] ticks = {0}, waited = {0}, seenAt = {-1}, towardAt = {-1}, lastLook = {-1}, looks = {0}, read = {0};
         String[] before = {""}, step = {""}, verdict = {null};
         boolean[] dug = {false};
@@ -87,6 +112,14 @@ public final class NativeHurtUnfedGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
                 .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    if (kind == Kind.OTHERPEN || kind == Kind.FARPEN) f.runtime.createNative(f.source, KEEPER);
+                })
+                .createAndAdd(() -> {
+                    if (!pen) return;
+                    var keeper = kind == Kind.OWNPEN ? f.id : f.runtime.playerIdForTest(KEEPER);
+                    context.assertTrue(keeper != null && f.runtime.basesLoadedForTest(keeper), "Its record of pens read");
+                })
                 .createAndAdd(() -> {
                     BlockPos o = context.getAbsolutePos(new BlockPos(MID, 12, MID));
                     NativeFoodStockGameTests.ground(context, world, o.add(-HALF, 0, -HALF), o.add(HALF, 0, HALF));
@@ -106,7 +139,15 @@ public final class NativeHurtUnfedGameTests implements FabricGameTest {
                         int high = 3 - Math.abs((int) Math.round(Math.hypot(x, z)) - (off - 9));
                         for (int y = 0; y < high; y++) world.setBlockState(o.add(x, y, z), y == high - 1 ? Blocks.GRASS_BLOCK.getDefaultState() : Blocks.DIRT.getDefaultState());
                     }
-                    if (kind != Kind.NONE) for (int i = 0; i < 3; i++) cows.add(NativeFoodStockGameTests.cow(context, world, herd.add(i - 1, 0, i % 2)));
+                    if (pen) {
+                        // The pen the other way from the free cows: its middle that far off, the cow in it on the side toward the player.
+                        int far = kind == Kind.FARPEN ? FAR_PEN : PEN;
+                        BlockPos middle = o.add((int) Math.round(-Math.cos(angle) * far), 0, (int) Math.round(-Math.sin(angle) * far));
+                        fence(world, middle);
+                        penned[0] = NativeFoodStockGameTests.cow(context, world, middle.add((int) Math.round(Math.cos(angle) * 2), 0, (int) Math.round(Math.sin(angle) * 2)));
+                        f.runtime.penForTest(kind == Kind.OWNPEN ? f.id : f.runtime.playerIdForTest(KEEPER), middle.add(-3, 0, -3), "COW");
+                    }
+                    if (kind != Kind.NONE && kind != Kind.FARPEN) for (int i = 0; i < 3; i++) cows.add(NativeFoodStockGameTests.cow(context, world, herd.add(i - 1, 0, i % 2)));
                     player.setHealth(kind == Kind.WELL ? player.getMaxHealth() : HEALTH);
                     player.getHungerManager().setFoodLevel(kind == Kind.HEALS ? 20 : HUNGER);
                     player.getHungerManager().setSaturationLevel(kind == Kind.HEALS ? 20 : 0);
@@ -141,8 +182,11 @@ public final class NativeHurtUnfedGameTests implements FabricGameTest {
                     }
                     boolean forFood = towardAt[0] >= 0 || lastLook[0] >= 0, healed = alive && player.getHealth() >= HEALED, over = t >= whole;
                     int living = (int) cows.stream().filter(CowEntity::isAlive).count(), hunger = alive ? player.getHungerManager().getFoodLevel() : 0;
+                    boolean pennedHurt = penned[0] != null && (!penned[0].isAlive() || penned[0].getHealth() < penned[0].getMaxHealth());
                     String end = !alive ? "it died" : switch (kind) {
                         case COW -> healed ? "" : over ? "not healed" : null;
+                        case OWNPEN, OTHERPEN -> pennedHurt ? "it struck the penned cow" : healed ? "" : over ? "not healed" : null;
+                        case FARPEN -> pennedHurt ? "it struck the penned cow" : towardAt[0] >= 0 ? "it went to the penned cow" : over ? "" : null;
                         case HILL -> towardAt[0] >= 0 && (seenAt[0] < 0 || towardAt[0] < seenAt[0]) ? "it went for an animal it had not seen" : healed ? "" : over ? "not healed" : null;
                         case NONE -> !over ? null : looks[0] > PlayerRuntime.UNFED_LOOKS ? "looked more often than it may" : t - lastLook[0] < REST && lastLook[0] >= 0 ? "still looking" : "";
                         case WELL, HEALS -> forFood || living < 3 ? "it went for food" : over ? "" : null;

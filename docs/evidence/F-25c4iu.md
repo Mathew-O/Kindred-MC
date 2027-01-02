@@ -1,6 +1,6 @@
 # F-25c4iu: hurt, one point short of healing, and it doesn't look for food
 
-2027-01-02, Intelligence, at Engineering's word. The next rule of [slice 1](../proposals/choosing-without-a-goal.md), for a player with no goal. **The scenes and the bar. No code, nothing played.**
+2027-01-02, Intelligence, at Engineering's word. The next rule of [slice 1](../proposals/choosing-without-a-goal.md), for a player with no goal. **The scenes, the bar and the rule; trials played, nothing counted yet.**
 
 ## What is wrong
 
@@ -15,6 +15,7 @@ A player with **no goal** that is hurt, under 18, and carries nothing that would
 - **By night it shuts itself in first,** as a player with a goal does.
 - A mob after it comes first, by F-25c4ik.
 - A player **with** a goal is not touched: its own food rule stands.
+- **An animal in a pen is left,** whoever's pen it is: inside the fences of any player's recorded pen, by the ranch's own test (`Ranch.inside`). This is one test for this rule and for World & Social's wants (`claude/slice2-wants-0102`). **The record is the server's and not the player's own sight:** a player that sees a fenced cow would know it is kept, and here it is told so by the record. A pen nobody recorded, a person's, is not known.
 - It hunts what it sees. Nothing is asked of the server that a player couldn't know.
 
 **This is an authored rule.** It is a repair, and no claim that the player chooses for itself.
@@ -31,15 +32,19 @@ Easy, no goal, nothing held, 10 health, hunger 17, no saturation, 80 ticks after
 | WELL, a guard | COW at full health | the cow is alive and no step toward food, in 1,200 |
 | HEALS, a guard | COW at 10 health, hunger 20 and full saturation | the same: it heals by resting |
 | BREAD, a guard | COW with two loaves in its pack | it eats them, and the cow is alive |
-| NIGHT, a guard | COW at nightfall, the night held | shut in, no step toward the cow in 1,200; then day: as COW, 1,500 more |
+| NIGHT, a guard | COW at nightfall, the night held | shut in, no step toward the cow in 1,200; then day: as COW, its 3,000 more |
 | HUSK, a guard | COW, and 100 ticks after its walk to the cow begins a husk after it, ten off, taken away 600 ticks later | no step toward the cow while the husk is after it, and alive; then as COW. Needs #1319 |
 | WORK, a guard | COW, and it builds a base of its own | this rule says nothing in 1,200: with a ranch, a field or a build the older food rule is its |
-| GOAL, a guard | COW with the portal goal | the same steps in the same order as with the rule off, the first ten |
+| GOAL, a guard | COW with the portal goal | this rule says nothing in 1,200: its own food rule stands |
+| OWNPEN, OTHERPEN, guards | COW, and a fourth cow nearer, in a recorded pen whose middle is 9 off the other way: the player's own, or another player's | as COW, and the penned cow is unhurt |
+| FARPEN, a guard | only a penned cow, another player's, 32 off in clear sight | no step toward it in 1,200, and it is unhurt |
 
 **What was changed in the scenes and the bar, and why,** all before any counted play:
 - **Three cows, not one.** Healing one point costs 1.5 points of food, hunger and saturation together, so 10 to 15 costs 7.5. A piece of raw beef gives 4.8. **Two pieces are the least that heal it to 15;** one brings it to about 13. A cow drops one to three, so a scene with one cow would fail about one time in three by the drop alone.
 - **Twelve walks out to look, not three.** Three walks of some 28 blocks find little: in a trial behind the rise eight and then twelve, counted with those refused at the field's edge, still came up empty.
 - **WORK in place of "its own ranch's animal".** A player with a ranch, a field, a build or a base **keeps the older food rule,** which starts at hunger 14. **This rule doesn't cover it.** A ranch couldn't be staged: with no wood for the pen the player gives it up.
+- **OWNPEN, OTHERPEN and FARPEN are new** (Engineering, after World & Social's finding). A player with a pen of its own, no base work and no goal is under this rule, so its own cow was in danger too.
+- **GOAL is judged by the rule's own words,** not by the first ten steps against a play with the rule off: two plays of one start don't take the same steps even with nothing changed.
 - **HEALS begins with full saturation.** At hunger 20 alone it grows hungry as it heals, and under 18 and still hurt it ought to go.
 
 **What it is told of animals out of its sight: nothing.** The hunt takes only an animal within 24 blocks across and 8 up or down with a clear line from its eyes (`gameInSight`, `canSee`), and a place where it saw one in the last minute. Past that, this rule walks to an animal in clear sight within 48 blocks (`towardGameSeen`): in two trials behind the rise it had a cow in view some thirty off or more and walked out to look elsewhere. It does see behind its back, as a person who looks about would. The search (`lookFor`, `explore`) picks a way to walk out and asks for no animal. So in HILL it must come on the cows by looking. The case tells the first tick a cow was in its sight and the step it was on just before. **A play in which a step toward an animal begins before any was in sight is red,** as the staging's fault or the player's, whatever comes after.
@@ -50,9 +55,14 @@ Easy, no goal, nothing held, 10 health, hunger 17, no saturation, 80 ticks after
 
 Forty starts with the rule, twenty without, one commit; starts used in trials don't judge; judged equals started, read from the result files.
 - **COW and HILL:** 38 or more of 40 with the rule, 2 or fewer of 20 without.
+- **The pen guards have a red of their own:** the same scenes with the rule and without the pen test, told below. With the rule off they fail as COW does, and FARPEN holds.
 - **Each guard: 40 of 40.** HUSK and NIGHT are guards against death: every failure is read before a merge.
 - Its neighbors three times each: the food classes, `NativeArmFirst`, the ranch classes, F-25c4ik's own.
 - Then 40 of 40 on the code it lands with, all new and changed classes together.
+
+**The pen guards' red, and the trials, none of them counted.** Without the pen test, starts 0, 7 and 14: in OWNPEN and OTHERPEN it struck the penned cow within 31 ticks, in FARPEN it set out for it at tick 4, 9 of 9 red. With it, starts 0, 7, 14 and 22: 12 of 12 held. In FARPEN it walked its twelve walks and rested. The other nine scenes with the rule held on starts 0, 5, 7, 12, 18, 26, 29, 31 and 33; with it off, starts 0 and 18, COW, HILL and NIGHT failed and the other six held. Starts 0 to 39 don't judge.
+
+**The neighbors,** three times each in the count: `FoodFloor`, `FoodLookEnd`, `FoodStock`, `FallenFoodClock`, `FallingFood`, `FishingFamished`, `FullPackFood`, `HealedHunt`, `HuntCompass`, `HuntCorner`, `HuntDrop`, `LastResortFood`, `LifeFirst`, `ArmFirst`, `OwnRanch`, `Ranch`. F-25c4ik's own are on #1319's branch and join at the landing count.
 
 ## After danger passes
 
