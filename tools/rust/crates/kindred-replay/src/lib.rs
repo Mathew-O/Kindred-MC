@@ -1266,6 +1266,8 @@ pub struct ParsedEngineScene {
     pub air: i32,
     pub chest_tier: i32,
     pub start_tick: i64,
+    /// The health hunger leaves the player at the scene's difficulty.
+    pub hunger_floor: f32,
     pub budget: i64,
     /// Scene-local block coordinates as stored in the `.scene` file.
     pub blocks: Vec<(i32, i32, i32, Block)>,
@@ -1319,6 +1321,7 @@ impl ParsedEngineScene {
             air: self.air,
             chest_tier: self.chest_tier,
             start_tick: self.start_tick,
+            hunger_floor: self.hunger_floor,
             budget: self.budget,
             join_shield: join_shield(std::env::var(JOIN_SHIELD_SWITCH).ok().as_deref())
                 .unwrap_or_else(|e| panic!("{e}")),
@@ -1338,7 +1341,7 @@ fn parse_triple_f64(v: &str) -> Option<(f64, f64, f64)> {
 }
 
 const ENGINE_SCENE_MAGIC: &[u8; 8] = b"KESCENE1";
-pub const ENGINE_SCENE_CACHE_VERSION: u32 = 5;
+pub const ENGINE_SCENE_CACHE_VERSION: u32 = 6;
 
 fn write_str(buf: &mut Vec<u8>, s: &str) {
     let bytes = s.as_bytes();
@@ -1387,6 +1390,7 @@ pub fn encode_engine_scene(scene: &ParsedEngineScene) -> Vec<u8> {
     buf.extend_from_slice(&scene.air.to_le_bytes());
     buf.extend_from_slice(&scene.chest_tier.to_le_bytes());
     buf.extend_from_slice(&scene.start_tick.to_le_bytes());
+    buf.extend_from_slice(&scene.hunger_floor.to_le_bytes());
     buf.extend_from_slice(&scene.budget.to_le_bytes());
     buf.extend_from_slice(&(scene.blocks.len() as u32).to_le_bytes());
     for &(x, y, z, b) in &scene.blocks {
@@ -1437,6 +1441,7 @@ pub fn decode_engine_scene(bytes: &[u8]) -> Result<ParsedEngineScene, String> {
     let air = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
     let chest_tier = i32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
     let start_tick = i64::from_le_bytes(read_copy::<8>(bytes, &mut i)?);
+    let hunger_floor = f32::from_le_bytes(read_copy::<4>(bytes, &mut i)?);
     let budget = i64::from_le_bytes(read_copy::<8>(bytes, &mut i)?);
     let n = u32::from_le_bytes(read_copy::<4>(bytes, &mut i)?) as usize;
     let mut blocks = Vec::with_capacity(n);
@@ -1477,6 +1482,7 @@ pub fn decode_engine_scene(bytes: &[u8]) -> Result<ParsedEngineScene, String> {
         air,
         chest_tier,
         start_tick,
+        hunger_floor,
         budget,
         blocks,
         items,
@@ -1526,6 +1532,7 @@ pub fn parse_engine_scene_text(text: &str) -> Result<ParsedEngineScene, String> 
     let mut air = 300i32;
     let mut chest_tier = 0i32;
     let mut start_tick = 0i64;
+    let mut hunger_floor = 10.0f32;
     let mut budget = 1200i64;
     let mut blocks = Vec::new();
     let mut items = Vec::new();
@@ -1554,6 +1561,13 @@ pub fn parse_engine_scene_text(text: &str) -> Result<ParsedEngineScene, String> 
             "saturation" => saturation = v.parse().unwrap_or(5.0),
             "air" => air = v.parse().unwrap_or(300),
             "time" => start_tick = v.parse().unwrap_or(0),
+            "difficulty" => {
+                hunger_floor = match v {
+                    "easy" => 10.0,
+                    "hard" => 0.0,
+                    _ => 1.0,
+                }
+            }
             "ticks" => budget = v.parse().unwrap_or(1200),
             "item" => {
                 let mut it = v.split_whitespace();
@@ -1609,6 +1623,7 @@ pub fn parse_engine_scene_text(text: &str) -> Result<ParsedEngineScene, String> 
         air,
         chest_tier,
         start_tick,
+        hunger_floor,
         budget,
         blocks,
         items,

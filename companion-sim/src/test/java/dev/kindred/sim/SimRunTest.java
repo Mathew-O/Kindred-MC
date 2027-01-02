@@ -75,6 +75,18 @@ class SimRunTest {
         assertThrows(IllegalArgumentException.class, () -> SimCorpus.joinShield("off"));
     }
 
+    /** Hunger stops at ten health on Easy and at one on Normal; only on Hard does it kill. */
+    @Test
+    void hungerKillsOnlyOnHard() {
+        var run = new SimRun(new SimRun.Config("hunger", 1, 100, SimRun.Start.FRESH, "Kindred"), Priors.standard());
+        run.difficulty("easy");
+        assertEquals(10, run.hungerFloor());
+        run.difficulty("normal");
+        assertEquals(1, run.hungerFloor());
+        run.difficulty("hard");
+        assertEquals(0, run.hungerFloor());
+    }
+
     /** A hole's rim counts from two blocks over its feet: what the climb for water or logs goes on up to. */
     @Test
     void aRimIsGroundTwoOrMoreOverItsFeet() {

@@ -2503,7 +2503,7 @@ public final class SimRun {
             // whatever tick a staged scene began on.
             if (world.tick / 5 % 16 == 0) {
                 if (food >= 18 && health < 20) health = Math.min(20, health + 1);
-                if (food == 0) hurt(1, "starved to death");
+                if (food == 0 && health > hungerFloor()) hurt(1, "starved to death");
             }
             surroundings();
             if (outTracker != null) {
@@ -2731,6 +2731,15 @@ public final class SimRun {
             case "easy" -> 2.5f;
             case "hard" -> 4.5f;
             default -> 3f;
+        };
+    }
+
+    /** The health hunger leaves it, as {@code HungerManager.update} has it: ten on Easy, one on Normal, none on Hard. Unset generated runs keep Normal. */
+    float hungerFloor() {
+        return switch (difficulty) {
+            case "easy" -> 10;
+            case "hard" -> 0;
+            default -> 1;
         };
     }
 

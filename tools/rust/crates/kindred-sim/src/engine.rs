@@ -420,6 +420,9 @@ pub struct SimConfig {
     /// Ticks from the start in which nothing hurts the player: a native replay's just joined, `SimCorpus.JOIN_SHIELD`.
     #[serde(default)]
     pub join_shield: i64,
+    /// The health hunger leaves the player: ten on Easy, one on Normal, none on Hard (`HungerManager.update`).
+    #[serde(default)]
+    pub hunger_floor: f32,
     /// Parsed scene inventory. Closed-loop may consume edible items; trace replay ignores this list.
     #[serde(default)]
     pub items: Vec<(String, i32)>,
@@ -480,6 +483,7 @@ pub struct RustWorldEngine {
     pub start_tick: i64,
     pub budget: i64,
     pub join_shield: i64,
+    pub hunger_floor: f32,
     pub deaths: i32,
     pub completed_steps: i32,
     pub gained: bool,
@@ -514,6 +518,7 @@ impl RustWorldEngine {
             start_tick: 0,
             budget: 0,
             join_shield: 0,
+            hunger_floor: 0.0,
             deaths: 0,
             completed_steps: 0,
             gained: false,
@@ -549,6 +554,7 @@ impl RustWorldEngine {
         self.start_tick = cfg.start_tick;
         self.budget = cfg.budget;
         self.join_shield = cfg.join_shield;
+        self.hunger_floor = cfg.hunger_floor;
         self.deaths = 0;
         self.completed_steps = 0;
         self.gained = false;
@@ -663,7 +669,7 @@ impl RustWorldEngine {
                 if self.food >= 18 && self.health < 20.0 {
                     self.health = (self.health + 1.0).min(20.0);
                 }
-                if self.food == 0 {
+                if self.food == 0 && self.health > self.hunger_floor {
                     self.hurt(1.0, "starved to death");
                 }
             }
@@ -1136,6 +1142,7 @@ mod tests {
             start_tick: 0,
             budget,
             join_shield: 0,
+            hunger_floor: 0.0,
             items: Vec::new(),
         }
     }
