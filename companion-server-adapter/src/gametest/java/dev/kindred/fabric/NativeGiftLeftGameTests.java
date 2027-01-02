@@ -39,27 +39,21 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
 
     private enum Kind { TEAM, GONE, FULL, STACK, FOUND, HUSK }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeam", tickLimit = WITHIN + 600)
     public void aTeammateHasWhatWasHandedOver(TestContext context) { play(context, Kind.TEAM); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftGone", tickLimit = WITHIN + 600)
     public void withItsTeammateDeadItTakesItsPieceBackAndSaysNothing(TestContext context) { play(context, Kind.GONE); }
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftFull", tickLimit = SIX + 600)
     public void aTeammateWithNoRoomIsGivenUpAfterSixTosses(TestContext context) { play(context, Kind.FULL); }
 
     /** Five ingots brought to someone by whom three loose ones lie: the game makes one pile of them. All of it is left to them. */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftStack", tickLimit = WITHIN + 600)
     public void aGiftThatFellInWithALooseStackIsLeftWithIt(TestContext context) { play(context, Kind.STACK); }
 
     /** The guard: ingots nobody gave anyone it picks up as ever. */
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftFound", tickLimit = WITHIN + 600)
     public void whatNobodyGaveItPicksUp(TestContext context) { play(context, Kind.FOUND); }
 
     /** The guard for its standing by: its gift lying, its teammate with no room for it, a husk set five blocks off. It turns to the husk before it is struck. */
     static final int TURNS = 30;
 
-    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftHusk", tickLimit = WITHIN + 600)
     public void aHostileComingAsItStandsByItTurnsToIt(TestContext context) { play(context, Kind.HUSK); }
 
     private static ServerPlayerEntity body(TestContext context, UUID nativeId) { return context.getWorld().getServer().getPlayerManager().getPlayer(nativeId); }
@@ -68,7 +62,99 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
         return context.getWorld().getEntitiesByClass(ItemEntity.class, new Box(mid).expand(20), e -> e.isAlive() && e.getStack().isOf(item)).stream().mapToInt(e -> e.getStack().getCount()).sum();
     }
 
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR0", tickLimit = WITHIN + 600)
+    public void team0(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR1", tickLimit = WITHIN + 600)
+    public void team1(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR2", tickLimit = WITHIN + 600)
+    public void team2(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR3", tickLimit = WITHIN + 600)
+    public void team3(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR4", tickLimit = WITHIN + 600)
+    public void team4(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR5", tickLimit = WITHIN + 600)
+    public void team5(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR6", tickLimit = WITHIN + 600)
+    public void team6(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR7", tickLimit = WITHIN + 600)
+    public void team7(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR8", tickLimit = WITHIN + 600)
+    public void team8(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR9", tickLimit = WITHIN + 600)
+    public void team9(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR10", tickLimit = WITHIN + 600)
+    public void team10(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR11", tickLimit = WITHIN + 600)
+    public void team11(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR12", tickLimit = WITHIN + 600)
+    public void team12(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR13", tickLimit = WITHIN + 600)
+    public void team13(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR14", tickLimit = WITHIN + 600)
+    public void team14(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR15", tickLimit = WITHIN + 600)
+    public void team15(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR16", tickLimit = WITHIN + 600)
+    public void team16(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR17", tickLimit = WITHIN + 600)
+    public void team17(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR18", tickLimit = WITHIN + 600)
+    public void team18(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR19", tickLimit = WITHIN + 600)
+    public void team19(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR20", tickLimit = WITHIN + 600)
+    public void team20(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR21", tickLimit = WITHIN + 600)
+    public void team21(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR22", tickLimit = WITHIN + 600)
+    public void team22(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR23", tickLimit = WITHIN + 600)
+    public void team23(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR24", tickLimit = WITHIN + 600)
+    public void team24(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR25", tickLimit = WITHIN + 600)
+    public void team25(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR26", tickLimit = WITHIN + 600)
+    public void team26(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR27", tickLimit = WITHIN + 600)
+    public void team27(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR28", tickLimit = WITHIN + 600)
+    public void team28(TestContext context) { play(context, Kind.TEAM); }
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "giftTeamR29", tickLimit = WITHIN + 600)
+    public void team29(TestContext context) { play(context, Kind.TEAM); }
+
     private static void play(TestContext context, Kind kind) {
+        PlayerRuntime.forgetsUnrunHandOver = !"off".equals(System.getenv("KINDRED_TEST_STALE_HAND_OVER"));
+        FixtureGround.whenDone(context, () -> PlayerRuntime.forgetsUnrunHandOver = true);
         GiftsLeft.on = !OFF;
         FixtureGround.whenDone(context, () -> GiftsLeft.on = true);
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, (kind == Kind.FULL ? SIX : WITHIN) + 500);
@@ -175,7 +261,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
                         case FOUND -> giver.getInventory().count(Items.IRON_INGOT) == 3 ? "ok" : in >= 400 ? "left lying" : null;
                     };
                     if (verdict == null) throw new GameTestException("Watching: " + told);
-                    KindredMod.LOGGER.info("GIFT {} (start " + START + ", rule " + (OFF ? "off" : "on") + ") {}: {}; {}", kind, verdict.equals("ok") ? "held" : "FAILED", verdict, told);
+                    KindredMod.LOGGER.info("GIFT {} (forgets " + PlayerRuntime.forgetsUnrunHandOver + ", start " + START + ", rule " + (OFF ? "off" : "on") + ") {}: {}; {}", kind, verdict.equals("ok") ? "held" : "FAILED", verdict, told);
                     if (!verdict.equals("ok")) FixtureGround.failNow(context, verdict + ": " + told);
                 })
                 .createAndAdd(() -> f.runtime.stop())
