@@ -72,7 +72,7 @@ public final class NativeNoStepGameTests implements FabricGameTest {
         BlockPos[] feet = {null};
         java.util.UUID[] mate = new java.util.UUID[2];
         // Promised as its ten seconds are all but up, so that the early move falls due while the hand-over is under way or on offer.
-        int promiseAt = open ? 150 : 195;
+        int promiseAt = open ? 150 : 200;
         long[] promised = {-1}, over = {-1}, held = {0};
         boolean[] asked = {false};
         ReplayGameTests.HAND_OVER.put(scene, new ReplayGameTests.HandOverStand() {

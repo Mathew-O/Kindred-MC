@@ -77,3 +77,11 @@ Both arms from one commit, `KINDRED_TEST_STALE_HAND_OVER=off` for main's rule. *
 **The miss, plays 23, 36 and 37.** The walk is refused six times and the promise let go, some 13 ticks after it was made. In these plays that was over at tick 209 or 210, as the hold falls due at about 208. So in 23 and 37 the hold was never due while the promise stood. In 36 the console has it told, and the case looked a tick late. Main's rule shows the same in 2 of 20. It is the scene's timing, and no player moved early in any of the 60. **The bar said every play, so it stands as missed;** whether that holds the repair back is Engineering's to say. No play was left out or run again.
 
 **Whether the teammate has the piece, told and not judged:** after the toss it had the sword in 12 of 40 with the rule and 8 of 20 without. In all the other 40 of 60 the giver had picked it up again itself. That is F-25c4ij.
+
+## The on-offer case counted again: its timing and bar fixed before the first play
+
+At Engineering's word, once. **Only when the promise is made changes: at tick 200, not 195.** Read from the sixty plays above: a stand has its ten seconds full at tick 207 to 211, and a promise made at 196 was let go at 209 to 213, so the two could miss each other. Made at 200 it should stand to about 214.
+
+**The bar, unchanged, and one more:** with the rule, no early move while the promise stands and the hold told at least once, in **40 of 40**. Without the rule the hold told too, in **20 of 20**: else the case doesn't test the hold. From zero, the same forty starts. If it misses again, it goes back to Engineering; there is no third scene.
+
+The other points stand on the count above, as the game's own code is the same: `git diff 907f6fdf3 -- companion-server-adapter/src/main companion-core/src` is empty.
