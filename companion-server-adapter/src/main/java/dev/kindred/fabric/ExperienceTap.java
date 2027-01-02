@@ -122,7 +122,9 @@ final class ExperienceTap {
             var source = ChoiceBook.source(kind, standing.goalFrom(), standing.asked(), kinds.size());
             var how = Facts.builder().token("kind", kind).token("source", source.name().toLowerCase(Locale.ROOT)).token("label_rule", ChoiceBook.RULE)
                     .token("offered_by", word(producer(chosen))).token("goal_from", standing.goalFrom().name().toLowerCase(Locale.ROOT))
-                    .put("seeded", kind.equals("project:build") && Boolean.FALSE.equals(standing.asked())).put("offered", offered);
+                    .put("seeded", kind.equals("project:build") && Boolean.FALSE.equals(standing.asked())).put("offered", offered)
+                    // The producers after the one that offered are never asked: the candidates are not all there might have been.
+                    .token("others", "not_evaluated");
             if (standing.asked() == null) how.unknown("asked");
             else how.put("asked", standing.asked().booleanValue());
             if (change.resumes() > 0) how.put("resumes", change.resumes());

@@ -10,7 +10,7 @@ The routine producers in `PlayerRuntime.evaluateScheduledRoutineCandidates` are 
 
 `kindred.experience.v1`, unchanged. Same switch (`KINDRED_EXPERIENCE=on`) and writer.
 
-- **Start:** a `decision` when a non-urgent step of a new kind is chosen. `intention` and each candidate's `action` are kind words (`project:build`). `candidates`: every non-urgent option that reached the scorer, with its score. `observation.choice`: only what the player knew. `privileged.choice`: `source`, `label_rule`, `offered_by`, `kind`, `seeded`, `resumes`.
+- **Start:** a `decision` when a non-urgent step of a new kind is chosen. `intention` and each candidate's `action` are kind words (`project:build`). `candidates`: every non-urgent option that reached the scorer, with its score. `observation.choice`: only what the player knew. `privileged.choice`: `source`, `label_rule`, `offered_by`, `kind`, `seeded`, `resumes`, and `others: not_evaluated`, so a short list is not read as all there was.
 - **End:** an `outcome` with `outcomeOf`. Finished: `completed`. Interrupted: `cancelled`, naming what came instead. Given up: `blocked`. Resumed: a new `decision` with `resumes`. `observed` is true only where the effect was checked in the world. No event means unknown.
 
 ## Source labels, rule `v1`
@@ -40,3 +40,5 @@ A build's variant hashed from the seed is `seeded` and is never counted as a sep
 **Against it:** a second reader cannot reproduce the labels; play differs with it on; or nearly every start reads `default_routine`, in which case the record cannot tell a later experiment anything about choosing and that is the result to report.
 
 Bar 3 was reworded before any count: `goalOrigin` is written from `source` (Research Data's mapping), so a reader using it would be copying the answer. It uses `goal_from`, where the standing goal came from, and `asked` instead.
+
+The record does not mark an option that came from something the player could not have seen (E-75's concern). It reads nothing the decision did not already hold, and changes no decision.
