@@ -17,6 +17,8 @@ Each step was scored by itself, by both label sets: `baseline.json` of 22 Decemb
 
 **What it says so far: the simulated player does more of what the native one does, and for stuck spells it is a worse judge than before.** By the 28 December labels it gets out of 66 of the 74 spells the native player gets out of, where it was 55. It also gets out of 8 of the 10 it should not, where it was 5. With ten failures each scene is five points of balanced accuracy. For deaths it is about where it began.
 
+**The ceiling, by the 28 December labels:** one native run in the simulator's place scores 0.94 to 1.00 on spells and 0.92 to 0.98 on deaths ([ceiling.md](ceiling.md)). The gap to it is the simulator's, not the game's luck.
+
 **No movement of this size is shown either way.** 95% intervals: failures caught, 22 December, 9 of 19 (27 to 68%) to 5 of 19 (12 to 49%); 28 December, 5 of 10 (24 to 76%) to 2 of 10 (6 to 51%). Passes called pass, 28 December, 55 of 74 (63 to 83%) to 66 of 74 (80 to 94%).
 
 ### The failures no longer caught

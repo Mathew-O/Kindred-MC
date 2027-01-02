@@ -52,7 +52,7 @@ Run [53273411294](https://github.com/Mathew-O/Kindred-MC/actions/runs/5327341129
 | Sign test | p = 0.15 | p = 0.20 | p = 1.0 |
 
 **What it says.**
-- **As many labels move as move by chance.** Two shielded sets of six runs disagree on 19 of these 80, nearly a quarter. That is the larger finding for anyone who leans on a single label.
+- **As many labels move as move by chance.** Two shielded sets of six runs disagree on 19 of these 80, nearly a quarter. All but one of the 19 are moves into or out of "intermittent", so this is a warning about the scenes the game is unsure of. On the scenes the simulator is scored on, where six runs all agree, one native run still scores 0.92 to 0.98 for deaths.
 - **The direction leans one way.** Without the shield 16 labels get worse and 6 better; by chance it was 8 and 11. Passes fall from 77% to 71%. The test named beforehand doesn't show it (p = 0.15). A bootstrap over the scenes, chosen after seeing the data, gives a fall of 2 to 11 points. So a small real effect is likely and isn't shown.
 - **No scene's meaning turns over**: none goes from six passes to six deaths, or back. The largest single fall is `e40c4-b23acc0-303-kindred-194201`, 5 of 6 to 0.
 
@@ -96,4 +96,4 @@ Old scenes, not held out, on the simulator as it stands after the play repairs i
 | 28 December labels, `none` | 18 of 31 | 123 of 174 | 0.644 |
 | 28 December labels, `replay` | 17 of 31 | 131 of 174 | 0.651 |
 
-No stuck spell's result changes. So being true here buys no accuracy. It removes one wrong reason for deaths and leaves the larger one, how the simulated fight goes.
+Native play in the simulator's place, by the 28 December labels: 0.92 to 0.98. No stuck spell's result changes. So being true here buys no accuracy. It removes one wrong reason for deaths and leaves the larger one, how the simulated fight goes.

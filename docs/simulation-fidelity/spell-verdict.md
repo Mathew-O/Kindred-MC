@@ -39,6 +39,7 @@ Three readings of the same play. 95% by drawing whole seeds again.
 | 28 Dec | Alive at the end (till now) | 0 of 10 | 71 of 74 | 71 of 84 | 0.480 [0.466, 0.500] |
 | 28 Dec | Not out = failed, no counters | 9 of 10 | 21 of 74 | 30 of 84 | 0.592 [0.529, 0.657] |
 | 28 Dec | **Its own verdict** | **5 of 10** | **55 of 74** | 60 of 84 | **0.622 [0.486, 0.785]** |
+| 28 Dec | *One native run in its place, added later the same day: [the ceiling](ceiling.md)* | 9 to 10 of 10 | 70 to 74 of 74 | 80 to 84 of 84 | 0.943 to 1.000 |
 
 Always guessing "pass" agrees on 67 of 86 and 74 of 84: the verdict does worse than that on agreement, as every reading does.
 
