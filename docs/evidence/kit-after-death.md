@@ -1,6 +1,6 @@
 # After a death, the kit: go back for it, or make it again?
 
-2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ip and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ip first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). Nothing is built or counted.**
+2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ir and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ir first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). Nothing is built or counted.**
 
 **In short.** After a death far from home no player ever went back for its kit. It then went 30 to 92 game minutes without a chestplate, or never had one again. The kit lay 80 to 256 blocks off. Making armor again fails for want of iron, not because the goal comes first. **I would build the walk back, and not "armor before the goal".** But the walk reaches only 3 of the 24 unarmored deaths directly, and most of these kits lie deep in the mine the player died in.
 
@@ -98,12 +98,12 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 
 1. **The log line goes in,** with the next combined pull request, and so into the one-player reference games. It asks only what the player itself knows: its own known ways, no ground loaded for it. It is bounded, once a waking after a death, and leaves no trace in the planner. Shown by the same steps in the same order with the line in and out.
 2. **Two scenes on main first, no repair:** open ground with the kit 150 blocks off, by day; and the player's own mine, a stair it dug down to about Y 20, dead at the bottom, waking 150 blocks away. Does its planner find the way back down its own stair? A person remembers a tunnel they dug. Red for want of a way: that is mended first, "a player knows the way it dug". Green: F-25c4iq as chosen.
-3. **F-25c4ip becomes the server-only reading, alone.** `watched` goes. Whether to go in is decided by what the player sees when it gets there: it looks first; armed it may fight; unarmed it waits or leaves; a second death within sight of the kit ends it for good. Bar, before any play: the kit back in at least as many of 40 plays as on main, and no death in 40 with the zombie by it. It is a fairness change, so its cost is reported whatever it is.
+3. **F-25c4ir becomes the server-only reading, alone.** `watched` goes. Whether to go in is decided by what the player sees when it gets there: it looks first; armed it may fight; unarmed it waits or leaves; a second death within sight of the kit ends it for good. Bar, before any play: the kit back in at least as many of 40 plays as on main, and no death in 40 with the zombie by it. It is a fairness change, so its cost is reported whatever it is.
 
 Not now: digging a new way down to a kit, and the spare set.
 
 ### Withdrawn: the first choice
 
-2027-01-02: **A, in the two steps above and in that order.** F-25c4ip is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
+2027-01-02: **A, in the two steps above and in that order.** F-25c4ir is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
 
 The walk gets an end, in the rule and in its bar: it looks before it goes in; a second death within sight of the kit ends it for good; a place it can't get to, or finds empty, is let go and never walked to again; by night and unarmed it shelters first. No rule reads whether ground is loaded or how old a drop is. The spare set is left for the open-play work, as a want and not a rule.
