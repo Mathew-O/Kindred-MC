@@ -170,6 +170,7 @@
       "dev.kindred.fabric.NativeHandPillarAsideGameTests",
       "dev.kindred.fabric.NativeHandPillarGameTests",
       "dev.kindred.fabric.NativePillarLookUpGameTests",
+      "dev.kindred.fabric.NativeEyesInVineGameTests",
       "dev.kindred.fabric.NativeRetraceLowerGameTests",
       "dev.kindred.fabric.NativeNightClimbGameTests",
       "dev.kindred.fabric.NativeWayBackGameTests",
