@@ -352,6 +352,10 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
             for (var side : net.minecraft.util.math.Direction.values()) world.setBlockState(at.offset(side), Blocks.BEDROCK.getDefaultState());
             // Work for the goal: trunks to fell, iron and coal to mine.
             if (goal) {
+                // Solid ground under the floor, so a hole it digs is a hole (F-25c4it): the floor had an empty layer one block high
+                // under it, and dropped into, two holes could leave a gap no player walks through. Dirt: the approved patch is stone.
+                for (int x = 0; x <= 7; x++) for (int z = 0; z <= 7; z++) context.setBlockState(x, 0, z, Blocks.DIRT);
+                context.assertTrue(!context.getBlockState(new BlockPos(3, -1, 3)).isAir(), "Nothing under the ground it was given");
                 for (int x : new int[] {0, 1, 3}) for (int y = 2; y <= 4; y++) context.setBlockState(x, y, 0, Blocks.OAK_LOG);
                 for (int x = 0; x <= 4; x += 2) context.setBlockState(x, 2, 1, Blocks.IRON_ORE);
                 context.setBlockState(5, 2, 0, Blocks.COAL_ORE);
