@@ -373,6 +373,7 @@
       "dev.kindred.fabric.NativeSwimUpGameTests",
       "dev.kindred.fabric.NativeDryMissGameTests",
       "dev.kindred.fabric.NativeSwimBackGameTests",
+      "dev.kindred.fabric.NativeLongSwimBackGameTests",
       "dev.kindred.fabric.NativeFactionWalkFromWaterGameTests",
       "dev.kindred.fabric.NativeSightFaceGameTests",
       "dev.kindred.fabric.NativeLogsKeptOutGameTests",

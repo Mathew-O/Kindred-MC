@@ -1199,8 +1199,15 @@ final class PortalRunCampaign {
         seenFaces.look(player.getServer().getTicks(), at -> standsIn(player.getServerWorld(), new BlockPos(at.x(), at.y(), at.z()))); // F-22c242, log only.
     }
 
+    /** No swim back to dry ground or to a shore is under way (F-25c4if): at every end of a task and every start of one; a death, a respawn and another world forget all of it. */
+    private void swimsOver() {
+        dryMemory.swimOver();
+        seenShore.swimOver();
+    }
+
     /** A task of its plan dispatched (M-06m3a): a swim back to the dry ground it stood on counts as set out from here. */
     void taskStarted(Task task, ServerPlayerEntity player) {
+        swimsOver(); // Whatever was under way is not now.
         if (toGlimpsed(task)) glimpsedFrom = player.getBlockPos().getManhattanDistance(glimpsed);
         answers.bump(); // A task started: a new decision due (F-25c6j8).
         if (task != null) knowledge.watchBegun(player, task.label()); // Log only (F-22c215).
@@ -1247,6 +1254,7 @@ final class PortalRunCampaign {
     private final StaleRetry staleRetry = new StaleRetry();
 
     void taskFinished(Task task, boolean completed, long tick, String why) {
+        swimsOver();
         // A fight cut short for a flame at its feet and nothing worse (F-25c6i20): no verdict on the fight, twenty times a spell. Thrown into a flame, it had its fight cut
         // three times in as many ticks, which set the fight aside for a minute with the blaze still shooting. Short of air or on a hot floor it is set aside as ever.
         boolean fightCut = task != null && !completed && "native_fight".equals(task.skill()) && task.equals(cutForSafety) && cutByFlame && flameCuts.letOff(tick);
@@ -3035,6 +3043,7 @@ final class PortalRunCampaign {
      * (F-25c6k3). Called from {@link PlayerRuntime} and {@link #taskInterrupted}.
      */
     void elsewhere() {
+        swimsOver();
         answers.bump(); // A task of its own in the plan's place: a new decision due (F-25c6j8).
         leg.elsewhere();
         stronghold.elsewhere(); // F-25c6n31.
@@ -5469,6 +5478,8 @@ final class PortalRunCampaign {
         if (under != null && !held) sayNoDive(under);
         var back = under != null ? Optional.<BlockPos>empty() : dryMemory.swimBack(world.getRegistryKey().getValue().toString(), new dev.kindred.core.route.Cell(feet.getX(), feet.getY(), feet.getZ()))
                 .map(c -> new BlockPos(c.x(), c.y(), c.z())).filter(c -> !blocked(c));
+        if (dryMemory.keptOn()) KindredMod.LOGGER.info("F-25c4if: {} asked again on its swim back at {}, no nearer than it set out: {} kept", player.getName().getString(), feet.toShortString(),
+                dryMemory.cell().map(c -> c.x() + ", " + c.y() + ", " + c.z()).orElse("none"));
         if (back.isPresent()) return Optional.of(go(back.get(), 1.0, true, BACK_TO_DRY_LABEL));
         // Afloat, its head out, nothing dry within its searches' 16 and nowhere it stood to swim back to: the shore it sees
         // over the water (F-25c4ec). In F-25c4dz's dzA1 run, afloat in a 49-wide basin's middle with the shore 24 off, its
@@ -20724,6 +20735,7 @@ final class PortalRunCampaign {
      * unreachable target: try it again, but set it aside after three such refusals in a row.
      */
     void taskRefusedForNow(Task task, long tick) {
+        swimsOver();
         answers.bump(); // Refused for now: a new decision due (F-25c6j8).
         if (task != null && task.equals(homeStep)) homeStep = null;
         if (repeatFailures.merge(task, 1, Integer::sum) >= 3) {
@@ -20741,6 +20753,7 @@ final class PortalRunCampaign {
     }
 
     void taskInterrupted(Task task) {
+        swimsOver();
         seenFaces.brokenOff();
         answers.bump(); // Interrupted: a new decision due (F-25c6j8).
         stronghold.taskCutShort();

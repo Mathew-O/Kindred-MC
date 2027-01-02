@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The dry ground a player last stood on, as its swim back reads it (M-06m3). */
@@ -55,6 +56,7 @@ class DryMemoryTest {
         memory.setOut(OVERWORLD, OUT);
         assertTrue(memory.swimBack(OVERWORLD, new Cell(20, 63, 0)).isPresent(), "nearer: on");
         memory.setOut(OVERWORLD, new Cell(20, 63, 0));
+        memory.swimOver();
         assertTrue(memory.swimBack(OVERWORLD, new Cell(20, 63, 0)).isEmpty(), "no nearer: given up");
         assertTrue(memory.swimBack(OVERWORLD, new Cell(10, 63, 0)).isEmpty(), "given up stays given up");
         memory.stoodDry(OVERWORLD, new Cell(1, 64, 0));
@@ -77,6 +79,56 @@ class DryMemoryTest {
             assertEquals(Optional.of(SHORE), memory.swimBack(OVERWORLD, OUT), "plan " + plan + " before any swim: still offered");
         }
         memory.setOut(OVERWORLD, OUT);
+        memory.swimOver();
         assertTrue(memory.swimBack(OVERWORLD, OUT).isEmpty(), "set out, and no nearer since: given up, as before");
+    }
+
+    /**
+     * F-25c4if: asked again while its swim is under way, the player where it set out from or carried back a little, the cell stays the one to swim to. 31102026 Kindred of e40c21 had its shore given up so within the second it
+     * set out, twice.
+     */
+    @Test
+    void askedAgainOnItsSwimTheCellIsKeptAndSaidOnce() {
+        var memory = new DryMemory();
+        memory.stoodDry(OVERWORLD, SHORE);
+        memory.setOut(OVERWORLD, OUT);
+        assertFalse(memory.keptOn(), "nothing asked yet");
+        for (int plan = 0; plan < 5; plan++) assertEquals(Optional.of(SHORE), memory.swimBack(OVERWORLD, new Cell(34 + plan, 63, 0)), "plan " + plan);
+        assertTrue(memory.keptOn());
+        assertTrue(memory.swimBack(OVERWORLD, OUT).isPresent());
+        assertFalse(memory.keptOn(), "once a swim");
+        memory.swimOver();
+        assertTrue(memory.swimBack(OVERWORLD, OUT).isEmpty(), "over, and no nearer than it set out: given up, so that it cannot loop");
+    }
+
+    @Test
+    void eachEndOfASwimTakesItBack() {
+        for (int end = 0; end < 4; end++) {
+            var memory = new DryMemory();
+            memory.stoodDry(OVERWORLD, SHORE);
+            memory.setOut(OVERWORLD, OUT);
+            switch (end) {
+                case 0 -> memory.swimOver(); // Done, cut for a mob, refused as it began, another task in its place.
+                case 1 -> memory.swimFailed();
+                case 2 -> { memory.forget(); memory.stoodDry(OVERWORLD, SHORE); } // Dead.
+                default -> { memory.in(NETHER); memory.in(OVERWORLD); memory.stoodDry(OVERWORLD, SHORE); }
+            }
+            memory.swimBack(OVERWORLD, OUT);
+            assertFalse(memory.keptOn(), "end " + end + ": no swim under way");
+            assertEquals(end >= 2, memory.swimBack(OVERWORLD, OUT).isPresent(), "end " + end);
+        }
+    }
+
+    @Test
+    void theNextSwimFromNearerIsUnderWayAnew() {
+        var memory = new DryMemory();
+        memory.stoodDry(OVERWORLD, SHORE);
+        memory.setOut(OVERWORLD, OUT);
+        memory.swimOver();
+        Cell nearer = new Cell(20, 63, 0);
+        assertTrue(memory.swimBack(OVERWORLD, nearer).isPresent());
+        memory.setOut(OVERWORLD, nearer);
+        assertTrue(memory.swimBack(OVERWORLD, nearer).isPresent());
+        assertTrue(memory.keptOn());
     }
 }

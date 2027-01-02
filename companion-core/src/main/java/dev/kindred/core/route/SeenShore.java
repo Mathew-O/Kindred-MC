@@ -29,6 +29,8 @@ public final class SeenShore {
     private final ArrayDeque<Cell> givenUp = new ArrayDeque<>();
     private Cell target;
     private long from = -1;
+    /** Its swim for the target is under way (F-25c4if). */
+    private boolean underWay;
 
     /** Whether a stand with its feet at {@code standY} can be climbed onto from a swim at the water's top cell {@code waterTopY}. */
     public static boolean climbable(int standY, int waterTopY) {
@@ -38,13 +40,13 @@ public final class SeenShore {
     /**
      * The stand to swim for from {@code feet}, of those {@code seen}, or empty: the nearest climbable one from the water's top
      * cell {@code waterTopY}, not given up. The one it last set out for, asked again from no nearer than it set out, is given
-     * up here, and the next nearest is offered.
+     * up here, and the next nearest is offered; not while that swim is under way, as {@link DryMemory#swimBack} (F-25c4if).
      */
     public Optional<Cell> choose(Collection<Cell> seen, Cell feet, int waterTopY) {
         Objects.requireNonNull(seen, "seen");
         Objects.requireNonNull(feet, "feet");
         var best = nearest(seen, feet, waterTopY);
-        if (best != null && target != null && from >= 0 && same(best, target) && squared(target, feet) >= from) {
+        if (best != null && target != null && from >= 0 && !underWay && same(best, target) && squared(target, feet) >= from) {
             giveUp(target);
             best = nearest(seen, feet, waterTopY);
         }
@@ -85,11 +87,16 @@ public final class SeenShore {
         Objects.requireNonNull(feet, "feet");
         if (!same(stand, target)) target = stand;
         from = squared(target, feet);
+        underWay = true;
     }
+
+    /** No swim for a shore is under way: over, however it ended, another task begun in its place, or it never went (F-25c4if). */
+    public void swimOver() { underWay = false; }
 
     /** The swim for the stand it last set out for did not get there: that stand given up. */
     public void swimFailed() {
         if (target != null) giveUp(target);
+        swimOver();
     }
 
     /** It stands dry, or it died or respawned: nothing given up, nothing set out for. */
@@ -97,6 +104,7 @@ public final class SeenShore {
         givenUp.clear();
         target = null;
         from = -1;
+        swimOver();
     }
 
     /** The stand it last set out for, if any (for logs and fixtures). */

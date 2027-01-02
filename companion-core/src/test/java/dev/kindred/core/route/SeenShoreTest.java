@@ -42,6 +42,7 @@ class SeenShoreTest {
         Cell nearer = new Cell(10, 3, 0);
         assertEquals(Optional.of(EAST), shore.choose(List.of(EAST, FAR_EAST), nearer, WATER_TOP), "nearer: on for it");
         shore.setOut(EAST, nearer);
+        shore.swimOver();
         // Carried back to where it set out from: no nearer than the last swim, so EAST is given up, and the next is offered.
         assertEquals(Optional.of(FAR_EAST), shore.choose(List.of(EAST, FAR_EAST), new Cell(5, 3, 0), WATER_TOP));
         assertTrue(shore.target().isEmpty(), "nothing set out for after the give-up");
@@ -88,11 +89,28 @@ class SeenShoreTest {
         Cell along = new Cell(25, 4, 1);
         assertEquals(Optional.of(along), shore.choose(List.of(along, FAR_EAST), nearer, WATER_TOP), "nearer: on for that shore");
         shore.setOut(along, nearer);
+        shore.swimOver();
         assertEquals(Optional.of(EAST), shore.target(), "a stand along the same shore is no new start");
         // Carried back to where it set out: no nearer, though the stand its eyes reach this time is another block along.
         Cell another = new Cell(25, 4, -2);
         assertEquals(Optional.of(FAR_EAST), shore.choose(List.of(another, FAR_EAST), new Cell(5, 3, 0), WATER_TOP),
                 "that shore given up, the stands along it with it");
         assertTrue(shore.choose(List.of(new Cell(24, 4, 2)), AFLOAT, WATER_TOP).isEmpty(), "and still given up from anywhere");
+    }
+
+    /** F-25c4if: as {@link DryMemory}'s: asked again while its swim is under way, its shore stays the one to swim for; over, it is given up if it is no nearer. */
+    @Test
+    void askedAgainOnItsSwimItsShoreIsKept() {
+        for (int end = 0; end < 3; end++) {
+            var shore = new SeenShore();
+            shore.setOut(EAST, AFLOAT);
+            for (int plan = 0; plan < 5; plan++) assertEquals(Optional.of(EAST), shore.choose(List.of(EAST, FAR_EAST), AFLOAT, WATER_TOP), "plan " + plan);
+            switch (end) {
+                case 0 -> shore.swimOver();
+                case 1 -> shore.swimFailed();
+                default -> shore.forget();
+            }
+            assertEquals(Optional.of(end == 2 ? EAST : FAR_EAST), shore.choose(List.of(EAST, FAR_EAST), AFLOAT, WATER_TOP), "end " + end);
+        }
     }
 }
