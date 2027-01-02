@@ -1,6 +1,7 @@
 # Throwaway (Intelligence): F-25c4ij's and F-25c4ih's cases on the joined code they land with, 40 rounds, rule on. Never merged.
+# 'old': the same case three times on the rule before the mend.
 # Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
-name: Hand-over cases, forty rounds (F-25c4ij, F-25c4ih)
+name: Hand-over cases, forty rounds, second (F-25c4ij, F-25c4ih)
 on:
   push:
     branches: [claude/intel-hand-over-count-0102]
@@ -13,17 +14,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3]
+        part: [0, 1, 2, 3, old]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 1b53dbbac7b141fc7a96e01d175c1e83d8b4bcd1}
+        with: {ref: "${{ matrix.part == 'old' && '2498ac19d77f21540f59ac58a9e07c9d42edaef8' || 'b05307add86d17bba345e3d035f3eccc4762d734' }}"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
         with: {cache-read-only: true}
       - name: Ten rounds
         run: |
-          set -u; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
+          set -u; PART=${{ matrix.part }}; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
           cat > /tmp/only.py <<'P'
           import json,sys
           p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p))
@@ -39,11 +40,12 @@ jobs:
             echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
             grep -a 'GIFT [A-Z]* (start\|No step hand-over' out/$t.log | cut -c1-420 | tee -a out/lines.txt; gzip -f out/$t.log
           }
+          if [ "${{ matrix.part }}" = old ]; then for s in 0 13 26; do export KINDRED_TEST_GIFT_START=$s; play gift-$s GiftLeft; done; exit 0; fi
           for i in $(seq 0 9); do
-            s=$((${{ matrix.part }} * 10 + i)); export KINDRED_TEST_GIFT_START=$s KINDRED_TEST_NO_STEP_START=$s
+            s=$((PART * 10 + i)); export KINDRED_TEST_GIFT_START=$s KINDRED_TEST_NO_STEP_START=$s
             play gift-$s GiftLeft; play nostep-$s NoStep
             # The two neighbors, ten rounds in all: 3, 3, 2 and 2.
-            n=$((${{ matrix.part }} < 2 ? 3 : 2)); [ $i -lt $n ] && play near-$s HandOverCorner TeamShare
+            n=$((PART < 2 ? 3 : 2)); [ $i -lt $n ] && play near-$s HandOverCorner TeamShare
           done; true
       - if: always()
         uses: actions/upload-artifact@v4
