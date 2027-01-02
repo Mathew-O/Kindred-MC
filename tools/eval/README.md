@@ -94,6 +94,9 @@ operator guide.
   seed's `teamInstantRepeatSeconds` (null if any of its players' is), the team's `instantRepeatSeconds` with the seeds it was read on, and the
   two limits it counts from, `instantRepeatLimits`: 0 means under them, not never. It stands beside the stuck minutes and is never added to them: in the four eight-player games 12% of it lay inside
   counted stuck spells. `instant_repeats.py <run dir or seed folder> [...]` prints it alone; its rule is in its head.
+- **What held a stuck player (F-22c281).** `stuck_options.py <run dir or console.txt> [...]` sorts each stuck spell's own line into waiting,
+  refused by the place, under way or not told, with the minutes. It shows the split only when at most a quarter of them is not told. An older
+  build has no such line: that reads as unknown, not zero. Its rule is in its head.
 - **Stuck minutes by change in hand.** `stuck_by_change.py <run dir> [--landed ID,ID] [--played FILE] [--csv OUT]` says how many lie where a
   change's own condition is met. That is an upper bound, not a forecast: [the page](../../docs/evidence/eval/stuck-by-change/README.md).
 - **What an unassigned player spent its run on (E-73).** `open_play.py <seed folder> [--view <view folder>]` prints the ticks with a skill running and without, by skill, from a

@@ -101,10 +101,13 @@ def first(result, stage):
 
 def e40_seed(item):
     seed, (folder, result) = item
+    import instant_repeats
     import unclocked_stays
     row, _ = unclocked_stays.game(folder)
+    repeats = instant_repeats.repeats_of(folder, result)
     return {"seed": seed, "players": len(result["players"]), "hours": result["ticksRun"] / HOUR, "deaths": deaths(result),
             "officialStuckMinutes": round(row["official"], 2),
+            "instantRepeatSeconds": None if repeats is None else sum(r["seconds"] for r in repeats),
             "stuckMinutes": round(sum(row[k] for k in ("official", "missed", "circles", "fourth")), 2),
             "ironPickaxe": first(result, "iron_pickaxe"), "portal": first(result, "portal_lit"), "dragon": first(result, "dragon")}
 
@@ -172,6 +175,11 @@ def page(data):
     lines += ["", "**Two stuck figures, never mixed.** *All four columns*, the one in this table: %d minutes in the %d games, %.1f%% of %s player-minutes. "
               "*The official clock alone*, used by pages that read a batch step by step: %d. The other %d are minutes that clock does not count."
               % (round(all_), n, 100 * all_ / played, format(round(played), ","), round(official), round(all_) - round(official))]
+    repeats = [x.get("instantRepeatSeconds") for x in s]
+    lines += ["", "**Instant repeats** (a step that ends as it begins, asked for again at once; never added to the stuck minutes): "
+              + ("unknown, %d of %d games not read for it." % (repeats.count(None), n) if None in repeats
+                 else "%s of %s player-seconds in the %d games, counted from 30 seconds a step, so 0 means under that, not never." % (format(sum(repeats), ","), format(round(played * 60), ","), n))
+              + " What took e40c22's stuck time: [Simulation's read](evidence/eval/e40c22-lost-time.md)."]
     lines += ["", "## Open play (E-73): one player, no goal given", ""]
     e73 = data["e73"]
     s, n = e73["seeds"], len(e73["seeds"])

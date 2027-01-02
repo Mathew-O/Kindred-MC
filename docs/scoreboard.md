@@ -24,6 +24,8 @@ Build `4f8f7c9a2`, [run 52355177573](https://github.com/Mathew-O/Kindred-MC/acti
 
 **Two stuck figures, never mixed.** *All four columns*, the one in this table: 772 minutes in the 10 games, 10.7% of 7,200 player-minutes. *The official clock alone*, used by pages that read a batch step by step: 740. The other 32 are minutes that clock does not count.
 
+**Instant repeats** (a step that ends as it begins, asked for again at once; never added to the stuck minutes): 0 of 432,000 player-seconds in the 10 games, counted from 30 seconds a step, so 0 means under that, not never. What took e40c22's stuck time: [Simulation's read](evidence/eval/e40c22-lost-time.md).
+
 ## Open play (E-73): one player, no goal given
 
 Build `110e5c7b3`, [run 53249737292](https://github.com/Mathew-O/Kindred-MC/actions/runs/53249737292) of 2027-01-02. 5 worlds, 1 player each, 4 game hours. Seeds: 191539772, 454770730, 1227042752, 1276493056, 1499433365.
