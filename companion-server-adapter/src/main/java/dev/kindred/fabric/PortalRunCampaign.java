@@ -22151,6 +22151,24 @@ final class PortalRunCampaign {
                 || animal instanceof ChickenEntity || animal instanceof RabbitEntity) && player.canSee(animal));
     }
 
+    /** How far off it goes to an animal it has in clear sight, past what the hunt looks about for (F-25c4iu). */
+    static final int GAME_SEEN = 48;
+    static final String TO_GAME_SEEN = "To an animal it sees: ";
+
+    /**
+     * In plain terms: it sees a cow too far off to hunt yet, and walks to it. Only what is in its clear sight, within {@value #GAME_SEEN} blocks: behind a rise in a trial of F-25c4iu it had one in view some
+     * thirty off, and walked out to look the other way, as the hunt knows none past 24.
+     */
+    Optional<Task> towardGameSeen(NativePlayerBody body) {
+        var player = body.entity();
+        return player.getServerWorld().getEntitiesByClass(PassiveEntity.class, player.getBoundingBox().expand(GAME_SEEN, 16, GAME_SEEN),
+                        animal -> animal.isAlive() && !animal.isBaby() && !blocked(animal.getBlockPos()) && !unreachable(animal.getBlockPos())
+                                && (animal instanceof CowEntity || animal instanceof PigEntity || animal instanceof SheepEntity || animal instanceof ChickenEntity || animal instanceof RabbitEntity)
+                                && player.squaredDistanceTo(animal) <= GAME_SEEN * GAME_SEEN && player.canSee(animal))
+                .stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo))
+                .map(animal -> go(animal.getBlockPos(), 12, true, TO_GAME_SEEN + Registries.ENTITY_TYPE.getId(animal.getType()).getPath()));
+    }
+
     private Optional<Task> hunt(NativePlayerBody body, java.util.function.Predicate<PassiveEntity> spare) {
         var player = body.entity();
         var world = player.getServerWorld();

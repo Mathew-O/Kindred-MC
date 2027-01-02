@@ -8120,9 +8120,12 @@ final class PlayerRuntime {
         if (found.isEmpty()) found = entry.campaign.outOfItsHole(body); // The morning after: nothing is seen or walked to from down there.
         if (found.isEmpty()) found = entry.campaign.huntFood(body, animal -> false); // With a ranch it has work of its own, and isn't here.
         if (found.isEmpty()) found = entry.campaign.fish(body);
+        // One in clear sight past the hunt's own 24 blocks: to it. The walk there stands while it is on, as the animal wanders.
+        String onIt = runnerBusy(entry) && entry.lifeTask != null && entry.lifeTaskId != null && entry.lifeTaskId.equals(entry.currentTaskId) ? entry.lifeTask.label() : "";
+        if (found.isEmpty() && onIt.startsWith(PortalRunCampaign.TO_GAME_SEEN)) found = Optional.of(entry.lifeTask);
+        if (found.isEmpty()) found = entry.campaign.towardGameSeen(body);
         // A walk out under way stands till it is walked or an animal is seen: planned anew each pass from where it was by then, none was ever counted, and it looked without end.
-        boolean walkingOut = runnerBusy(entry) && entry.lifeTask != null && entry.lifeTaskId != null && entry.lifeTaskId.equals(entry.currentTaskId) && entry.lifeTask.label().startsWith("Explore");
-        if (found.isEmpty() && walkingOut) found = Optional.of(entry.lifeTask);
+        if (found.isEmpty() && onIt.startsWith("Explore")) found = Optional.of(entry.lifeTask);
         if (found.isEmpty() && entry.foodLooks < UNFED_LOOKS) found = entry.campaign.lookFor(body, "food");
         if (found.isEmpty()) {
             entry.foodSoughtUntil = now + FOOD_RETRY;

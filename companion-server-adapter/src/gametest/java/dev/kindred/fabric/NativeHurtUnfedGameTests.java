@@ -132,7 +132,7 @@ public final class NativeHurtUnfedGameTests implements FabricGameTest {
                         before[0] = step[0];
                     }
                     if (!work.isEmpty()) step[0] = work;
-                    boolean toward = work.startsWith("Hunt ") || work.startsWith("Approach ");
+                    boolean toward = work.startsWith("Hunt ") || work.startsWith("Approach ") || work.startsWith(PortalRunCampaign.TO_GAME_SEEN);
                     if (toward && towardAt[0] < 0) towardAt[0] = t;
                     if (work.startsWith("Explore")) lastLook[0] = t;
                     for (; read[0] < lines.size(); read[0]++) {
