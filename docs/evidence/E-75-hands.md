@@ -14,7 +14,7 @@ Paths are in `companion-server-adapter/src/main/java/dev/kindred/fabric/`; `Body
 
 | # | What a watcher sees | Where | What a client does | In the games | Tracker row |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **Blocks crack and appear with no arm movement.** | `Body` `mine` (2136), `afterTick` (3282), `placeBlock` (1882, 1913): no `swingHand`. The only calls to it in the game code are for hits and other uses. | Swings while it mines and when it places, and tells the server so. | 21,744 breaks, 1,781 places | none found |
+| 1 | **Blocks crack and appear with no arm movement.** | `Body` `mine` (2136), `afterTick` (3286), `placeBlock` (1882, 1913): no `swingHand`. The only calls to it in the game code are for hits and other uses. | Swings while it mines and when it places, and tells the server so. | 21,744 breaks, 1,781 places | none found |
 | 2 | **The head jumps.** To a block, a mob, a portal frame or a chest in one tick, and the hit or use happens in that same tick. | `Body.face` (2965, 19 callers), `faceBlock` (3183), `look` (2771), `attack` (1016), `move` (632, used by fights). `walk` (695) does ease. | Nothing in the game stops a program doing the same. A hand on a mouse cannot. | 942 attacks, 100 fights, and the breaks above (`NativeBreakAction` 126, 340 face the block first) | E-33b names breaking and placing. It does not name hits, uses or fight movement. |
 | 3 | **Places a block without looking at it.** A crafting table, a wall or a pillar goes down while it looks elsewhere. | `PortalRunCampaign` 17928–17948 passes a side and a slot, no look; `Body.placeBlock` turns only when a look is given (1949). It prefers a face in sight, and uses an unseen one if there is none (`SeenFaces.choose`). `NativePillarAction` gives no look. Bridge, stair and build steps do look. | Clicks what the crosshair is on, so it must look first, at a face it can see. | 1,781 places, 65 pillar steps | E-33b |
 | 4 | **Spins half round and throws things behind it**, in one tick. | `Body.discard` (3056–3068): yaw + 180, pitch 0, drop. | Turns, then presses drop. | 338 | none found |
@@ -29,7 +29,7 @@ Also seen in code and left out of the ranking: `tossTowardPlayer` (3026–3034) 
 
 ## What is already done well
 
-- Hits keep a client's reach and need sight (`Body.attack`, 1004–1005).
+- An ordinary hit keeps a client's reach and needs sight (`Body.attack`, 1004–1005).
 - Mining needs reach and a line to some part of the block (`canMine`, 3142).
 - `walk` eases the turn, at most 45 degrees a tick.
 - Loot and the base-chest store use the chest the way a person does (`useContainer`).
