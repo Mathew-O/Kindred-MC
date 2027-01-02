@@ -17,7 +17,21 @@ Each step was scored by itself, by both label sets: `baseline.json` of 22 Decemb
 
 **What it says so far: the simulated player does more of what the native one does, and for stuck spells it is a worse judge than before.** By the 28 December labels it gets out of 66 of the 74 spells the native player gets out of, where it was 55. It also gets out of 8 of the 10 it should not, where it was 5. With ten failures each scene is five points of balanced accuracy. For deaths it is about where it began.
 
-The two failures lost at step 6 are `e40a23-3115b1c-101-sol-120520` and `e40c4-b23acc0-303-kindred-200600`. The simulator was stuck there for a reason the native player never had. Something else holds the native one, and the simulator lacks it.
+**No movement of this size is shown either way.** 95% intervals: failures caught, 22 December, 9 of 19 (27 to 68%) to 5 of 19 (12 to 49%); 28 December, 5 of 10 (24 to 76%) to 2 of 10 (6 to 51%). Passes called pass, 28 December, 55 of 74 (63 to 83%) to 66 of 74 (80 to 94%).
+
+### The failures no longer caught
+
+Five scenes: four of the 22 December failures, three of the 28 December ones, two in both. What held the simulator, against the native runs' own lines:
+
+| Scene | What held the simulator | What holds the native player | The old catch |
+| --- | --- | --- | --- |
+| `e40a20-79a9aad-404-kindred-135240` | It fell to its death 34 times, digging in for the night with no ground under the scene | Digs in for the night and makes a way elsewhere, by turns, without getting away | Accident |
+| `diag-holepit-079bdc2-404-echo-28260` | Up and down its own stairs, looking for water | Nothing: all six runs of 28 December get out | Accident |
+| `e40a20-79a9aad-31102026-echo-106260` | Afloat with no ground below, no step at all | Works all along: a branch mine for lava, a cut west for water, shelter | Accident |
+| `e40a23-3115b1c-101-sol-120520` | Reached the top, walked back down to another corner, and waited there for day | At 2 health and hungry it climbs for food, and digs in for the night five blocks up. Out of the 8 blocks for its last 241 ticks only | Accident, though night stops both |
+| `e40c4-b23acc0-303-kindred-200600` | Reached the top and walked back down to start a second climb | Digs its way up by hand for most of the time, then cuts north along the top | Accident |
+
+**In none was it stuck where and how the native player is. So the lower figure is the truer one.** The 9 and the 5 counted faults of the simulator that happened to fall on scenes the native player fails. Nothing is tuned to win them back. What the native player does there and the simulator can't: climb for food when hurt, cut straight through, and make a way elsewhere.
 
 ## The water
 
