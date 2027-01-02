@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """The daily scoreboard: one page, two panels, from finished run artifacts. Python 3 standard library only.
 
-  tools/eval/scoreboard.py read e40 RUN COMMIT DATE FOLDER            E-40 goal play; FOLDER holds one folder a seed
-  tools/eval/scoreboard.py read e73 RUN COMMIT DATE FOLDER VIEWS      E-73 open play; VIEWS holds each seed's recording
+  tools/eval/scoreboard.py read e40 RUN COMMIT DATE STARTED FOLDER            E-40 goal play; FOLDER holds one folder a seed
+  tools/eval/scoreboard.py read e73 RUN COMMIT DATE STARTED FOLDER VIEWS      E-73 open play; VIEWS holds each seed's recording
   tools/eval/scoreboard.py                                            write the page again from the kept numbers
 
 "read" replaces that panel's numbers in docs/scoreboard.json and writes docs/scoreboard.md. Only the figures named here are
 kept: no console line, place, name or message. A folder is found by its eval-result.json, so artifacts can be unpacked as
-they come. A batch with an unfinished, staged or repeated seed is refused, not averaged.
+they come. A batch with an unfinished, staged or repeated seed is refused, not averaged. So is one with fewer worlds here than STARTED, the
+number that were set going: a server that fell leaves no eval-result.json, and would go missing without a word.
 
 "handOvers" in docs/scoreboard.json is typed in from the archive's own read, as its rows are private; the interval draws whole games
 again, since one game can hold several hand-overs.
@@ -68,7 +69,7 @@ def share_interval(hits, n):
     return max(0, (middle - half) / (1 + z * z / n)), min(1, (middle + half) / (1 + z * z / n))
 
 
-def seed_folders(folder):
+def seed_folders(folder, started):
     found = {}
     for path in sorted(Path(folder).rglob("eval-result.json")):
         result = json.loads(path.read_text(encoding="utf-8"))
@@ -86,6 +87,8 @@ def seed_folders(folder):
         found[seed] = (path.parent, result)
     if not found:
         raise SystemExit("no eval-result.json under %s" % folder)
+    if len(found) != started:
+        raise SystemExit("%d worlds started, %d with a result: %s" % (started, len(found), ", ".join(sorted(found))))
     return found
 
 
@@ -224,11 +227,11 @@ def main(args):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     data = json.loads(DATA.read_text(encoding="utf-8")) if DATA.is_file() else {}
     if args:
-        if args[0] != "read" or len(args) < 2 or args[1] not in ("e40", "e73") or len(args) != (6 if args[1] == "e40" else 7):
+        if args[0] != "read" or len(args) < 2 or args[1] not in ("e40", "e73") or len(args) != (7 if args[1] == "e40" else 8) or not args[5].isdigit():
             raise SystemExit(__doc__)
-        found = sorted(seed_folders(args[5]).items(), key=lambda item: int(item[0]))
+        found = sorted(seed_folders(args[6], int(args[5])).items(), key=lambda item: int(item[0]))
         with concurrent.futures.ProcessPoolExecutor() as pool:
-            jobs = [pool.submit(e40_seed, item) if args[1] == "e40" else pool.submit(e73_seed, item, args[6]) for item in found]
+            jobs = [pool.submit(e40_seed, item) if args[1] == "e40" else pool.submit(e73_seed, item, args[7]) for item in found]
             seeds = [job.result() for job in jobs]
         if len({(s["players"], s["hours"]) for s in seeds}) != 1:
             raise SystemExit("the worlds differ in players or length: not one batch")

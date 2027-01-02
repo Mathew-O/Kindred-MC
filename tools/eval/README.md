@@ -94,6 +94,8 @@ operator guide.
   e40c13 was seen, so it decides nothing for that batch or an earlier one.
 - **The fourth stuck column.** `unclocked_stays.py <run dir> [seeds] [-v]` prints official, missed, the circles in neither, and the time held
   under steps the bot's stuck clock skips: [the rule](../../docs/evidence/eval/stuck-by-change/clock-not-running.md).
+- **The way back after a death (F-25c4iq).** `way_to_death.py <run dir or console.txt> [...]` counts, from the line a player writes as it wakes,
+  how many died 80 blocks or more off and how many of those still knew their own way in. A waking with no line is unknown. Its rule is in its head.
 - **Time lost to instant repeats (E-74).** A step that ends as it begins and is asked for again at once, eight times or more in every twenty
   ticks, thirty game seconds or more in the run. `score.py` gives it for every batch: a line and a table in `summary.md`, by player and by
   step, and in `summary.json` each player's `instantRepeatSeconds` and `instantRepeats` (null where no console was kept), each
@@ -304,7 +306,9 @@ All rows begin with trainingApproved false. Review consent, trace integrity and 
 
 ## Scoreboard (F-26f)
 
-`scoreboard.py read` turns one full batch's unpacked seed artifacts into that panel's numbers in `docs/scoreboard.json` and writes [docs/scoreboard.md](../../docs/scoreboard.md); with no argument it writes the page again. Its header has the commands. Only aggregates and each world's figures are kept.
+`scoreboard.py read` turns one full batch's unpacked seed artifacts into that panel's numbers in `docs/scoreboard.json` and writes [docs/scoreboard.md](../../docs/scoreboard.md); with no argument it writes the page again. Its header has the commands. It is told how many worlds were started, and refuses a batch with fewer results. The readers of consoles (`stuck_options.py`, `way_to_death.py`, `docs/evidence/marks-0102/read.py`) take `--started N` and name each game without its closing line as FAILED (`ended.py`). Only aggregates and each world's figures are kept.
+
+`one_player.py` reads F-26f's one-player games, the 120 of the reference and the 60 or 120 of a build compared with it. It averages each world's games first and takes every interval over the ten worlds. It prints nothing of the play until every planned game is there, on one jar.
 
 ## Private evidence archive (F-26-index)
 

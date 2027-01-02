@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What held a stuck player, read from the line it writes at each stuck spell (F-22c281). Python 3 standard library only.
 
-    python3 tools/eval/stuck_options.py <run dir or console.txt> ...
+    python3 tools/eval/stuck_options.py [--started N] <run dir or console.txt> ...
 
 Each spell falls in the first class that fits. The rule was written 2027-01-02, before any game with the line was read:
   waiting    something it was refused changes by itself: night, a piglin, a descent held back, or a step set aside for a while
@@ -21,6 +21,8 @@ import json
 import re
 import sys
 from pathlib import Path
+
+import ended
 
 PREFIX, MINUTE, MOST_UNTOLD = "stuck options: ", 1200, 0.25
 WAITS, PLACE = {"night", "held_piglin", "held_descent"}, {"no_route", "may_not_dig", "refused_here"}
@@ -103,11 +105,13 @@ def report(result):
     return out + ["How they ended: " + ", ".join("%s %d" % e for e in result["by"].most_common())]
 
 
-def main(paths):
+def main(argv):
+    paths, number = ended.started(argv)
     files = [f for p in map(Path, paths) for f in ([p] if p.is_file() else sorted(p.rglob("console.txt")))]
     if not files:
         raise SystemExit("no console.txt there")
-    print("\n".join(report(read(f.read_text(encoding="utf-8", errors="replace").splitlines() for f in files))))
+    games = {str(f): f.read_text(encoding="utf-8", errors="replace").splitlines() for f in files}
+    print("\n".join(ended.told({name: ended.why_not(lines) for name, lines in games.items()}, number) + report(read(games.values()))))
 
 
 if __name__ == "__main__":
