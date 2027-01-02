@@ -18,7 +18,7 @@ Every push to a pull request starts the full native suite, six shards and about 
 
 - **No pull request of its own.** Push the branch; without a PR that starts nothing. Run the nearest cases and the counts it needs, then send the lead the SHA and a few lines for the description.
 - **The lead opens one combined PR,** carrying each branch unchanged by merge. Its suite judges them together. Tracker rows are kept from both sides.
-- **If a PR is open already,** push to it once, when all is ready. Cancel your own run when another carries the same code, after reading any shard that is already red.
+- **If a PR is open already,** push to it once, when all is ready. Cancel your own run when another carries the same code, after reading any shard that is already red. If your session's safety check refuses the cancel, let the run finish: nobody else cancels it for you.
 - A change worth its own PR still gets one: an urgent repair, outside work, or one the lead asks for.
 
 A change that is only documentation skips the native shards and may go by itself. But merging it puts any combined PR behind main and starts that suite again, so it waits for it.
