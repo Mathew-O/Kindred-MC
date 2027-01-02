@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: Claude (Simulation), `claude/f25c4ir-climb-end-0102`, at the Engineering lead's word; on top of F-25c4io's stem and F-25c6n49's table
-Status: **built; its count runs** ([53322199842](https://github.com/Mathew-O/Kindred-MC/actions/runs/53322199842), on `7e424f31a`, its bars written before). The design is [F-25c4io's page](F-25c4io.md), "Change 2", read by Intelligence before this was built.
+Status: **counted, every bar met in its first count.** The design is [F-25c4io's page](F-25c4io.md), "Change 2", read by Intelligence before this was built; Intelligence has read the build too.
 
 ## What it is for
 
@@ -57,6 +57,21 @@ A play lost to the machine is told and played again. A failure is read, mended, 
 | LAKE | as meant, lowest 16 under its climb's end | as meant: it stayed under the roof |
 
 With it in, twelve classes one after another on one server, **55 of 55**: this one, ORE's and DAYLIGHT's, `UnderTheSea`, `NetherWayHome`, `FortressWalk`, `NetherStem`, `NetherTable`, `StrandedReturn`, `WayBack`, `EndLegWatchdog`, `CaveLedge`. Its own line stood in none but its own three cases. `DiggerTest` and `KeptClimbTest` pass.
+
+## The count, 2027-01-02: every bar met
+
+[Run 53322199842](https://github.com/Mathew-O/Kindred-MC/actions/runs/53322199842) on `7e424f31a`, one count, 60 rounds, no play lost, one build on each side.
+
+| Case | With it, 40 | The change out, 20 |
+| --- | --- | --- |
+| ROOF, Echo's kept moment | **40,** down 16 in 2,543 to 2,638 ticks from its climb's end, 2,545 in the middle | 0 |
+| UNDER | **40** | 0 |
+| LAKE, a guard | **40,** never in the lava | 20 (told) |
+| ORE, both its cases | **40, 40** | 20, 20 |
+| DAYLIGHT | **40** | 20 |
+
+- **LAKE passes without the change too,** as the player then never leaves the roof. It shows the dig down is safe, not that it is needed.
+- **Three scenes, two of them staged, and one way down each.** What a real roof has under it, caves and the lava sea, is for the games.
 
 ## Read by Intelligence, 2027-01-02
 
