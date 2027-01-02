@@ -59,6 +59,10 @@ on:
         description: The run ID of an earlier batch whose jar to use, built from the same commit (empty builds it)
         required: false
         default: ''
+      experience:
+        description: Record the players' fights and recoveries (F-26e), off unless ticked
+        type: boolean
+        default: false
       keep_world:
         description: Keep each seed's world (run.py --keep-world), as an artifact of its own
         type: boolean
@@ -267,6 +271,7 @@ jobs:
           OTHER_BUILD: ${{ inputs.other_build && '--other-build' || '' }}
           VIEW_URL: ${{ vars.VIEW_URL }}
           KEEP: ${{ inputs.keep_world && '--keep-world' || '' }}
+          EXPERIENCE: ${{ inputs.experience && '--experience' || '' }}
         run: |
           set -euo pipefail
           # The Fabric API where run.py looks for it: Gradle's cache, which this job has not filled.
@@ -281,7 +286,7 @@ jobs:
             sender=$!
             trap 'touch "$RUNNER_TEMP/ticket.done"; timeout 20 tail --pid="$sender" -f /dev/null || kill "$sender" || true' EXIT
           fi
-          python3 tools/eval/run.py --view "${CAPTURE:-off}" --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
+          python3 tools/eval/run.py --view "${CAPTURE:-off}" --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP $EXPERIENCE
       - name: Separate recordings from scoring artifacts
         if: always() && env.CAPTURE != ''
         continue-on-error: true

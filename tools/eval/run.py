@@ -203,7 +203,7 @@ def prepare(folder, seed, jar, api, vanilla, recipes=None, policy=(), factions=N
     write_factions(folder, factions)
 
 
-def environment(scenario):
+def environment(scenario, experience=False):
     """The server's environment: yours less every KINDRED_ setting and model key, then the scenario; the strategist's
     key and settings, and the voice's and the Chronicle's named daily caps (MODEL_CAPS), only when the scenario says
     strategist=on or voice=on (the voice speaks through the strategist's connection). With voice=on and strategist=off
@@ -215,6 +215,8 @@ def environment(scenario):
             if name in MODEL_NAMES or name in MODEL_CAPS or name.startswith(MODEL_PREFIX):
                 env[name] = value
     env["KINDRED_EVAL"] = scenario
+    if experience:  # F-26e: off unless the run asks; no KINDRED_ setting of yours reaches the server by itself.
+        env["KINDRED_EXPERIENCE"] = "on"
     return env
 
 
@@ -585,6 +587,7 @@ def main():
     parser.add_argument("--out", default=str(ROOT / "run/eval"), help="where the runs go")
     parser.add_argument("--recipes", help="F-29d: a rescue-recipes.json each world starts with, or a run folder whose seeds' kept files "
                         "each world of the same seed starts with")
+    parser.add_argument("--experience", action="store_true", help="record the players' fights and recoveries under experience/ (F-26e)")
     parser.add_argument("--keep-world", action="store_true", help="keep each run's region files, companion database and its players' saves (world-kept/) for diagnosis")
     parser.add_argument("--policy", action="append", default=[], metavar="KEY=VALUE",
                         help="a line of the server's own policy (world/kindred/edits.properties), e.g. maxNativePlayers=8; repeatable")
@@ -671,7 +674,7 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             if stage:
                 start_from(folder, stage)
             console = open(folder / "console.txt", "w", encoding="utf-8")
-            env = environment(args.scenario)
+            env = environment(args.scenario, args.experience)
             if getattr(args, "view", "off") != "off":
                 env["KINDRED_VIEW"] = args.view
             process = subprocess.Popen(["java", "-Xmx" + args.memory, "-jar", str(start), "nogui"], cwd=folder, env=env,

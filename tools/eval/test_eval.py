@@ -322,6 +322,13 @@ class ModelCapsTest(unittest.TestCase):
         for name in self.OTHERS:
             self.assertNotIn(name, env)
 
+    def test_05_the_recorder_only_where_the_run_asks(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {'KINDRED_EXPERIENCE': 'on'}, clear=False):
+            self.assertNotIn('KINDRED_EXPERIENCE', run.environment('goal=none'))
+            self.assertEqual(run.environment('goal=none', True)['KINDRED_EXPERIENCE'], 'on')
+
 
 class KeepWorldTest(unittest.TestCase):
     """F-26d: --keep-world keeps the run's players' own saves beside its ground."""

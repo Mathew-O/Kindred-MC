@@ -116,13 +116,17 @@ final class ExperienceTap {
 
     /** The body took up a skill, chosen by the player itself or asked of it. */
     void started(UUID player, UUID task, String skill, long tick) {
-        var play = plays.computeIfAbsent(player, ignored -> new Play());
-        play.runningDecision = task.equals(play.decidedTask) && skill.equals(play.decidedSkill) ? play.decision : 0;
-        play.decidedTask = null;
-        play.refusedSkill = null;
-        play.runningTask = task;
-        play.runningSkill = skill;
-        play.startedAt = tick;
+        try {
+            var play = plays.computeIfAbsent(player, ignored -> new Play());
+            play.runningDecision = task.equals(play.decidedTask) && skill.equals(play.decidedSkill) ? play.decision : 0;
+            play.decidedTask = null;
+            play.refusedSkill = null;
+            play.runningTask = task;
+            play.runningSkill = skill;
+            play.startedAt = tick;
+        } catch (RuntimeException failure) {
+            unbuilt(failure);
+        }
     }
 
     /** The skill ended; {@code body} is the player as it then was, or null. Only its own state is read. */

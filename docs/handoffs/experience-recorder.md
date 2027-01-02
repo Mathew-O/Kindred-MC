@@ -12,6 +12,7 @@ Branch `claude/experience-recorder-0102`, draft PR against main. Nothing is merg
 
 - **Contract, validator, writer** (`companion-core`, package `experience`; no Minecraft). `kindred.experience.v1` JSON lines: a header, events, a footer.
 - **Reader without Java**: `python3 tools/eval/experience.py <folder>`. Both readers are tested on one golden shard, `companion-core/src/test/resources/experience/golden-00000.jsonl`. A change to the format changes that file, both readers and the schema's version together.
+- **Running it in a batch:** `tools/eval/run.py --experience`, or the workflow's `experience` box. Without it no `KINDRED_EXPERIENCE` reaches the server, since `run.py` strips every `KINDRED_` setting.
 - **Hook** (`ExperienceTap`, `PlayerRuntime`, `KindredMod`): off unless the server is started with `KINDRED_EXPERIENCE=on`. Off, each hook is one null check. On, it writes `experience/` in the server's folder, which `tools/eval/run.py` leaves in the seed's folder and the archiver of #1288 selects by name (`.jsonl` under `experience/`; unfinished and quarantined files are not selected).
 
 ## The contract
@@ -42,6 +43,22 @@ Linux container, JDK 21, 2027-01-02. These are unit tests and staged fixtures. T
 **Known gaps:** only attack, fight, block, retreat, shoot, eat, clutch and lava escape are recorded. Steps taken inside a fight, walks out of water or fire, deaths and respawns are not. A blocked skill's reason is free text, so `failure` stays missing until the reasons have codes. Candidate scores are needs before the personality's bias. `recoveryOf` is never set: what follows a failure is not known to be because of it. A refused choice repeated within 20 ticks is written once.
 
 **What would count against it:** any difference in play with it on beyond the spread of two runs with it off, a tick that waits on it, a loss the footer does not count, or a fact in `observation` the player could not have had.
+
+## The off/on comparison: the bar, written before any run
+
+2027-01-02 by Research Data. Nothing of this has run. Runner time is not yet spent.
+
+**Runs.** One jar, built from one commit of this branch (`jar_run` reuses it). Workflow `e40-probe.yml` dispatched from this branch, `ticks=72000`, scenario `starters=Kindred,Sol,Echo; goal=dragon; edits=on; ticks=72000; sprint=on; strategist=off; voice=off; keep=none; lessons=on; atlas=on; rescue=on; advice=on; cap=24`. Seeds `570509706,1429595733,1489607278,51893392,834466815`, drawn for this comparison; never E-40's reserved or E-73's seeds. Four dispatches with `experience` off and four with it on, alternating off and on: 20 plays a side.
+
+**Integrity checks, all must hold.** Every play completes its ticks. Every recorded shard passes `tools/eval/experience.py`, ends untruncated and loses no event. No recorder warning in any console.
+
+**Play.** Four outcomes a play: deaths, stuck spells, minutes to the first iron pickaxe (72,000 ticks when none), and items gathered as `eval-result.json` names them, by the count of players with an iron pickaxe. For each, compare the 20 off with the 20 on by a permutation test within seed (10,000 shuffles), Holm-corrected over the four. Any p < 0.05: play differs; stop and report.
+
+**Tick time.** Mean of `server.tickMsMean` with it on is at most 0.5 ms over off, and mean `ticksOver50ms` at most 1.10 times off. Report `tickMsWorst` without a bar: it is one tick.
+
+**Cost.** Report bytes and events a player-hour. Bar: at most 50 MB a player-hour.
+
+**What a pass means.** No large difference was seen at this size. It is not proof of equal play: 20 plays a side cannot see a small effect.
 
 ## Next action
 
