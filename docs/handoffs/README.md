@@ -2,17 +2,22 @@
 
 **Start here from the main Kindred repository.** Choose the topic that matches the assignment. Every topic includes a prompt you can use directly. The [feature tracker](../feature-spec.md) owns status and claims. Check the current branch, open PRs and evidence before acting on a dated note.
 
+**New session, or creating one?** [Joining the project](onboarding.md) comes first: who leads, what to read, the hourly report and the brief to send.
+
 **Before merging** read the [protected main workflow](merge.md). It covers who may merge, the four required checks, branch updates and blocked PRs.
 
 | Continue this work | Open this handoff |
 | --- | --- |
 | Who owns what: the five roles, retired sessions and who decides | [Team ownership](ownership.md) |
 | Current engineering state, open PRs and next actions | [Lead state · Claude](lead.md) |
+| Development operations: measured throughput, CI cost and the queue | [Operations · Claude](operations.md) |
 | Lead role, the E-40 survival ladder and unfinished player fixes | [Lead transition · Claude → Claude](lead-transition.md) |
 | Research direction and first unassigned run | [Open-ended play · Codex → Claude](research.md) |
 | Training data archive, universal experience recorder and learning research | [Experiential learning · Codex → Claude](experiential-learning.md) |
+| Universal experience recorder · F-26e | [Experience recorder · Claude](experience-recorder.md) |
 | Simulation accuracy, native comparisons and Rust tooling | [Rust · Antigravity and Cursor → Claude](rust.md) |
 | Kindred-50 · E-74 | [Claude · start live runtime optimization](compute.md) |
+| Joining a server as an ordinary player · E-75 | [Client body](client-body.md) |
 | Dedicated dashboard and training-data maintainer | [Dashboard · Codex → Claude](dashboard.md) |
 
 ### Claude Max usage guide
@@ -30,7 +35,7 @@
 
 ### One prompt to resume
 
-> Read AGENTS.md, docs/research.md and docs/handoffs/README.md on Mathew-O/Kindred-MC. Open the handoff for my assigned topic. Verify what landed, what is still in review and who owns the work. Apply the Claude Max usage guide when using Claude. Continue from the first unblocked step in scope. Preserve unrelated work and follow the current review rules. Update the topic with evidence and the next action before handing back.
+> Read AGENTS.md, docs/handoffs/onboarding.md, docs/research.md and docs/handoffs/README.md on Mathew-O/Kindred-MC, and the newest comments on issue #1299. Open the handoff for my assigned topic. Verify what landed, what is still in review and who owns the work. Apply the Claude Max usage guide when using Claude. Continue from the first unblocked step in scope. Preserve unrelated work and follow the current review rules. Update the topic with evidence and the next action before handing back.
 
 ### Keeping the next session independent of a fork
 

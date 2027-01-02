@@ -129,6 +129,8 @@ def baseline_rule_version(sha):
     """Tag historical baseline replay-rule era explicitly so comparisons stay version-aware."""
     if sha in ("9dfe82cf", "8eed834e"):
         return "pre_f27a21_f27a22"
+    if sha == "a7ef2cc3d":
+        return "f27a21_f27a22"
     return "unknown"
 
 

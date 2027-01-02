@@ -174,6 +174,9 @@ cast and the portal's lighting as they complete; a frame's obsidian is cast wher
   each seed's `run.json` keeps them (`factions`) and says whether the server read them (`factionsSettings`: `read`, or
   `refused` when it fell back to the defaults), and the build's `build.json` keeps them too. The border is the mode's
   own, round 0, 0 (`FactionsService.applyBorders`): a seed's spawn must lie inside it.
+- The world's difficulty: `--difficulty peaceful|easy|normal|hard` writes `difficulty=` into each server's
+  `server.properties` and `difficulty` into `build.json`. Not given, neither is written and the server's default (easy)
+  holds. It changes the world's rules, not the player; the probe workflow's `difficulty` input passes it.
 
 ```
 tools/eval/run.py --ref HEAD --seeds 101,102,103,104,105,106,107,108,109,110 --scenario "goal=none; mode=factions; ticks=288000" --parallel 2
@@ -257,6 +260,27 @@ says its host (cores, memory, CPU), its ticks a second and its jar's sha256, and
 2. `stage_run`, the first run's ID, with the same ID as `jar_run` (a kept world starts on the jar that made it; `other_build` runs it on another, `ref`'s own or another batch's, to compare two builds), the
    seeds wanted, and `repeat`, the runs from each world. They are named `<seed>-r1`, `-r2` and so on.
 
+### A load read: more players, the pack's heap and a profiler (E-74)
+
+The probe workflow takes three optional inputs for measuring a server's load. They change no decision and no scenario.
+
+- `policy`: comma-separated `KEY=VALUE`, each passed as `run.py --policy` (for eight players, `maxNativePlayers=8,bases=true`).
+- `memory`: `-Xmx` then `-Xms`, as `"10G 8G"` (`run.py --memory`, `--memory-start`).
+- `spark`: `off`, `over-200` or `every-tick`. The Factions pack's own spark, at the version and SHA-512 its index pins, is put beside Kindred (`--extra-mod`), its tick monitor started at "Done", and its profile saved to a file at tick 72,000 (`--console-on REGEX=>COMMAND`, each command sent once). Nothing is uploaded to spark's site.
+
+`build.json` records `memory`, `extraMods` (name and SHA-256) and `consoleSends`. A run with a profiler is a profiling run: read its attribution, never its timings, beside a plain run's. Time with `spark=off`.
+
+The eight-player baseline of [the runtime handoff](../../docs/handoffs/compute.md), one world at a time:
+
+```sh
+gh api -X POST repos/Mathew-O/Kindred-MC/actions/workflows/e40-probe.yml/dispatches -f ref=main \
+  -f "inputs[ref]=$FULL_SHA" -f 'inputs[batch]=e74-base-8' -f 'inputs[seeds]=101,20261030' -f 'inputs[at_once]=1' \
+  -f 'inputs[policy]=maxNativePlayers=8,bases=true' -f 'inputs[memory]=10G 8G' -f 'inputs[spark]=over-200' \
+  -f 'inputs[scenario]=starters=Kindred,Sol,Echo; players=Ada,Bram,Cleo,Dara,Eli; founders=3; goal=none; mode=factions; edits=on; ticks=84000; sprint=off; strategist=off; voice=off; keep=none'
+```
+
+That is run 51935147532's own line and policy (2026-12-26, `build.json` of its seed artifacts), which had spark at `over-200`. Repeat it so for a like-for-like read, and once more with `spark=off` for the timing that stands alone.
+
 ## Episode inventory (F-26-index)
 
 Each finalized seed directory includes one episode.jsonl row (kindred.native-eval.v1). Concatenate these files to inventory native evaluations. Deduplicate copied rows by episodeId. Keep retries and staged variants of the same worldSeed in one split. Join the relative evidence paths inside that seed directory and consult the parent build.json for configuration. Status describes execution only. A completed evaluation can include deaths or missed goals. Evidence lists presence only. Combat traces are bounded and do not cover general play.
@@ -270,7 +294,8 @@ The [private Kindred dataset](https://huggingface.co/datasets/Mathew-K/Kindred-M
 - GitHub `kindred-archive` environment must permit only `main`, with a fine-grained Hugging Face write token limited to that private dataset in its `HF_TOKEN` environment secret. The optional `HF_DATASET_REPO` environment variable overrides the default dataset. Never add tokens to source, world files, mod environment, dashboard output or PR logs.
 - The collector writes an immutable pair `github/<artifact-id-group>/<artifact-id>-<source-sha256>.zip` and `.json` (catalog) in one commit. It verifies the source artifact SHA-256, refuses public destinations, skips existing pairs, verifies remote file digests and stops before 80 GB of current repository files. This is a conservative repository cap, not account-wide billing enforcement. Check available account storage before growing the corpus.
 - Each catalog holds source workflow identity, episode rows, split-relevant world/stage lineage, evidence member SHA-256 and size, and archive digest. Paths within the ZIP begin with `evidence/`. IDs preserve native episode IDs when available; historical rows use `gh-<artifact-id>-<run>`. Use `sourceKey` to distinguish provenance, deduplicate copied episodes by episodeId and group source worlds across train, validation and test. All rows default to trainingApproved false.
+- Row schema `kindred.archive.episode.v2`: `kind` is what the row may be called (`stage batch, non-qualifying`, `staged` for a run allowed free travel or items, else the game's own word) and `reportedKind` is the game's word. `jarSha256` comes from `episode.jsonl` or `run.json`; two that disagree are an issue. Catalogs written as v1 are rewritten by dispatching the workflow with `relabel`: each is rebuilt from its own bundle, which is checked against its digest and never rewritten, and a row that would change anything but these labels is refused. A corrected row keeps the old value beside the new as `kindV1` and `jarSha256V1`, the job summary gives the dataset revision before and after and the rows changed by field, and earlier revisions keep the v1 catalogs.
 - Structured evidence includes run/build/result records, plan and summary JSON, bounded combat archives, replays, rescue recipes and future experience JSONL/Parquet shards. Console/log files, raw worlds, stage world binaries, player caches, videos and jars are excluded. Keep those separately for diagnostics. A failed or interrupted run with no final metadata is an issue in the source catalog. Reconcile with seed plans; archive success does not imply gameplay success or complete telemetry.
 - Invoke `python tools/eval/archive.py --inventory-only` with read access to GitHub to inspect eligibility. For standalone runs on a trusted workstation, after finalization run `python tools/eval/archive.py --local-build run/eval/<build>` with the Hub destination and scoped token configured only in the collector process. Install `huggingface_hub==1.10.0` in that process's Python environment. Local workers must publish automatically to a matching CI artifact or schedule their own collector after completion; they are not observed by repository-wide Actions.
-- Restore by downloading a catalog and ZIP from the private Hub, checking bundleSha256 and each evidenceFiles digest, then opening the ZIP as data. Do not execute archive content. Compare the catalog inventory to GitHub plan/seed artifacts and the prior private Library snapshot. Review provenance, censorship/truncation, consent, and held-out split membership before any derived training export.
+- Restore by downloading a catalog and ZIP from the private Hub, checking bundleSha256 and each evidenceFiles digest, then opening the ZIP as data. Do not execute archive content. Compare the catalog inventory to GitHub plan/seed artifacts. Review provenance, censorship/truncation, consent, and held-out split membership before any derived training export.
 
