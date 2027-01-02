@@ -60,6 +60,10 @@ public final class NativeBuildBelowFloorGameTests implements FabricGameTest {
                     for (var b : wall.placed(BuildRunner.pos(origin[0]), 0)) {
                         context.assertTrue(context.getWorld().getBlockState(BuildRunner.blockPos(b.at())).isOf(Blocks.COBBLESTONE), "The wall stands at " + b.at());
                     }
+                    // Nothing taken from under the three wall cells, on the way up or for its stone.
+                    for (var b : wall.placed(BuildRunner.pos(origin[0]), 0)) {
+                        context.assertTrue(context.getWorld().getBlockState(BuildRunner.blockPos(b.at()).down()).isOf(Blocks.STONE), "The ground under the wall at " + b.at());
+                    }
                     KindredMod.LOGGER.info("Delver: the wall built after its stone, from four below its floor");
                     f.runtime.stop();
                 })

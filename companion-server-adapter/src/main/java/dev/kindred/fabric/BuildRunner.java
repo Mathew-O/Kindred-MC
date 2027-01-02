@@ -890,6 +890,15 @@ final class BuildRunner {
                 // Stone as the goal gets it: close by, else a staircase down, begun off the build's site.
                 if (kind == WorldKnowledge.Kind.STONE) {
                     Pos feet = pos(player.getBlockPos());
+                    // Below the floor, out first: the walk off its site digs and pillars nothing, and from the foot of a
+                    // shaft it never began, asked 39,031 times in one game (E-08c1).
+                    if (nearSite(feet) && feet.y() < siteFloor()) {
+                        var out = backUp(body, supply);
+                        if (out.isPresent()) {
+                            needsNote = "Out of the ground for " + what;
+                            return out;
+                        }
+                    }
                     if (nearSite(feet)) return Optional.of(near(offSite(feet), "Off its site to dig for stone"));
                     // Down to a fixed depth under the floor, then along it: not deeper each time it runs out in sight.
                     // Never the steps it stood on going down: they are its way back up.
