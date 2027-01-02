@@ -198,6 +198,8 @@
       "dev.kindred.fabric.NativeBedRetryGameTests",
       "dev.kindred.fabric.NativeLowTopWalkGameTests",
       "dev.kindred.fabric.NativeKitBeforeNightGameTests",
+      "dev.kindred.fabric.NativeKitFarGameTests",
+      "dev.kindred.fabric.NativeKitWayGameTests",
       "dev.kindred.fabric.NativeWakeInTheOpenGameTests",
       "dev.kindred.fabric.NativePitReachGameTests",
       "dev.kindred.fabric.NativeBedRoomCoverGameTests",

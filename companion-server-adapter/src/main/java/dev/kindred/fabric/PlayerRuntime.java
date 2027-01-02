@@ -9413,6 +9413,7 @@ final class PlayerRuntime {
         if (atlasOn && entry.atlas != null) {
             entry.atlas.harmed(PortalRunCampaign.place(world, deathPos), world.isNight(), world.getTime(), dev.kindred.core.atlas.Atlas.DEATH);
         }
+        if (entry.campaign != null) entry.campaign.wornAtDeath(player.getArmor() > 0);
         if (entry.campaign != null) entry.campaign.died(deathPos, world, server.getTicks(), killedByMob,
                 player.getDamageTracker().getDeathMessage().getString(), facts, killerAt);
         entry.blocker = "Died at " + deathPos.toShortString() + "; respawning.";
