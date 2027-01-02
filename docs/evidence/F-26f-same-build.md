@@ -17,6 +17,7 @@ Decided 2027-01-02 by Engineering. The question is now what one player does alon
 | Scenario | e40c22's line with one starter in place of three: `goal=dragon`, 288,000 ticks, no model |
 | Build | One commit, one jar for all: #1324, #1305, the respawn repair (#1319; no effect on a player with a goal), F-25c4ij if it passes, and E-75a's two fairness repairs. Its SHA is written here before the first counted game |
 | When | Nights and quiet hours, in jobs that leave at least six runners free for a suite. Merges come first. They wait for E-75a's repairs, which change goal play, and not for #1319 |
+| Build, as candidate | `a495cdc0f1ca51e1cd57959ad4683db27b3ed505`, main with #1331. Engineering fixes it at 18:00 UTC on 2027-01-02, not before. **This row, not the one above, is what it holds:** #1319's respawn repair and the mend for a build left unfinished after E-75a are not in it |
 | Halves | Two, each with every world and every name equally often. Neither is read before both are complete |
 | Unit | The world. **Its twelve games are averaged first and count as one, so every interval is over ten worlds, never 120 games.** Between the halves it is six games a world each, and ten differences |
 | Read by | `tools/eval/one_player.py`, written before the first game. The scoreboard couldn't do it: it refuses a batch with the same world twice, and so has never averaged any |

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What would count against F-25c4iq, read from finished games' consoles: each walk back to lost armor, and how it ended.
 
-    python3 walks.py CONSOLE [CONSOLE ...]        (plain or .gz)
+    python3 walks.py [--started N] CONSOLE [CONSOLE ...]        (plain or .gz; N is how many games were started)
 
 A walk begins at "F-25c4iq: WHO sets out from". It ends at the first of: armor picked up (HAD); its place found with nothing there (EMPTY); let go for another reason, told by itself; the
 player's death (DIED); set out anew; the console's end. AFTER is a death within 600 ticks of HAD or EMPTY: the walk took the player there, so it is counted with DIED.
@@ -22,6 +22,10 @@ import collections
 import gzip
 import re
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools' / 'eval'))
+import ended  # noqa: E402
 
 OUT = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) sets out from (-?\d+), (-?\d+), (-?\d+) for what it dropped at (-?\d+), (-?\d+), (-?\d+), (\d+) off, (.*) \(tick (\d+)\)')
 GO = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) lets go of what it dropped at .*?-?\d+, -?\d+, -?\d+: (.*) \(tick (\d+)\)')
@@ -162,4 +166,10 @@ def main(names):
 if __name__ == '__main__':
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    main(sys.argv[1:])
+    names, number = ended.started(sys.argv[1:])
+    ends = {}
+    for name in names:
+        with gzip.open(name, 'rt', errors='replace') if name.endswith('.gz') else open(name, errors='replace') as lines:
+            ends[name] = ended.why_not(lines)
+    print(*ended.told(ends, number), sep='\n')
+    main(names)
