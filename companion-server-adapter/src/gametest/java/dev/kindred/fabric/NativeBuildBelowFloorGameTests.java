@@ -15,7 +15,8 @@ import net.minecraft.util.math.BlockPos;
  * Technical: E-08c1, from run 53258313310 (world 101), where one player asked for the walk off its site 39,031 times from
  * four blocks under its cabin's floor. The blocks round that player were not read, so each shaft here is a guess at the
  * place. Staged: three cobblestone to build, none held, and the player at the foot of a one-wide shaft two, three or four
- * deep (of the twelve counted on the evidence page, the three that differ most). Two hollows with a step out guard the other way: one deep and two.
+ * deep (of the twelve counted on the evidence page, the three that differ most). Two hollows with a step out guard the
+ * other way: one deep and two.
  * Each play logs the ticks it took and every cell it changed, for the base and the repair to be compared.
  */
 public final class NativeBuildBelowFloorGameTests implements FabricGameTest {
