@@ -1,0 +1,47 @@
+# Throwaway (Intelligence): F-25c6n34a's scenes and Echo's moment on the code they land with, forty rounds with the rule, twenty without. Never merged.
+# Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
+name: Lava step, forty rounds (F-25c6n34a)
+on:
+  push:
+    branches: [claude/intel-lava-count-0102]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 4c29234852666ef8d6ce4c8a53f54d9404c9f904}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Rounds
+        run: |
+          set -u; PART=${{ matrix.part }}; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
+          cat > /tmp/only.py <<'P'
+          import json,sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p))
+          d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests'%n for n in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          P
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          play() { # tag, classes
+            t=$1; shift; python3 /tmp/only.py "$@"
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$t.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$t.xml 2>/dev/null || echo "$t NO RESULT"
+            echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
+            grep -a 'LAVA PUSH\|died again' out/$t.log | cut -c1-700 | tee -a out/lines.txt; gzip -f out/$t.log
+          }
+          for i in $(seq 0 $((10 - 1))); do
+            s=$((PART * 10 + i)); KINDRED_TEST_PUSH_START=$s play push-$s LavaPush; KINDRED_TEST_PUSH_DRY=80 play echo-$s LavaFirst; [ $((s / 4 % 2)) = 0 ] && KINDRED_TEST_PUSH_START=$s KINDRED_TEST_PUSH_ENDS=off play off-$s LavaPush
+          done; true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'ho-${{ matrix.part }}', path: out/, retention-days: 14}
