@@ -85,7 +85,30 @@ Nothing is written on the item, no owner set.
 - How long six tosses take in FULL is told.
 - The classes of hand-overs there are (`NativeHandOverCorner`, `NativeTeamShare`) pass, three times each.
 
-**A first count, stopped at 35 of 60 plays and not added to.** Commit `3f823b6a9`. With the rule TEAM, GONE and FOUND held 23 of 23; without it TEAM was wrong in 12 of 12. But four plays with the rule failed, all at odd starts, which were told and not judged, and they showed faults of the repair. So it was stopped, mended, and is counted from zero:
+## The second count, from zero: every bar met
+
+2027-01-02, both arms from `f9e7ceca5`, 60 rounds of six plays, each round alone on its own server; none lost. The bar above was committed before the first.
+
+| Case | Rule off, 20 | Rule on, 40 | Bar for the rule on |
+|---|---|---|---|
+| TEAM | **0** (0 to 16%), bar 10 or fewer | **40** (91 to 100%) | 38: met |
+| GONE | 1; 19 recorded a hand-over to the dead | 40 | 20 of the 20 even: met |
+| FULL | 0: all recorded, no room for it | 40 | the same: met |
+| STACK | 4 | 40 | the same: met |
+| FOUND | 20, bar 20 | 40 | the same: met |
+| HUSK | 20, bar 20 | 40 | the same: met |
+
+- **No play failed with the rule on,** judged or not. The four starts that failed the first count, 5, 9, 15 and 21, held.
+- **How long it stands by:** 44 ticks in the middle, 46 at the longest, over the 40 plays of TEAM. The piece can't be picked up for its first 40. So a hand-over that goes well costs about two seconds.
+- **Six tosses to a teammate with no room** take 1,361 to 1,450 ticks, 1,418 in the middle: over a minute before it lets go. FULL is rare and nothing else is lost by it, so it is left.
+- **The husk:** it turns to it in 4 to 7 ticks with the rule, 3 or 4 without, unhurt in every play. It is a tick or two slower, as a step of standing by has to end first.
+- **Neighbours with the rule on:** `NativeHandOverCorner` and `NativeTeamShare`, three times, 6 of 6 each.
+
+**What it doesn't show.** Plain ground, by day, a teammate held still. No play has the teammate busy with work of its own, as it mostly is in a game.
+
+## The first count, stopped at 35 of 60 plays and not added to
+
+Commit `3f823b6a9`. With the rule TEAM, GONE and FOUND held 23 of 23; without it TEAM was wrong in 12 of 12. But four plays with the rule failed, all at odd starts, which were told and not judged, and they showed faults of the repair. So it was stopped, mended, and is counted from zero:
 
 | Play | What happened | Mended |
 |---|---|---|
