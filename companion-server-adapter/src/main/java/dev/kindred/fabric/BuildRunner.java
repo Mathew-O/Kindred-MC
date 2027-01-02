@@ -136,10 +136,6 @@ final class BuildRunner {
     private String lastFailure = "";
     /** The step to a sight of its storage (E-75a). */
     private final SightWalk storageWalk = new SightWalk();
-    /** The storage it stands back from until it may look again (E-75a), since when, and its walks back to it. */
-    private BlockPos awaited;
-    private long awaitedSince;
-    private int backWalks;
     /** A walk round to the ground beside what it cannot reach from where it is, and how many such walks in a row found no way. */
     private static final String OVER = "; over to it from ";
     private int overFailed;
@@ -505,8 +501,6 @@ final class BuildRunner {
      */
     Optional<PortalRunCampaign.Task> next(NativePlayerBody body, Supply supply) {
         if (done) return Optional.empty();
-        var back = backToStorage(body);
-        if (back.isPresent()) return back;
         if (failures >= STUCK) {
             done = true;
             progress = blueprint.name() + ": stopped, " + STUCK + " steps failed one after another (last: " + lastFailure + ")";
@@ -630,17 +624,6 @@ final class BuildRunner {
             // Built all it can, and nothing it can do gets the rest: it ends there and says what the build still wants,
             // rather than wait on blocks that will not come.
             if (wanting != null && step.kind() == ConstructionPlanner.Kind.BLOCKED) {
-                // Its storage only let be a while for want of a sight (E-75a) may well hold the rest: the build stays, and
-                // the storage is tried once more when its while is up, before it ends without.
-                if (supply.storage() != null && storageWalk.gaveUp() < 2
-                        && storageWalk.aside(supply.storage(), player.getServerWorld().getTime())) {
-                    var tally = ConstructionPlanner.progress(blocks, clear, site);
-                    progress = blueprint.name() + ": " + tally.placed() + "/" + tally.total() + " placed - waiting to see into its storage again";
-                    if (awaited == null) awaitedSince = player.getServerWorld().getTime();
-                    awaited = supply.storage();
-                    backWalks = 0;
-                    return Optional.empty();
-                }
                 done = true;
                 var tally = ConstructionPlanner.progress(blocks, clear, site);
                 progress = blueprint.name() + ": built but for " + wanting + ", " + tally.placed() + "/" + tally.total() + " blocks";
@@ -1541,34 +1524,6 @@ final class BuildRunner {
     }
 
     /** Within a few blocks of {@code target}, wherever the navigator finds to stand. */
-    /** Whether it stands back from its storage for now, out of sight of it (E-75a): what comes after it has the turn. */
-    boolean waiting(long tick) {
-        return awaited != null && storageWalk.aside(awaited, tick);
-    }
-
-    /**
-     * Its while over, the walk back to the storage it stood back from, by however far other work took it; a few walks that
-     * do not arrive and it goes on as it can.
-     */
-    private Optional<PortalRunCampaign.Task> backToStorage(NativePlayerBody body) {
-        var player = body.entity();
-        long now = player.getServerWorld().getTime();
-        if (awaited == null || storageWalk.aside(awaited, now)) return Optional.empty();
-        double off = Math.sqrt(player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(awaited)));
-        if (backWalks == 0) {
-            KindredMod.LOGGER.info("{} build {}: back to its storage after {} ticks, {} blocks off (E-75a)", player.getGameProfile().getName(),
-                    blueprint.name(), now - awaitedSince, Math.round(off));
-        }
-        if (off > 4.2 && backWalks++ < 3) return Optional.of(near(pos(awaited), "Back to its storage"));
-        awaited = null;
-        return Optional.empty();
-    }
-
-    /** How often it has given up on a sight of its storage since it last had one (fixtures). */
-    int storageGaveUp() {
-        return storageWalk.gaveUp();
-    }
-
     /** A walk ended, with these arguments: if it was the step to a sight of its storage, the next ask judges it (E-75a). */
     boolean walkEnded(Map<String, String> args) {
         return storageWalk.ended(args);

@@ -24,7 +24,7 @@ final class SightWalk {
     private BlockPos sought, stand;
     private final Set<Long> failed = new HashSet<>();
     private final Map<Long, Long> aside = new HashMap<>();
-    private int walks, gaveUp;
+    private int walks;
     private double from;
     private boolean ended;
     private String why = "";
@@ -70,7 +70,6 @@ final class SightWalk {
         if (found.isEmpty()) {
             why = walks < TRIES ? "nowhere in sight of it to stand" : "no sight of it after its walks";
             aside.put(block.asLong(), tick + ASIDE);
-            gaveUp++;
             sought = null;
             KindredMod.LOGGER.info("E-75a: {} gives up {} for sight: {}", player.getGameProfile().getName(), block.toShortString(), why);
             return Optional.empty();
@@ -96,7 +95,6 @@ final class SightWalk {
 
     /** It sees the block: nothing is sought. */
     void seen(BlockPos block) {
-        gaveUp = 0;
         if (block.equals(sought)) {
             sought = null;
             stand = null;
@@ -105,11 +103,6 @@ final class SightWalk {
 
     boolean aside(BlockPos block, long tick) {
         return tick < aside.getOrDefault(block.asLong(), 0L);
-    }
-
-    /** How often it has given up on a sight since it last had one. */
-    int gaveUp() {
-        return gaveUp;
     }
 
     String why() {
