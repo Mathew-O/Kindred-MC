@@ -65,6 +65,8 @@ Every bar is met, none moved. No play was left out or run again. Health at the e
 
 **What would count against it:** any fall from a vine it cut; in the next ten full games a hold of more than 1,200 ticks with a dig refused for a plant in its own cells. It is one ground and one plant: forty plays are forty starts in one pocket.
 
+**The run that reads it:** the one-player reference games (F-26f), with [`marks-0102/read.py`](marks-0102/read.py) over each finished console. It lists every fall within 200 ticks after a plant was brushed off, and every stand of more than 1,200 ticks with digs refused for a plant in the player's own cells. Nothing is compared with e40c22, whose games had three players: **one such fall or stand counts, by itself.** Over e40c22's ten consoles, from before the repair, it finds Echo's stand, in two parts, and no other.
+
 ## Why the hanging guard holds, and F-25c4ii still falls
 
 Two code paths. The guard asks `coverFirst` (`PortalRunCampaign.java:2268`): a dig of a stone is given, and it may turn that dig into a cut of the plant before it. In the air it turns nothing, before this change and with it. In F-25c4ii (#1306) the gather step itself, `gatherFrom` (`PortalRunCampaign.java:8958`), asks for the vine as its own block, "Clear the way to stone", and never asks whether the player hangs on it. `coverFirst` then has nothing to turn.
