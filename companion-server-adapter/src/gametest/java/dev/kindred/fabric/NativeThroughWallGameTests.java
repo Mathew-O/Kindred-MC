@@ -10,6 +10,7 @@ import net.minecraft.item.Items;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -79,6 +80,109 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
             context.assertTrue(f.player().getInventory().count(Items.IRON_INGOT) == 1, "Not yet: " + asked);
             context.assertTrue(asked.size() == 1 && asked.getFirst().startsWith("native_smelt"), "Asked: " + asked);
         });
+    }
+
+    /** A block on the floor before the chest hides its middle, its top's far edge still in view: a person opens it, and so does it. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    public void aChestWithItsMiddleCoveredIsTakenFrom(TestContext context) {
+        takeAt(context, "EdgeTake", f -> { }, at -> {
+            context.getWorld().setBlockState(at, Blocks.CHEST.getDefaultState());
+            context.setBlockState(5, 2, 3, Blocks.STONE);
+        });
+    }
+
+    /** A double chest whose asked half is behind a wall and whose other half is in view: one click opens both. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
+    public void aDoubleChestSeenByItsOtherHalfIsTakenFrom(TestContext context) {
+        // It stands to the south, where the wall hides the asked half and not the other.
+        takeAt(context, "HalfTake", f -> {
+            Vec3d stand = context.getAbsolute(new Vec3d(4.5, 2, 6.5));
+            f.player().refreshPositionAndAngles(stand.x, stand.y, stand.z, -90f, 0f);
+        }, at -> {
+            var half = Blocks.CHEST.getDefaultState().with(net.minecraft.block.ChestBlock.FACING, net.minecraft.util.math.Direction.EAST);
+            context.getWorld().setBlockState(at, half.with(net.minecraft.block.ChestBlock.CHEST_TYPE, net.minecraft.block.enums.ChestType.LEFT), 2);
+            context.getWorld().setBlockState(at.south(), half.with(net.minecraft.block.ChestBlock.CHEST_TYPE, net.minecraft.block.enums.ChestType.RIGHT), 2);
+            for (int z = 0; z <= 4; z++) for (int y = 2; y <= 5; y++) context.setBlockState(5, y, z, Blocks.STONE);
+        });
+    }
+
+    private void takeAt(TestContext context, String name, Consumer<NativePaidSkillsGameTests.Fixture> stand, Consumer<BlockPos> stage) {
+        run(context, false, name, true,
+                (world, at) -> {
+                    stage.accept(at);
+                    ((ChestBlockEntity) world.getBlockEntity(at)).setStack(0, new ItemStack(Items.COBBLESTONE, 3));
+                },
+                f -> {
+                    stand.accept(f);
+                    context.assertTrue(f.runtime.nativeTaskForFixtures(f.source, f.id, "native_take",
+                            Map.of("item", "minecraft:cobblestone", "count", "3")) == 1, "Take requested");
+                },
+                f -> context.assertTrue(f.player().getInventory().count(Items.COBBLESTONE) == 3,
+                        "Cobblestone not taken, eyes " + f.player().getEyePos().subtract(Vec3d.of(context.getAbsolutePos(BlockPos.ORIGIN))) + " / " + f.runtime.nativeActivityStatus(Actor.console(), f.id).work()));
+    }
+
+    /** Left to its own choices, it does not ask again and again for a furnace it cannot see. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    public void leftToItselfItDoesNotAskForAFurnaceBehindAWall(TestContext context) {
+        int[] refused = {0};
+        String[] last = {""};
+        long[] from = {-1};
+        run(context, true, "OwnChoice", false,
+                (world, at) -> {
+                    world.setBlockState(at, Blocks.FURNACE.getDefaultState());
+                    ((AbstractFurnaceBlockEntity) world.getBlockEntity(at)).setStack(2, new ItemStack(Items.IRON_INGOT, 1));
+                },
+                f -> { },
+                f -> {
+                    String work = f.runtime.nativeActivityStatus(Actor.console(), f.id).work();
+                    if (!work.equals(last[0]) && work.contains("out of sight")) refused[0]++;
+                    last[0] = work;
+                    if (from[0] < 0) from[0] = context.getTick();
+                    context.assertTrue(context.getTick() - from[0] >= 300, "Watching: " + work);
+                    context.assertTrue(refused[0] == 0, "Refused " + refused[0] + " times, last: " + work);
+                });
+    }
+
+    /** Hungry, its store's bread behind a wall in reach: it does not stand asking for it. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    public void hungryItDoesNotAskForBreadBehindAWall(TestContext context) {
+        hungry(context, true, "OwnBread");
+    }
+
+    /** The control: the same store in view, and it takes its bread, so the case above does reach the fetch. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 500)
+    public void hungryItTakesBreadInView(TestContext context) {
+        hungry(context, false, "OwnBreadSeen");
+    }
+
+    private void hungry(TestContext context, boolean walled, String name) {
+        int[] refused = {0};
+        String[] last = {""};
+        long[] from = {-1};
+        run(context, walled, name, true,
+                (world, at) -> {
+                    world.setBlockState(at, Blocks.CHEST.getDefaultState());
+                    ((ChestBlockEntity) world.getBlockEntity(at)).setStack(0, new ItemStack(Items.BREAD, 8));
+                },
+                f -> {
+                    f.player().getHungerManager().setFoodLevel(8);
+                    f.player().getHungerManager().setSaturationLevel(0);
+                    context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id,
+                            dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
+                    context.assertTrue(f.runtime.setBases(f.source, true) == 1, "Bases on");
+                },
+                f -> {
+                    String work = f.runtime.nativeActivityStatus(Actor.console(), f.id).work();
+                    if (!work.equals(last[0]) && work.contains("out of sight")) refused[0]++;
+                    last[0] = work;
+                    if (from[0] < 0) from[0] = context.getTick();
+                    String seen = work + " / " + f.runtime.lifeNote(f.id) + " / " + f.runtime.nativeLastResult(f.id);
+                    context.assertTrue(context.getTick() - from[0] >= 300, "Watching: " + seen);
+                    context.assertTrue(refused[0] == 0, "Refused " + refused[0] + " times, last: " + work);
+                    var chest = (ChestBlockEntity) context.getWorld().getBlockEntity(context.getAbsolutePos(TARGET));
+                    context.assertTrue(walled ? chest.getStack(0).getCount() == 8 : chest.getStack(0).getCount() < 8,
+                            "Bread left " + chest.getStack(0).getCount() + " / " + seen);
+                });
     }
 
     private void atFurnace(TestContext context, String name, Runnable walls,
@@ -210,6 +314,8 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         steps.createAndAdd(() -> {
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                     ask.accept(f);
+                    // But for the case that watches its own choices, only what is asked here is done.
+                    if (!name.startsWith("Own")) f.runtime.holdAutonomyForTest(f.id, 2000);
                     asked[0] = context.getTick();
                 })
                 .createAndAdd(() -> context.assertTrue(context.getTick() - asked[0] >= SETTLE, "Settling"))

@@ -4132,7 +4132,7 @@ final class PlayerRuntime {
             entry.cachedCraftingTablePos = workstationInReach(world, eye, Blocks.CRAFTING_TABLE, 4.5);
         }
         if (entry.cachedFurnacePos == null) {
-            entry.cachedFurnacePos = workstationInReach(world, eye, Blocks.FURNACE, 4.5);
+            entry.cachedFurnacePos = workstationInReach(world, eye, Blocks.FURNACE, 4.5, body::seesBlock); // In sight (E-75a).
         }
     }
 
@@ -4144,6 +4144,12 @@ final class PlayerRuntime {
      * nearer (CI on #261: a golden helmet never made from five ingots).
      */
     static BlockPos workstationInReach(ServerWorld world, Vec3d eye, net.minecraft.block.Block block, double reach) {
+        return workstationInReach(world, eye, block, reach, pos -> true);
+    }
+
+    /** As above, of those {@code usable} says it may use: a furnace only in sight (E-75a). */
+    static BlockPos workstationInReach(ServerWorld world, Vec3d eye, net.minecraft.block.Block block, double reach,
+            java.util.function.Predicate<BlockPos> usable) {
         BlockPos center = BlockPos.ofFloored(eye);
         int radius = (int) Math.ceil(reach);
         int vertical = Math.min(radius, 3) + 1;
@@ -4156,7 +4162,7 @@ final class PlayerRuntime {
                     double distSq = eye.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                     if (distSq > bestDistSq) continue;
                     if (!world.isChunkLoaded(pos)) continue;
-                    if (world.getBlockState(pos).isOf(block)) {
+                    if (world.getBlockState(pos).isOf(block) && usable.test(pos)) {
                         bestDistSq = distSq;
                         best = pos.toImmutable();
                     }
@@ -4541,13 +4547,14 @@ final class PlayerRuntime {
         if (entry.cachedFurnacePos != null) {
             if (!world.isChunkLoaded(entry.cachedFurnacePos)
                     || !world.getBlockState(entry.cachedFurnacePos).isOf(Blocks.FURNACE)
-                    || player.getEyePos().squaredDistanceTo(entry.cachedFurnacePos.getX() + 0.5, entry.cachedFurnacePos.getY() + 0.5, entry.cachedFurnacePos.getZ() + 0.5) > 20.25) {
+                    || player.getEyePos().squaredDistanceTo(entry.cachedFurnacePos.getX() + 0.5, entry.cachedFurnacePos.getY() + 0.5, entry.cachedFurnacePos.getZ() + 0.5) > 20.25
+                    || !body.seesBlock(entry.cachedFurnacePos)) {
                 entry.cachedFurnacePos = null;
                 attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
             }
         }
         if (entry.cachedFurnacePos == null) {
-            var found = body.findNearbyBlock(Blocks.FURNACE, 4.5);
+            var found = java.util.Optional.ofNullable(workstationInReach(world, player.getEyePos(), Blocks.FURNACE, 4.5, body::seesBlock));
             if (found.isPresent()) {
                 entry.cachedFurnacePos = found.get();
                 attentionScheduler.invalidate(entry.data.id(), WorkKind.ROUTINE_GOALS);
@@ -5534,7 +5541,8 @@ final class PlayerRuntime {
         boolean hasPlacedFurnace = false;
         if (furnacePos != null) {
             if (world.isChunkLoaded(furnacePos) && world.getBlockState(furnacePos).isOf(Blocks.FURNACE)
-                    && player.getEyePos().squaredDistanceTo(furnacePos.getX() + 0.5, furnacePos.getY() + 0.5, furnacePos.getZ() + 0.5) <= 20.25) {
+                    && player.getEyePos().squaredDistanceTo(furnacePos.getX() + 0.5, furnacePos.getY() + 0.5, furnacePos.getZ() + 0.5) <= 20.25
+                    && body.seesBlock(furnacePos)) {
                 hasPlacedFurnace = true;
             } else {
                 entry.cachedFurnacePos = null;
@@ -8293,6 +8301,8 @@ final class PlayerRuntime {
         if (player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(storage)) > 4.2 * 4.2) {
             return java.util.Optional.of(PortalRunCampaign.go(storage, 2.5, false, "To its storage for " + name));
         }
+        // In reach and out of sight (E-75a): no take that would be refused again and again; it gets food another way.
+        if (!NativePlayerBody.seen(world, player.getEyePos(), storage, net.minecraft.block.ShapeContext.of(player))) return java.util.Optional.empty();
         int each = best.get(DataComponentTypes.FOOD).nutrition(), held = 0;
         for (int slot = 0; slot < chest.size(); slot++) if (chest.getStack(slot).isOf(best.getItem())) held += chest.getStack(slot).getCount();
         int short_ = dev.kindred.core.survival.LifeFirst.FULL + dev.kindred.core.survival.LifeFirst.RESERVE - has;
@@ -23714,7 +23724,7 @@ final class PlayerRuntime {
                 entry.setup.storage().position().y(),
                 entry.setup.storage().position().z());
         if (!world.isChunkLoaded(chestPos)) return;
-        if (player.getEyePos().squaredDistanceTo(chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5) > 20.25) {
+        if (player.getEyePos().squaredDistanceTo(chestPos.getX() + 0.5, chestPos.getY() + 0.5, chestPos.getZ() + 0.5) > 20.25 || !body.seesBlock(chestPos)) { // Not a chest it cannot see (E-75a).
             return;
         }
         for (ServerPlayerEntity human : world.getPlayers()) {

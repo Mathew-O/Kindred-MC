@@ -7355,6 +7355,8 @@ final class PortalRunCampaign {
             cookBetween = Long.MIN_VALUE;
             cookLit = tick;
         }
+        // Set aside for want of a sight of it (E-75a): the cooking is let go, or it would stand by it asking nothing.
+        if (lastTick < furnaceAside.getOrDefault(cookAt.asLong(), 0L)) return cookOver(dev.kindred.core.survival.CookFirst.End.LET_GO, "no sight of its furnace", tick);
         if (!(world.getBlockEntity(cookAt) instanceof AbstractFurnaceBlockEntity furnace)) {
             if (player.getInventory().count(Items.FURNACE) > 0) {
                 if (cookIn > 0) return cookOver(dev.kindred.core.survival.CookFirst.End.COOKED, "", tick);
@@ -8657,7 +8659,7 @@ final class PortalRunCampaign {
         if (!use.skill().equals("native_smelt")) return Optional.of(use);
         if (lastTick < furnaceAside.getOrDefault(station.asLong(), 0L)) return Optional.empty();
         var world = player.getServerWorld();
-        if (seenFrom(world, player.getEyePos(), station, net.minecraft.block.ShapeContext.of(player))) {
+        if (NativePlayerBody.seen(world, player.getEyePos(), station, net.minecraft.block.ShapeContext.of(player))) {
             if (station.equals(furnaceSought)) furnaceSought = null;
             return Optional.of(use);
         }
@@ -8695,7 +8697,7 @@ final class PortalRunCampaign {
                     || furnaceStandsFailed.contains(cell.asLong())) continue;
             Vec3d eyes = Vec3d.ofBottomCenter(cell).add(0, 1.62, 0);
             if (eyes.squaredDistanceTo(Vec3d.ofCenter(station)) > 4.0 * 4.0
-                    || !seenFrom(world, eyes, station, net.minecraft.block.ShapeContext.absent())) continue;
+                    || !NativePlayerBody.seen(world, eyes, station, net.minecraft.block.ShapeContext.absent())) continue;
             double d = cell.getSquaredDistance(player.getBlockPos());
             if (d < best) {
                 best = d;
@@ -8714,22 +8716,6 @@ final class PortalRunCampaign {
         return Optional.of(go(stand, 0.5, false, "Walk to where its furnace is in sight"));
     }
 
-    /** Whether some part of {@code block} is seen from {@code eyes}: its middle, or a face turned that way, as mining asks. */
-    private static boolean seenFrom(ServerWorld world, Vec3d eyes, BlockPos block, net.minecraft.block.ShapeContext shapes) {
-        Vec3d middle = Vec3d.ofCenter(block);
-        var points = new java.util.ArrayList<Vec3d>();
-        points.add(middle);
-        for (Direction face : Direction.values()) {
-            Vec3d point = middle.add(face.getOffsetX() * 0.45, face.getOffsetY() * 0.45, face.getOffsetZ() * 0.45);
-            if (point.subtract(eyes).dotProduct(Vec3d.of(face.getVector())) < 0) points.add(point);
-        }
-        for (Vec3d point : points) {
-            var hit = world.raycast(new net.minecraft.world.RaycastContext(eyes, point, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
-                    net.minecraft.world.RaycastContext.FluidHandling.NONE, shapes));
-            if (hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(block)) return true;
-        }
-        return false;
-    }
 
     /**
      * Break the nearest seen block of a kind, walking into reach first and clearing whatever blocks the view

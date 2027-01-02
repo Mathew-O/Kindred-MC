@@ -1682,7 +1682,9 @@ final class NativePlayerBody implements BodyAdapter {
             }
             furnacePos = targetPos;
         } else {
-            var found = findNearbyBlock(Blocks.FURNACE, 4.5);
+            // One it sees before one it doesn't (E-75a); with none in sight the use says why.
+            var found = Optional.ofNullable(PlayerRuntime.workstationInReach(world, player.getEyePos(), Blocks.FURNACE, 4.5, this::seesBlock))
+                    .or(() -> findNearbyBlock(Blocks.FURNACE, 4.5));
             if (found.isEmpty()) return Optional.empty();
             furnacePos = found.get();
         }
@@ -3141,12 +3143,57 @@ final class NativePlayerBody implements BodyAdapter {
     }
 
     /**
-     * Whether the eyes have a line to some part of the block, as mining asks of it ({@code canMine}'s sight): a furnace
-     * or a chest behind a wall is not used, however close (E-75a).
+     * Whether the eyes see some part of a block it means to open or use: a furnace or a chest behind a wall is not used,
+     * however close (E-75a).
      */
     boolean seesBlock(BlockPos target) {
         requireThread();
-        return player.getServerWorld().isChunkLoaded(target) && aimPoint(target) != null;
+        return seen(player.getServerWorld(), player.getEyePos(), target, net.minecraft.block.ShapeContext.of(player));
+    }
+
+    /**
+     * Whether some part of {@code target} is seen from {@code eyes}: points over its own shape, on the faces turned that
+     * way, so that a chest's edge past a corner counts; a double chest by either of its halves, as one click opens both.
+     */
+    static boolean seen(ServerWorld world, Vec3d eyes, BlockPos target, net.minecraft.block.ShapeContext shapes) {
+        if (!world.isChunkLoaded(target)) return false;
+        if (seenAlone(world, eyes, target, shapes)) return true;
+        BlockState state = world.getBlockState(target);
+        if (!(state.getBlock() instanceof net.minecraft.block.ChestBlock)
+                || state.get(net.minecraft.block.ChestBlock.CHEST_TYPE) == net.minecraft.block.enums.ChestType.SINGLE) return false;
+        BlockPos other = target.offset(net.minecraft.block.ChestBlock.getFacing(state));
+        return world.isChunkLoaded(other) && world.getBlockState(other).isOf(state.getBlock()) && seenAlone(world, eyes, other, shapes);
+    }
+
+    private static boolean seenAlone(ServerWorld world, Vec3d eyes, BlockPos target, net.minecraft.block.ShapeContext shapes) {
+        var shape = world.getBlockState(target).getOutlineShape(world, target);
+        if (shape.isEmpty()) return false;
+        var box = shape.getBoundingBox().offset(target);
+        Vec3d middle = box.getCenter();
+        if (meets(world, eyes, middle, target, shapes)) return true;
+        double[] half = {box.getLengthX() / 2, box.getLengthY() / 2, box.getLengthZ() / 2};
+        for (Direction face : Direction.values()) {
+            int axis = face.getAxis().ordinal();
+            int out = face.getDirection().offset();
+            double[] at = {middle.x, middle.y, middle.z};
+            double[] from = {eyes.x, eyes.y, eyes.z};
+            // Just inside the face, and only a face the eyes are in front of.
+            if ((from[axis] - (at[axis] + out * half[axis])) * out <= 0) continue;
+            at[axis] += out * (half[axis] - 0.01);
+            int u = (axis + 1) % 3, v = (axis + 2) % 3;
+            for (double a : new double[]{0, -0.8, 0.8}) for (double b : new double[]{0, -0.8, 0.8}) {
+                double[] point = at.clone();
+                point[u] += a * half[u];
+                point[v] += b * half[v];
+                if (meets(world, eyes, new Vec3d(point[0], point[1], point[2]), target, shapes)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean meets(ServerWorld world, Vec3d eyes, Vec3d point, BlockPos target, net.minecraft.block.ShapeContext shapes) {
+        var hit = world.raycast(new RaycastContext(eyes, point, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, shapes));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(target);
     }
 
     private boolean canMine(BlockPos target) {
