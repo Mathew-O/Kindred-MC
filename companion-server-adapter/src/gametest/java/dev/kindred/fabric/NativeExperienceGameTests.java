@@ -144,6 +144,9 @@ public final class NativeExperienceGameTests implements FabricGameTest {
                 .createAndAdd(() -> f.established(context))
                 .createAndAdd(() -> {
                     f.player().getInventory().setStack(9, new ItemStack(Items.IRON_CHESTPLATE));
+                    // Hurt and too hungry to heal, with nothing to eat or to fight with (F-26e3).
+                    f.player().setHealth(10);
+                    f.player().getHungerManager().setFoodLevel(12);
                     context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
                     tap[0] = record(f, "staged_choice");
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
@@ -163,6 +166,12 @@ public final class NativeExperienceGameTests implements FabricGameTest {
                             "What was chosen and whose it was: " + both);
                     context.assertTrue(choice.get("goal_from").getAsString().equals("assigned") && choice.get("label_rule").getAsString().equals("v2") && choice.get("others").getAsString().equals("not_evaluated"), "By which rule: " + both);
                     context.assertTrue(starts.stream().noneMatch(e -> e.get("intention").getAsString().equals("project:other")), "Every start has a kind: " + starts);
+                    var needs = choice.getAsJsonObject("needs");
+                    context.assertTrue(needs != null && Math.abs(needs.get("food").getAsDouble() - 0.75) < 0.01 && needs.get("defence").getAsDouble() >= 0.29
+                            && needs.get("past").isJsonNull() && needs.get("source").getAsString().equals("own_state") && needs.get("for").getAsString().equals("self"),
+                            "Its needs from its state, beside the start: " + both);
+                    context.assertTrue(events.stream().anyMatch(e -> e.get("kind").getAsString().equals("checkpoint") && e.get("privileged").isJsonObject()
+                            && e.getAsJsonObject("privileged").has("needs")), "And apart from its starts: " + events);
                     context.assertTrue(!chosen.equals("chore:equip") || events.stream().anyMatch(e -> e.get("kind").getAsString().equals("outcome")
                             && !e.get("outcomeOf").isJsonNull() && e.get("outcomeOf").getAsLong() == both.get("sequence").getAsLong()
                             && e.get("result").getAsString().equals("completed")), "And how it ended: " + events);

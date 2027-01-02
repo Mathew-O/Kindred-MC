@@ -19821,6 +19821,25 @@ final class PlayerRuntime {
         runObserver = observer == null ? RunObserver.NONE : observer;
     }
 
+    /** A goal player's needs from its own state (F-26e3), for the record alone. */
+    private dev.kindred.core.experience.Facts needs(Entry entry) {
+        if (entry.nativeBody == null || !entry.nativeBody.connected()) return null;
+        var player = entry.nativeBody.entity();
+        boolean bed = false, armed = false;
+        for (int slot = 0; slot < player.getInventory().size(); slot++) {
+            var stack = player.getInventory().getStack(slot);
+            if (stack.isIn(ItemTags.BEDS)) bed = true;
+            if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) armed = true;
+        }
+        var spawn = player.getSpawnPointPosition();
+        if (spawn != null && player.getSpawnPointDimension() == player.getServerWorld().getRegistryKey() && spawn.isWithinDistance(player.getBlockPos(), 64)) bed = true;
+        return dev.kindred.core.experience.Facts.builder()
+                .put("food", dev.kindred.core.experience.WantNeeds.food(player.getHealth(), player.getMaxHealth(), player.getHungerManager().getFoodLevel()))
+                .put("night", dev.kindred.core.experience.WantNeeds.night(player.getServerWorld().getTimeOfDay(), bed))
+                .put("defence", dev.kindred.core.experience.WantNeeds.defence(armed, experience.threatenedToday(entry.data.id(), server.getTicks())))
+                .unknown("past").token("for", "self").token("source", "own_state").build();
+    }
+
     /** What the record of a choice is told besides the candidates (F-26e1). Read only for the record. */
     private ExperienceTap.Standing standing(Entry entry, NativeTaskCandidate chosen) {
         var goal = goalOf(entry);
@@ -19844,7 +19863,7 @@ final class PlayerRuntime {
         };
         var campaign = entry.campaign;
         return new ExperienceTap.Standing(from, asked, open, campaign == null ? null : campaign.givenPurpose(),
-                purpose -> campaign == null ? null : campaign.endOfPurpose(purpose));
+                purpose -> campaign == null ? null : campaign.endOfPurpose(purpose), goal == dev.kindred.core.survival.SurvivalGoal.NONE ? null : needs(entry));
     }
 
     /** What the players' fights and recoveries are recorded with from now on (F-26e), its own to close; null for nothing. */
