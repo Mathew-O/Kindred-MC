@@ -6,7 +6,7 @@ import {
   type Player,
   type Stats,
   labels,
-  names,
+  roster,
   fmt,
   failures,
   priority,
@@ -61,8 +61,11 @@ export function Players({ b, stages }: Props) {
   const [compareTeam, setCompareTeam] = useState(false);
   const [seed, setSeed] = useState(b.worlds[0].seed),
     w = b.worlds.find((x) => x.seed === seed)!;
-  const [name, set] = useState(Object.keys(w.players)[0]),
+  const team = roster([w]);
+  const [chosen, set] = useState(team[0]),
+    name = team.includes(chosen) ? chosen : team[0],
     p = w.players[name];
+  const together = compareTeam && team.length > 1;
   const measures: [string, (a: Player) => string | number | undefined][] = [
     ["Furthest milestone", (a) => labels[a.furthestIndex ?? -1]],
     ["Deaths", (a) => a.deaths],
@@ -93,15 +96,17 @@ export function Players({ b, stages }: Props) {
           />
         }
       >
-        <button
-          className="compare-team"
-          aria-pressed={compareTeam}
-          onClick={() => setCompareTeam(!compareTeam)}
-        >
-          {compareTeam ? "Show individual details" : "Compare team"}
-        </button>
+        {team.length > 1 && (
+          <button
+            className="compare-team"
+            aria-pressed={together}
+            onClick={() => setCompareTeam(!together)}
+          >
+            {together ? "Show individual details" : "Compare team"}
+          </button>
+        )}
         <div className="roster">
-          {names.map((n) => (
+          {team.map((n) => (
             <button
               key={n}
               aria-pressed={name === n}
@@ -117,7 +122,7 @@ export function Players({ b, stages }: Props) {
           ))}
         </div>
       </Panel>
-      {!compareTeam && p && (
+      {!together && p && (
         <div className="split">
           <Panel
             title={name + " · milestone timeline"}
@@ -155,17 +160,17 @@ export function Players({ b, stages }: Props) {
           </Panel>
         </div>
       )}
-      {compareTeam && (
+      {together && (
         <Panel
           title="Team comparison"
-          description="Side-by-side outcomes and activity counters for all three players in the selected world."
+          description="Side-by-side outcomes and activity counters for every player in the selected world."
           cls="team-compare"
         >
           <Table
-            heads="Measurement|Kindred|Sol|Echo"
+            heads={["Measurement", ...team].join("|")}
             rows={measures.map(([k, f]) => [
               k,
-              ...names.map((n) => (w.players[n] ? f(w.players[n]) : "—")),
+              ...team.map((n) => f(w.players[n])),
             ])}
           />
           <p>
@@ -175,7 +180,7 @@ export function Players({ b, stages }: Props) {
           </p>
         </Panel>
       )}
-      {!compareTeam && p && (
+      {!together && p && (
         <Panel
           title={name + " · recorded events"}
           description="Chronological log of deaths, stuck spells and nearby context for diagnosing what happened."
@@ -204,7 +209,7 @@ export function Progress({ b, history, stages }: Props) {
             label="Scope"
             value={who}
             set={set}
-            items={["Team", ...names]}
+            items={["Team", ...roster(b.worlds)]}
           />
         }
       >
@@ -380,8 +385,8 @@ export function Failures({ b, history }: Props) {
           <div>
             <h3>{group} observations · matching batches</h3>
             <p className="chart-note">
-              Total filtered incidents across recent comparable batches. Downward
-              trends mean fewer problems.
+              Total filtered incidents across recent comparable batches.
+              Downward trends mean fewer problems.
             </p>
             <Chart
               color={colors[2]}

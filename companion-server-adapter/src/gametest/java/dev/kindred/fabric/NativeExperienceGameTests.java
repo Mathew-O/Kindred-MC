@@ -133,6 +133,110 @@ public final class NativeExperienceGameTests implements FabricGameTest {
                 .completeIfSuccessful();
     }
 
+    /** Two things on offer at once, a step of the goal it was given and armour to put on: the start says both, and whose it was (F-26e1). */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceChoice", tickLimit = 420)
+    public void aStartIsRecordedWithWhatElseWasOnOffer(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 410);
+        ExperienceTap[] tap = new ExperienceTap[1];
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Chooser"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    f.player().getInventory().setStack(9, new ItemStack(Items.IRON_CHESTPLATE));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    tap[0] = record(f, "staged_choice");
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                })
+                .createAndAdd(() -> context.assertTrue(!f.player().getInventory().getArmorStack(2).isEmpty()
+                        && !f.runtime.nativeActivityStatus(Actor.console(), f.id).work().contains("native_equip"), "The chestplate put on, and the step over"))
+                .createAndAdd(() -> {
+                    var events = readBack(context, f, tap[0], "Chooser");
+                    var starts = events.stream().filter(e -> e.get("kind").getAsString().equals("decision") && e.get("privileged").isJsonObject()
+                            && e.getAsJsonObject("privileged").has("choice")).toList();
+                    var both = starts.stream().filter(e -> actions(e).containsAll(List.of("goal:step", "chore:equip"))).findFirst().orElse(null);
+                    context.assertTrue(both != null, "A start with both on offer: " + events);
+                    var choice = both.getAsJsonObject("privileged").getAsJsonObject("choice");
+                    String chosen = both.get("intention").getAsString(), source = choice.get("source").getAsString();
+                    context.assertTrue(chosen.equals("chore:equip") && source.equals("ranked_first") && both.get("goalOrigin").getAsString().equals("unknown")
+                            || chosen.equals("goal:step") && source.equals("assigned") && both.get("goalOrigin").getAsString().equals("assigned"),
+                            "What was chosen and whose it was: " + both);
+                    context.assertTrue(choice.get("goal_from").getAsString().equals("assigned") && choice.get("label_rule").getAsString().equals("v2") && choice.get("others").getAsString().equals("not_evaluated"), "By which rule: " + both);
+                    context.assertTrue(starts.stream().noneMatch(e -> e.get("intention").getAsString().equals("project:other")), "Every start has a kind: " + starts);
+                    context.assertTrue(!chosen.equals("chore:equip") || events.stream().anyMatch(e -> e.get("kind").getAsString().equals("outcome")
+                            && !e.get("outcomeOf").isJsonNull() && e.get("outcomeOf").getAsLong() == both.get("sequence").getAsLong()
+                            && e.get("result").getAsString().equals("completed")), "And how it ended: " + events);
+                    // The whole shard in the log, for the readers outside the game (experience.py, choice_labels.py).
+                    try {
+                        Files.readAllLines(f.directory.resolve(ExperienceRecorder.FOLDER).resolve("fixture-00000.jsonl")).forEach(line -> KindredMod.LOGGER.info("F-26e1 shard: {}", line));
+                    } catch (IOException failure) {
+                        throw new RuntimeException(failure);
+                    }
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    private static List<String> actions(JsonObject decision) {
+        return decision.getAsJsonArray("candidates").asList().stream().map(c -> c.getAsJsonObject().get("action").getAsString()).toList();
+    }
+
+    /** The same shut-in player with and without a recording; the two step lines in the log are compared outside the game (F-26e1). */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceStepsOff", tickLimit = 900)
+    public void shutInItsCellUnrecordedItsStepsAreThese(TestContext context) {
+        steps(context, false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceStepsOn", tickLimit = 900)
+    public void shutInItsCellRecordedItsStepsAreThese(TestContext context) {
+        steps(context, true);
+    }
+
+    /**
+     * A player in a cell of bedrock one block wide, with a goal and a chestplate to put on, so that it cannot wander: for
+     * 600 ticks, each change of what it is at, with places and counts taken out, in order.
+     */
+    private static void steps(TestContext context, boolean recorded) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 880);
+        ExperienceTap[] tap = new ExperienceTap[1];
+        var steps = new java.util.ArrayList<String>();
+        long[] from = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Shutin"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    var at = f.player().getBlockPos();
+                    for (var cell : net.minecraft.util.math.BlockPos.iterate(at.add(-1, -1, -1), at.add(1, 2, 1))) {
+                        if (cell.getX() != at.getX() || cell.getZ() != at.getZ() || cell.getY() < at.getY() || cell.getY() > at.getY() + 1) {
+                            world.setBlockState(cell, net.minecraft.block.Blocks.BEDROCK.getDefaultState());
+                        }
+                    }
+                    f.player().refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+                    f.player().getInventory().setStack(9, new ItemStack(Items.IRON_CHESTPLATE));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    if (recorded) tap[0] = record(f, "staged_cell");
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    from[0] = world.getTime();
+                })
+                .createAndAdd(() -> {
+                    var status = f.runtime.nativeActivityStatus(Actor.console(), f.id).work().replaceAll("-?[0-9]+", "n");
+                    if (steps.isEmpty() || !steps.get(steps.size() - 1).equals(status)) steps.add(status);
+                    context.assertTrue(context.getWorld().getTime() - from[0] >= 600, "Still at it");
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(!f.player().getInventory().getArmorStack(2).isEmpty(), "It chose and did something: " + steps);
+                    KindredMod.LOGGER.info("F-26e1 steps {}: {}", recorded ? "on" : "off", String.join(" > ", steps));
+                    if (tap[0] != null) tap[0].close();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** With no one asking for a recording there is none, nor a folder for one. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceOff", tickLimit = 420)
     public void unaskedNothingIsRecorded(TestContext context) {
