@@ -46,6 +46,7 @@ Set CHROMIUM to a local Chromium executable if required. Set SHOTS to a director
 
 ## Goals tab and plain-English presentation
 
+* Tests of what a page shows read `dashboard/tests/batches.json`, three measured batches kept fixed: two of a team and one of one player. Only the walk through every page (`Production Pages navigation`) reads the newest collection, so a batch that breaks a page still stops the deploy.
 * `tools/dashboard/goals.py` generates `dashboard/public/goals.json` directly from the authoritative checklist (`docs/feature-spec.md`), `release-manifest.json`, verified `docs/evidence/` files and the latest complete earned batch in `dashboard/public/data.json`. `tools/dashboard/goals_map.json` only maps the nine research and engineering categories (`01`–`09`) to canonical feature IDs; it does not duplicate statuses, percentages or achievements.
 * Behavioral research objectives (`01`–`08`) and engineering foundations (`09`) are counted separately. Survival progression benchmarks (`08`) are marked subordinate to open-ended autonomy. Percentages count unique checked checklist items divided by mapped items — never an arbitrary autonomy score. Output is validated against `tools/dashboard/goals.schema.json`.
 * `dashboard-deploy.yml` runs `goals.py` in `collect` and passes `goals.json` via the `normalized` artifact without committing it to `dashboard-data`. `build.yml` runs `goals.py` before PR Playwright checks.
