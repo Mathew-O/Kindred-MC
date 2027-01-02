@@ -58,9 +58,9 @@ Steps that touch one of these are posted on the board before they start.
 - One brain, one `ActionArbiter`, one way of being admitted to act. The native body stays the supported one.
 - No evasion of any kind: no bypass of anti-cheat, no hidden identity, no rejoining after a kick or a ban ([proposal](../proposals/experiential-learning.md#two-deployment-paths)).
 
-## Rule wording, waiting for the owner
+## Rule wording, approved by the owner
 
-Nothing in the contract or the manifest has been changed.
+Approved 2027-01-02, said to Engineering directly (as Engineering reports it). The contract and the manifest carry the "Proposed" column.
 
 | Rule | Today | Proposed |
 | --- | --- | --- |

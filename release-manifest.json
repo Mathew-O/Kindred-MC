@@ -4,7 +4,7 @@
   "version": "0.1.0-SNAPSHOT",
   "stage": "AI-player architecture development; native player and playthrough qualification pending",
   "decisions": {
-    "D1": "Server installation required; client mod optional. Ordinary-client compatibility remains a qualification target.",
+    "D1": "Server installation required for the native body, which stays the supported one; client mod optional. A client body that needs no installation is research (E-75), on our own test servers only until the owner says otherwise. Ordinary-client compatibility remains a qualification target.",
     "D2": "Fabric on Minecraft Java 1.21.1; selected as initial bounded target",
     "D3": "Optional Claude/OpenAI APIs with operator-supplied keys; disabled by default. A Claude strategist for goals (F-19b, Anthropic Java SDK) can be switched on through the server's environment; the SDK is on the development classpath only, not yet in the release jar. No Jev or mandatory hosted orchestration.",
     "D4": "Autonomous block edits are off by default; a missing edits.properties means off. With them off an AI player still keeps itself alive without changing a block: it eats, steps out of fire, lava and deep water and away from a creeper, and defends itself from a mob that is on it. An operator may record the roaming-edit policy with /aiplayer edits on: survival breaking and placing where the player itself may edit, never containers or block entities other than its own empty furnace, never spawn-protected blocks, never a lava-releasing break.",
