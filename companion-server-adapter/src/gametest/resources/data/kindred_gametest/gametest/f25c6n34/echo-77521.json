@@ -4114,6 +4114,5 @@
     "[08:09:06] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight zombie]",
     "[08:09:06] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight zombie]",
     "[08:09:07] [Server thread/INFO]: Echo native_lava_escape CANCELLED: The player died [from evaluateEssentialSurvivalCandidates:4813]"
-  ],
-  "dryTicks": 80
+  ]
 }
