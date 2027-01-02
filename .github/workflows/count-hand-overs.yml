@@ -17,7 +17,7 @@ jobs:
         part: [0, 1, 2, 3, old]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.part == 'old' && '2498ac19d77f21540f59ac58a9e07c9d42edaef8' || 'b05307add86d17bba345e3d035f3eccc4762d734' }}"}
+        with: {ref: "${{ matrix.part == 'old' && '8e33f8a8fc97ccfd6d86c5b726ee8a5b3de5ccbe' || '56182cefadd322f2523f7ba6c03e909b2e1b6e5a' }}"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
