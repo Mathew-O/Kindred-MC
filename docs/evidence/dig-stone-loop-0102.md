@@ -108,3 +108,16 @@ Main's hollows are brought to 20 by ten further runs of a copy of the class hold
 | G4 | Every cell dug, printed | natural ground off the build's site; none under the build, none of its own blocks, none next to its walls |
 
 **A fault found in the code before these plays.** `offWalkFailedFrom` was set by any walk not completed, and a walk broken off by a threat or a meal also ends so: an interrupted builder in a hollow would have climbed on coming back. It is now set only where the walk found no walkable route. The 240 shaft plays stand: all 480 of their failed walks read `No walkable route`, so a walk that fails by itself is not touched. The suite's 20 plays of each shaft start again on the new code.
+
+### The second count
+
+2027-01-02, [run 53288768906](https://github.com/Mathew-O/Kindred-MC/actions/runs/53288768906), `bd1da83f`, the five suite cases 20 times each.
+
+| # | Result | Met |
+| --- | --- | --- |
+| G1 | The climb after a failed walk ran in 0 of 40 hollow plays; it ran in 60 of 60 shaft plays, so the line is read | yes |
+| G2 | Built 40 of 40 | yes |
+| G3 | Middle ticks 252 against 235 (1.07) one deep, 277.5 against 300.5 (0.92) two deep | yes |
+| G4 | Dug, one deep: `-6,-1,-1` `-7,-1,-1` `-7,-1,0` `-8,-1,0` `-9,-1,0`. Two deep: `-4,-1,0` `-6,-1,0..2` `-7,-1,0..2` `-8,-1,0..2` `-9,-1,0`. All the ground's top course (y -1), 4 to 9 west of the build; none under or beside the wall, none of its own blocks; placed, only the three wall blocks | yes |
+
+The three shafts passed 20 of 20 each. With the first count's plays, each of the five suite cases has 40 of 40.
