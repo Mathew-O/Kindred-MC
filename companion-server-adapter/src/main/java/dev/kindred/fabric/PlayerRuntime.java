@@ -245,6 +245,8 @@ final class PlayerRuntime {
     private final dev.kindred.core.rescue.RescueRecipes rescueBook;
     /** Told, beside the log, of deaths and ended tasks (F-26's evaluation run listens); no one by default. */
     private RunObserver runObserver = RunObserver.NONE;
+    /** What records the players' fights and recoveries as experience (F-26e); null, as it is unless asked for, for nothing. */
+    private ExperienceTap experience;
     /** Its players' deaths kept as replays (F-27), when the mod turns it on; none by default. */
     private DeathReplays replays;
     private final NativePlayerSaves.Reader nativeSaveReader;
@@ -2920,6 +2922,7 @@ final class PlayerRuntime {
                                 new WeaponKept(entry, task), actor == null ? Actor.console() : actor, taskId, java.util.Optional.empty());
                         if (own) entry.ownStarts++;
                         entry.lastRunnerState = SkillRunner.State.RUNNING;
+                        if (experience != null) experience.started(entry.data.id(), taskId, skill, server.getTicks());
                         entry.blocker = "Running " + skill + " under one acknowledged activity slice.";
                         offeredAgain(entry, skill);
                         persist(entry);
@@ -3092,6 +3095,7 @@ final class PlayerRuntime {
      * dropped it. Its decision loop saw it accepted, and a goal that offers it again each tick would stand still unsaid (F-25c4m).
      */
     private void dispatchDropped(Entry entry, String skill, String gates) {
+        if (experience != null) experience.refused(entry.data.id(), server.getTicks());
         if (server.getTicks() - entry.lastDropReportTick < STALL_TICKS) return;
         entry.lastDropReportTick = server.getTicks();
         KindredMod.LOGGER.info("{} {} dropped before it ran: {}", entry.data.displayName(), skill, gates);
@@ -9955,6 +9959,8 @@ final class PlayerRuntime {
                     match.map(other -> "chose " + other.skill() + " " + other.arguments() + " instead").orElse("the choice matched no candidate"));
             if (match.isPresent()) {
                 NativeTaskCandidate candidateToDispatch = match.get();
+                if (experience != null) experience.decided(entry.data.id(), entry.data.displayName(), entry.lastTacticalObservation, taskCandidates,
+                        candidateToDispatch, goalOf(entry), entry.goal, entry.goalChosen, server.getTicks());
                 bindBodyBlockScanBudget(body);
                 if (!validateCandidateStillExecutable(entry, body, candidateToDispatch)) {
                     netheriteUnsent(entry, taskCandidates, "no longer executable");
@@ -9991,6 +9997,7 @@ final class PlayerRuntime {
                         entry.dispatchingForBuild = false;
                     }
                     if (res != 1) netheriteUnsent(entry, taskCandidates, "refused: " + entry.blocker);
+                    if (res != 1 && experience != null) experience.refused(entry.data.id(), server.getTicks());
                     if (res == 1 && chosen.id().equals(entry.tacticalRetreatTaskId)) entry.lastTacticalRetreatTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.barricadeTaskId)) entry.lastBarricadeTick = server.getTicks();
                     if (res == 1 && chosen.id().equals(entry.attentionTaskId)) entry.attendedAt = entry.addressedAt;
@@ -11050,6 +11057,8 @@ final class PlayerRuntime {
             if (watch != null) entry.decided(server.getTicks(), entry.skillId + " " + state + entry.runner.reason().map(r -> ": " + r).orElse("")
                     + (label.isEmpty() ? "" : " [" + label + "]"));
             runObserver.ended(entry.data.displayName(), entry.skillId, state.name(), label);
+            if (experience != null) experience.ended(entry.data.id(), entry.data.displayName(), entry.skillId, state, server.getTicks(),
+                    entry.nativeBody == null ? null : entry.nativeBody.entity());
             if ("native_bridge".equals(entry.skillId) && (state == SkillRunner.State.COMPLETED || state == SkillRunner.State.BLOCKED)) {
                 var report = entry.runner.lastProgress();
                 try {
@@ -19750,6 +19759,12 @@ final class PlayerRuntime {
     void observeRun(RunObserver observer) {
         requireThread();
         runObserver = observer == null ? RunObserver.NONE : observer;
+    }
+
+    /** What the players' fights and recoveries are recorded with from now on (F-26e), its own to close; null for nothing. */
+    void recordExperience(ExperienceTap tap) {
+        requireThread();
+        experience = tap;
     }
 
     /**

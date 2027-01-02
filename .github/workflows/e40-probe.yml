@@ -59,6 +59,10 @@ on:
         description: The run ID of an earlier batch whose jar to use, built from the same commit (empty builds it)
         required: false
         default: ''
+      experience:
+        description: Record the players' fights and recoveries (F-26e), off unless ticked
+        type: boolean
+        default: false
       keep_world:
         description: Keep each seed's world (run.py --keep-world), as an artifact of its own
         type: boolean
@@ -283,6 +287,7 @@ jobs:
           POLICY: ${{ inputs.policy }}
           MEMORY: ${{ inputs.memory }}
           SPARK: ${{ inputs.spark }}
+          EXPERIENCE: ${{ inputs.experience && '--experience' || '' }}
         run: |
           set -euo pipefail
           # The Fabric API where run.py looks for it: Gradle's cache, which this job has not filled.
@@ -309,7 +314,7 @@ jobs:
                     --console-on "Done \\(=>spark profiler start $([ "$SPARK" = over-200 ] && echo '--only-ticks-over 200 ' || true)--timeout 21600"
                     --console-on 'Evaluation run: thinking at tick 72000:=>spark profiler stop --save-to-file')
           fi
-          python3 tools/eval/run.py --view "${CAPTURE:-off}" --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP
+          python3 tools/eval/run.py --view "${CAPTURE:-off}" --jar jar/kindred-mc-*.jar --name "$BUILD" "${which[@]}" --scenario "$SCENARIO" --timeout 19800 $KEEP $EXPERIENCE
       - name: Separate recordings from scoring artifacts
         if: always() && env.CAPTURE != ''
         continue-on-error: true
