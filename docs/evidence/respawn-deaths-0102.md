@@ -280,11 +280,20 @@ These worlds have been looked at, so this tests the repair and not general play.
 | All | 465 | 24 | 374 of 460 | **1 of 19** | 3.2% |
 
 - **No bar against it was met.** But both my figures were far off: 1 short life where I expected about 90, and 3% walking where I expected 15%.
-- **It lives, and does nothing with it.** It was idle in 96.6% of samples (94.4% in the baseline). No first log, tool or project, as expected. The missing goal is the next fault.
+- **It lives, and does nothing with it.** It was idle in 96.6% of samples (94.4% in the baseline). No first log, tool or project, as expected. This is an E-73 result in its own right. The answer being built is slice 2, wants held at once, not this repair.
 - **Falls did not go down with the rest:** 2, as in the baseline (one "hit the ground too hard" on a walk off by day, one "doomed to fall by Phantom"). The bar was more than 2. Two in 24 deaths is a larger share than two in 465, and one came on this repair's own walk. None by lava or drowning.
 - **What is left to kill it:** zombie 6, skeleton 6, spider 3, phantom, drowned and husk 2 each, creeper, pillager and fall 1 each.
 - **Measured otherwise than written:** the share is from the view's sample each 20 ticks, not from step starts, which the console doesn't print. The samples don't say who proposed a step, so it is every `native_goto`, and the walk off is at most that. 1,112 of the 1,180 `native_goto` steps that ended were the walk off's.
 - **What this can't say:** how much is this repair's. The build holds everything merged since `110e5c7b`, and main without the repair was not run on these worlds. The staged scenes are what set the repair apart. One run a world, on worlds already looked at.
+
+## The control: main without the repair
+
+**Written 2027-01-02, before the games were started.** The same five worlds and settings on main `62726c76`, the other parent of the merge: everything but the repair. One run a world.
+
+- **Expected: about 370 later deaths within 600 ticks, between 200 and 550, and about eight in ten of all later deaths.** Of what main gained since the baseline, I found nothing that changes how a player with no goal answers a mob. The range is wide because one world's run of deaths at one respawn (244 of the 374) can go either way. A judgement.
+- **The drop is not the repair's** if main shows fewer than 20 such deaths, or if under a quarter of its later deaths are such. At a quarter, 1 or fewer of 19 would come by chance about 3 times in 100, if the deaths were independent, which they are not quite.
+- **Mostly the repair's:** 188 or more, half the baseline's. **Between 20 and 187:** part came with main, and the page says how much.
+- Falls are compared as well: the repair's 2 against main's.
 
 ## Limits
 
