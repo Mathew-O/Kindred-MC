@@ -202,6 +202,82 @@ class Pipeline(unittest.TestCase):
                     collect.main()
             self.assertEqual(json.loads(collect.OUT.read_text()), data)
 
+    def test_a_planned_set_is_held_until_it_is_whole(self):
+        def run(i, name, end):
+            return dict(
+                id=i,
+                name="E-40 probe " + name + ": 1",
+                head_sha="a" * 40,
+                head_branch="main",
+                path="probe",
+                run_attempt=1,
+                conclusion=end,
+                status="completed" if end else "in_progress",
+                run_started_at="2026-01-01T00:00:0%dZ" % i,
+                updated_at="2026-01-01T00:00:10Z",
+            )
+
+        rows = [run(1, "s-a", "success"), run(3, "other", "success")]
+        opened = []
+
+        def api(key, *args):
+            return {
+                "runs1": {"workflow_runs": rows},
+                "ci": {"workflow_runs": []},
+                "prs": [],
+            }[key]
+
+        def getrun(r):
+            opened.append(r["id"])
+            ran = dict(collect.workflow(r), name=collect.named(r), jobs=[])
+            return ran, dict(
+                batch(fixture()), id=str(r["id"]), date=ran["date"], source="x"
+            )
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            collect, "OUT", Path(tmp) / "data.json"
+        ), patch.object(collect, "SETS", Path(tmp) / "sets.json"), patch.object(
+            collect, "api", side_effect=api
+        ), patch.object(
+            collect, "history", return_value=[]
+        ), patch.object(
+            collect, "archived", return_value=[]
+        ), patch.object(
+            collect, "getrun", side_effect=getrun
+        ):
+            collect.SETS.write_text(
+                json.dumps([{"set": "s", "batches": ["s-a", "s-b"]}])
+            )
+
+            def shown():
+                collect.main()
+                data = json.loads(collect.OUT.read_text())
+                for r in data["runs"]:
+                    self.assertFalse(r.get("held") and "buildSha" in r)
+                return {b["id"] for b in data["batches"]}
+
+            self.assertEqual(shown(), {"3"})
+            self.assertEqual(opened, [3])
+            rows.append(run(2, "s-b", None))
+            self.assertEqual(shown(), {"3"})
+            rows[-1] = run(2, "s-b", "failure")
+            self.assertEqual(shown(), {"3"})
+            rows.append(run(4, "s-b-again", None))
+            self.assertEqual(shown(), {"3"})
+            rows[-1] = run(4, "s-b-again", "success")
+            self.assertEqual(shown(), {"1", "2", "3", "4"})
+            self.assertEqual(sorted(opened), [1, 2, 3, 4])
+
+    def test_the_sets_are_the_plan(self):
+        sets = json.loads(collect.SETS.read_text())
+        self.assertEqual([len(s["batches"]) for s in sets], [12, 6])
+        self.assertEqual(len({b for s in sets for b in s["batches"]}), 18)
+        for s in sets:
+            self.assertEqual(
+                set(collect.held([], [s])),
+                {b + e for b in s["batches"] for e in ("", "-again")},
+            )
+
     def test_reference_if_preserved(self):
         if not collect.OUT.exists():
             self.skipTest("run collector first")
