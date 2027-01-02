@@ -1301,7 +1301,7 @@ final class PortalRunCampaign {
         waterWalkEnded(task, completed, why, tick); // F-25c4ey3
         if (task != null && !completed) stronghold.farWalkMissed(task.label()); // F-25c6k24
         if (task != null && completed && "native_craft".equals(task.skill()) && tableFor != null && tableFor.equals(task.args().get("recipe"))) tableForMade = true; // F-25c6k24d
-        if (task != null && completed && task.label().equals("Place a crafting table")) {
+        if (task != null && completed && task.label().equals(TABLE_LABEL)) {
             tableUsed = false;
             tableSetAt = tick;
         }
