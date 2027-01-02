@@ -72,6 +72,19 @@ Every page and report calls these **authored choices**, never goals of the playe
 
 **Earned read** (five development worlds, on against off). Off: almost no time with a skill running for a player with no goal. On: more than 40% of it. A means of defence met in 4 worlds or more; a bed in 2 or fewer (three wool); food met only where animals are near. **After a bed and a sword the only want left is looking further, so time active rises and projects begun stay at 0.** That is this slice's limit. Deaths: not above off by more than off's own spread, though looking further is where I expect any rise.
 
+## What the earned read reports before time active
+
+2027-01-02, from the research director's review, accepted by Engineering; written before any code. Activity alone can't show self-direction. Each is reported first, with what it would have to be for the slice to count as more than a schedule.
+
+| Measure | What it counts | More than a schedule only if |
+| --- | --- | --- |
+| Moments with two wants viable | two or more offered with a known way and `need` above 0, and which was taken | such moments occur, and neither of a pair always wins |
+| Reversals under changed history | the commitment pair, and any pair met in earned play that goes the other way after a different past | at least the commitment pair reverses, with its control not |
+| Returns after an interruption | of wants begun and broken into, how many are taken up again, against how many a fresh score would have picked | returns exceed what the score alone gives |
+| Looking further, apart | share of time on "what lies past" when it is the only offer | reported on its own line and never counted as choosing |
+
+**Prediction:** two-viable moments are common before a bed and a sword and vanish after; returns exceed the score alone only within the margin; after bed and sword nearly all time is looking further. The 2,189 goal starts of the five worlds are steps of an authored plan, not wants.
+
 ## What I doubt
 
 Four hand-written wants with hand-written weights may go both ways in a staged pair and still be an authored table. This slice shows that a player can hold several things at once and take one for a reason it can state. It shows nothing about where wants come from.
