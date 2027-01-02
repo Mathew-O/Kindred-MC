@@ -9,6 +9,9 @@
 kept: no console line, place, name or message. A folder is found by its eval-result.json, so artifacts can be unpacked as
 they come. A batch with an unfinished, staged or repeated seed is refused, not averaged.
 
+"handOvers" in docs/scoreboard.json is typed in from the archive's own read, as its rows are private; the interval draws whole games
+again, since one game can hold several hand-overs.
+
 Stuck minutes are unclocked_stays.py's four columns, which need each seed's console.txt. Projects are counted by the runtime's
 own notes (open_play.py "said"): none means no note of one, not proof that nothing was attempted.
 """
@@ -25,17 +28,13 @@ RESERVED = {"174715391", "975300345", "1558755810"}  # E-40's gate: never read h
 HOUR, MINUTE, STUCK_BAR = 72000, 1200, 24
 
 # Targets as they were proposed, each with what became of it: never deleted, said when and why it changed.
-WITHDRAWN = ("inside the measure's own spread, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02%s: "
-             "e40c22 gives %s with no change at all)")
+RETIRED = "retired as a pass mark 2027-01-02 (%s): one batch of ten worlds cannot show it ([why](evidence/F-26f-same-build.md)). e40c22: %s"
+DEATHS, STUCK = "median 6.5, interval 5 to 9", "median 60, interval 31 to 131"
 TARGETS = [
-    ("Goal play, by 9 January: deaths a game, the team", "5.5", WITHDRAWN % (" by Engineering", "a median of 6.5, interval 5 to 9,")),
-    ("Goal play, by 9 January: minutes stuck a game, the team", "60", WITHDRAWN % (" for the same reason", "a median of 60, interval 31 to 131,")),
-]
-
-CLOSE = "too close for one batch of ten worlds to show, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02%s)"
-TARGETS += [
-    ("Goal play, by 16 January: deaths a game, the team", "4.5", CLOSE % " by Engineering"),
-    ("Goal play, by 16 January: minutes stuck a game, the team", "45", CLOSE % " for the same reason"),
+    ("Goal play, by 9 January: deaths a game, the team", "5.5", RETIRED % ("Engineering and ChatGPT", DEATHS)),
+    ("Goal play, by 9 January: minutes stuck a game, the team", "60", RETIRED % ("the same", STUCK)),
+    ("Goal play, by 16 January: deaths a game, the team", "4.5", RETIRED % ("the same", DEATHS)),
+    ("Goal play, by 16 January: minutes stuck a game, the team", "45", RETIRED % ("the same", STUCK)),
 ]
 
 # Each row that no run can give yet, and the record that would.
@@ -102,9 +101,13 @@ def first(result, stage):
 
 def e40_seed(item):
     seed, (folder, result) = item
+    import instant_repeats
     import unclocked_stays
     row, _ = unclocked_stays.game(folder)
+    repeats = instant_repeats.repeats_of(folder, result)
     return {"seed": seed, "players": len(result["players"]), "hours": result["ticksRun"] / HOUR, "deaths": deaths(result),
+            "officialStuckMinutes": round(row["official"], 2),
+            "instantRepeatSeconds": None if repeats is None else sum(r["seconds"] for r in repeats),
             "stuckMinutes": round(sum(row[k] for k in ("official", "missed", "circles", "fourth")), 2),
             "ironPickaxe": first(result, "iron_pickaxe"), "portal": first(result, "portal_lit"), "dragon": first(result, "dragon")}
 
@@ -158,12 +161,28 @@ def page(data):
     get = lambda key: [x[key] for x in s]
     lines += panel(e40)
     lines += [measured("Deaths, the team", get("deaths"), "", ""),
+              measured("**Deaths, one player**", [x["deaths"] / x["players"] for x in s], "", ""),
               measured("Deaths a game hour, the team", [x["deaths"] / x["hours"] for x in s], "", "median 0.5 or less"),
-              measured("Minutes stuck, the team", get("stuckMinutes"), " min", "see next row"),
+              measured("Minutes stuck, the team (all four columns)", get("stuckMinutes"), " min", "see below"),
+              measured("**Minutes stuck, one player** (all four columns)", [x["stuckMinutes"] / x["players"] for x in s], " min", ""),
               share("Worlds under %d minutes stuck" % STUCK_BAR, sum(v < STUCK_BAR for v in get("stuckMinutes")), n, "7 of 10"),
               measured("First iron pickaxe", get("ironPickaxe"), " min", "median under 30 min", end),
               share("Worlds with a portal lit", sum(v is not None for v in get("portal")), n, "7 of 10"),
               share("Worlds with the dragon killed", sum(v is not None for v in get("dragon")), n, "")]
+    all_, official, played = sum(get("stuckMinutes")), sum(get("officialStuckMinutes")), sum(x["players"] * x["hours"] * 60 for x in s)
+    lines += ["", "**Two advantages over a person.** Every score up to and including e40c22 was earned with them: furnaces and chests used through walls (E-75a), and "
+              "full-strength hits straight after digging or placing (E-75b). Both are being removed. Later batches are not comparable with these on fights or cooking "
+              "without saying so."]
+    lines += ["", "**One player** is the team's figure shared out over the players of its world, so it is one player in a team of %d. What one does alone is not "
+              "measured here ([why it matters](evidence/F-26f-same-build.md#one-player-or-three))." % s[0]["players"]]
+    lines += ["", "**Two stuck figures, never mixed.** *All four columns*, the one in this table: %d minutes in the %d games, %.1f%% of %s player-minutes. "
+              "*The official clock alone*, used by pages that read a batch step by step: %d. The other %d are minutes that clock does not count."
+              % (round(all_), n, 100 * all_ / played, format(round(played), ","), round(official), round(all_) - round(official))]
+    repeats = [x.get("instantRepeatSeconds") for x in s]
+    lines += ["", "**Instant repeats** (a step that ends as it begins, asked for again at once; never added to the stuck minutes): "
+              + ("unknown, %d of %d games not read for it." % (repeats.count(None), n) if None in repeats
+                 else "%s of %s player-seconds in the %d games, counted from 30 seconds a step, so 0 means under that, not never." % (format(sum(repeats), ","), format(round(played * 60), ","), n))
+              + " What took e40c22's stuck time: [Simulation's read](evidence/eval/e40c22-lost-time.md)."]
     lines += ["", "## Open play (E-73): one player, no goal given", ""]
     e73 = data["e73"]
     s, n = e73["seeds"], len(e73["seeds"])
@@ -173,7 +192,15 @@ def page(data):
               measured("Time with a skill running", get("skillPercent"), "%", "none set"),
               measured("Different steps finished", get("distinctSteps"), "", "none set"),
               measured("Deaths", get("deaths"), "", "none set")]
-    lines += ["", "## Targets", "", "| Target | Proposed 2027-01-02 | Now |", "| --- | --- | --- |"]
+    h = data["handOvers"]
+    lines += ["", "## Hand-overs: did the piece arrive?", "",
+              "From the archive's earned games, all builds together (%d games with a hand-over, %d builds), read %s. Staged starts are left out." % (h["games"], h["builds"], h["date"]), "",
+              "| Measure | Count | Share | Interval |", "| --- | --- | --- | --- |",
+              "| **Seen to reach the teammate** | %d of %d | %.0f%% | %d%% to %d%% (95%%, by whole games) |" % (h["verified"], h["recorded"], 100 * h["verified"] / h["recorded"], *h["interval"]),
+              "| Seen not to | %d of %d | %.0f%% | |" % (h["refuted"], h["recorded"], 100 * h["refuted"] / h["recorded"]),
+              "| Not known | %d of %d | %.0f%% | |" % (h["unknown"], h["recorded"], 100 * h["unknown"] / h["recorded"]), "",
+              "In these builds \"handed over\" meant tossed. This is the number the repair of F-25c4ij has to move; games after it are counted apart."]
+    lines += ["", "## Targets", "", "None is set. Retired ones stay as history.", "", "| Target | Proposed 2027-01-02 | Now |", "| --- | --- | --- |"]
     lines += ["| %s | %s | %s |" % row for row in TARGETS]
     lines += ["", "## Not measurable yet", "", "| Measure | Value |", "| --- | --- |"]
     lines += ["| %s | not measurable yet: needs %s |" % row for row in MISSING]
@@ -207,7 +234,7 @@ def main(args):
             raise SystemExit("the worlds differ in players or length: not one batch")
         data[args[1]] = {"run": args[2], "commit": args[3], "date": args[4], "seeds": seeds}
         DATA.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    if {"e40", "e73"} - set(data):
+    if {"e40", "e73", "handOvers"} - set(data):
         raise SystemExit("one panel has no numbers yet: read it too")
     PAGE.write_text(page(data), encoding="utf-8")
 
