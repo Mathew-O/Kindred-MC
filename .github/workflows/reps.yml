@@ -1,5 +1,5 @@
-# Throwaway (client body): the E-75a counted bar, 40 plays of each case. Removed after; never merged.
-name: e75a count
+# Throwaway (client body): the E-75b count, 40 plays with and without the swing. Removed after; never merged.
+name: e75b count
 on:
   push:
     branches: [claude/client-body-0102]
@@ -9,15 +9,23 @@ permissions:
 jobs:
   reps:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {name: sight-1, ref: 553c6371ad9dc07e0ab6f3439581963e15b7c103, cls: NativeThroughWallGameTests NativeDeliveryGameTests, runs: 10}
-          - {name: sight-2, ref: 553c6371ad9dc07e0ab6f3439581963e15b7c103, cls: NativeThroughWallGameTests NativeDeliveryGameTests, runs: 10}
-          - {name: sight-3, ref: 553c6371ad9dc07e0ab6f3439581963e15b7c103, cls: NativeThroughWallGameTests NativeDeliveryGameTests, runs: 10}
-          - {name: sight-4, ref: 553c6371ad9dc07e0ab6f3439581963e15b7c103, cls: NativeThroughWallGameTests NativeDeliveryGameTests, runs: 10}
+          - {name: without-1, ref: 553c6371ad9dc07e0ab6f3439581963e15b7c103, cls: NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests, runs: 10}
+          - {name: without-2, ref: 553c6371ad9dc07e0ab6f3439581963e15b7c103, cls: NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests, runs: 10}
+          - {name: without-3, ref: 553c6371ad9dc07e0ab6f3439581963e15b7c103, cls: NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests, runs: 10}
+          - {name: without-4, ref: 553c6371ad9dc07e0ab6f3439581963e15b7c103, cls: NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests, runs: 10}
+          - {name: with-1, ref: 73fdebdb663028844805e7af2dfc0e2d2e75d9e8, cls: NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests, runs: 10}
+          - {name: with-2, ref: 73fdebdb663028844805e7af2dfc0e2d2e75d9e8, cls: NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests, runs: 10}
+          - {name: with-3, ref: 73fdebdb663028844805e7af2dfc0e2d2e75d9e8, cls: NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests, runs: 10}
+          - {name: with-4, ref: 73fdebdb663028844805e7af2dfc0e2d2e75d9e8, cls: NativeHoglinBlazeCoverGameTests NativeHoglinFlipGameTests, runs: 10}
+          - {name: swingcase-1, ref: 73fdebdb663028844805e7af2dfc0e2d2e75d9e8, cls: NativeThroughWallGameTests, runs: 10}
+          - {name: swingcase-2, ref: 73fdebdb663028844805e7af2dfc0e2d2e75d9e8, cls: NativeThroughWallGameTests, runs: 10}
+          - {name: swingcase-3, ref: 73fdebdb663028844805e7af2dfc0e2d2e75d9e8, cls: NativeThroughWallGameTests, runs: 10}
+          - {name: swingcase-4, ref: 73fdebdb663028844805e7af2dfc0e2d2e75d9e8, cls: NativeThroughWallGameTests, runs: 10}
     steps:
       - uses: actions/checkout@v4
         with:
