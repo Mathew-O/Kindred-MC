@@ -32,6 +32,8 @@ No record says "this player did nothing on this tick". Two things can be read st
 
 **The stuck counter sees one of the three faults.** Echo's refused pillar was counted, 11 spells. Sol's refused walk was not: no stuck spell in `over, 101`, where it stood on one spot for 65 of 70 minutes. Nor was the walk to fallen food: none for Sol in `off, 20261030`, 61 minutes of it; none for Eli in `over, 101`, one in `off, 101`. So a scoreboard of stuck spells misses most of this.
 
+**Inside the stuck windows already counted: 1,794 of the 14,706 seconds (12%), all of them Echo's refused pillar. New: 12,912 (88%).** A stuck window is the 3,600 ticks before a counted spell; console seconds were turned into ticks by the console's own tick lines.
+
 **Share of samples with no step under way**, once a second, for the three the viewer records:
 
 | Game | Kindred | Sol | Echo |
@@ -43,8 +45,28 @@ No record says "this player did nothing on this tick". Two things can be read st
 
 About 10% is the ordinary gap between steps, as sampled. It is not all stalling.
 
+## e40c22's ten games: none
+
+Run 52355177573, three players, 288,000 ticks each, goal the dragon. By the same script, **0 player-seconds in all ten**: no step ended 8 or more times a second for 30 seconds in all. Those games ran at about 90 ticks a second, so a loop would show more plainly there, not less.
+
+Loops shorter than that: 221 seconds of console time over the ten games hold some step ended 8 times or more, at most about 0.2% of play, ordinary quick digging and hunting among them. "To where it saw food fall" ended 608 times in the ten, never for more than moments, and was given up as written. The most often refused step was refused 233 times in a game, against 39,031.
+
+## Why the walk to fallen food never ends
+
+**Nothing resets `fallingSince`. The clock it is read against stops.** From the source, `PortalRunCampaign` at `7bb93b7e`; the same on main today:
+
+- `fallenFood` gives up when `lastTick - fallingSince > 100`. `lastTick` is the campaign's own clock. `plan()` moves it, each time a goal plans.
+- These games have no goal. The hunt is asked for by the life-first path, `PlayerRuntime.lifeCandidates`, through `huntFood`, and **`huntFood` doesn't move `lastTick`**. Its neighbour `lookFor` does, by `standing(body)`, but it is asked only when the hunt finds nothing.
+- So the walk is offered, ends where the player already stands, and is offered again, with the clock standing still. In e40c22 a goal plans all the time, the clock runs, and the 100 ticks pass.
+
+The consoles agree. In all six rows the food was refused as it fell, "goes after food it saw fall" is said once, and **the player picks food up within a second of that**: one or two porkchops or muttons. "Sets aside the food that fell" is never said for it after. It was most likely the same food, already in the pack. Only one of the six loops ended before the game did, when a mob attacked (Echo).
+
+**The drop's own state: the record doesn't hold it.** No kept moment falls in a loop, and no line gives the drop's id or whether it was at rest. It isn't needed for the fault: with the drop gone, or hanging in the air, the same stopped clock holds the walk. What would prove it is a staged case with no goal: food picked up as its walk is refused, and the walk given up within 100 ticks or not.
+
+Why Sol's and Echo's two other steps are chosen again, and why the stuck counter stays still through most of this, wasn't traced.
+
 ## Limits
 
-Two worlds, two games each. The profiler setting isn't shown to matter: the same fault is on both sides. Why each step is chosen again wasn't traced in the code; that is for the owner of each behavior.
+Two worlds, two games each. The profiler setting isn't shown to matter: the same fault is on both sides.
 
-Script: `E-74-scripts/instant_loops.py`, given the folders that hold `latest.log`.
+Scripts: `E-74-scripts/instant_loops.py` and `stuck_overlap.py`, given the folders that hold `latest.log` and `eval-result.json`. e40c22's consoles are on `claude/corpus-data-e40c22-0102`.
