@@ -1,0 +1,65 @@
+# F-25c4io: no pickaxe in the Nether. A table from a stem, and a climb with an end
+
+Date: 2027-01-02
+Agent / branch: Claude (Simulation), `claude/f25c4io-nether-table-0102`, at the Engineering lead's word
+Status: **design, for Intelligence to read. Nothing is built.** From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is (on #1321).
+
+## What it is for
+
+Three players in the last twenty games went up their own pillar to the Nether's roof with no pickaxe and stayed: 316 minutes in e40c21, 75 in e40c22. Two changes, each on its own commit and counted apart.
+
+[F-25c6n49](F-25c6n49.md) read forty games: 212 times a player in the Nether had no pickaxe left, 167 times it made one. Of the 25 that ended badly, **17 lacked a table alone.**
+
+## Why Echo made none, by the code and its kept moments
+
+- **The stem is known as wood.** `WorldKnowledge` takes the game's own tag for logs, which holds crimson and warped stems. At its first spell there, tick 167,460, Echo **knew 128 logs,** the nearest a block away. 54 at the next spell, 25 at the last.
+- **The need is never asked so far.** `StrongholdLeg.pickaxeFirst` makes a pickaxe in the Nether from "only what it carries and a table at hand; never a walk, a gather or a block broken for it". Echo had 15 sticks and 144 cobbled deepslate, no table and no planks, so `DigBudget.makesOne` was false and nothing was asked.
+- **Held back on purpose, and for another case.** The line was written for a walk to the portal in the Overworld (F-25c4fz). Before the portal F-25c6n31 later added a look for a log (`pickaxeBeforeThePortal`, `logFor`, bounded by `PickaxeWait`), in the Overworld only. The Nether never got it.
+
+## Change 1: a table from a stem
+
+**The rule.** In the Nether, no pickaxe, stone for one in the pack, and only wood lacking: a log of a stem it **knows or sees** within 16 blocks, by `logFor` as it is; then `pickaxeFirst` as it is, which makes the planks, the table and the pickaxe and takes the table up again.
+
+- **Where:** in `pickaxeInTheNether`, after `pickaxeFirst` has given nothing. So wherever that is asked today: the fortress, the blazes, the endermen, the way home.
+- **Bounds:** `PickaxeWait`'s own, 1,200 ticks with nothing gained, 3,600 in all, then not again till a pickaxe, a crossing or a death. One wait of its own, not the Overworld's.
+- **Not** with a mob after it within 16 (as today), nor badly hurt with its walk home open (as today), nor with a hoglin in its sight within 16 though it isn't after it yet.
+- **Nothing new is searched for:** no look about for a forest, no climb. A stem past a drop or lava is the walk's to refuse; once refused it is set aside as any is.
+
+## Change 2: a climb with an end
+
+**The rule.** "Climb away from here", with no pickaxe, in the Nether, under a block it may not dig: the climb is over there. In its place a dig by hand: across toward where the move was going, and a step down wherever it can, through what a hand breaks soon (`handClearable`), its own blocks over a gap.
+
+- **The pocket aside stays** for what it was made for (F-25c4dp: an ore overhead, free rock beside it). It is the climb's end only when the pocket has the same kind of block over it.
+- **Down, not only across:** under the roof every way across is as shut as the last.
+- **Main's own refusals stand:** no dig beside lava, none over a drop, none under falling blocks.
+
+**Open to Intelligence:** should it stop earlier, a set height over where the climb began? I'd leave that out: it is a second rule, and the roof is the only end seen in twenty games.
+
+## Cases and bars, before anything is built
+
+Each play a server of its own, past the 60 ticks after joining in which nothing can hurt it. "Main" is the same case with the change out.
+
+| Change 1 | Passes when | With it | Main |
+| --- | --- | --- | --- |
+| **ECHO,** its kept moment of tick 192,340, mobs as kept | a pickaxe in hand and alive within 1,200 ticks | 40 of 40 | fails 7 of 10 or more |
+| **STEM,** staged: open netherrack, one stem eight off, its pack as Echo's | the same, and its table back in the pack 400 after | 40 of 40 | fails 7 of 10 or more |
+| **HAS,** a guard: as STEM, a pickaxe in the pack | no stem cut in 600 | 40 of 40 | 10 of 10 |
+| **LAVA,** a guard: the only stem past lava three wide | alive, never in lava, and off on its trip again within 2,400 | 40 of 40 | told |
+| **HOGLIN,** a guard: one by the stem, in sight, not after it | no step toward the stem while it is there; alive at 1,200 | 40 of 40 | told |
+| **ONWARD,** a guard: as STEM, its trip under way | its trip's own step again within 600 of the pickaxe | 40 of 40 | told |
+
+| Change 2 | Passes when | With it | Main |
+| --- | --- | --- | --- |
+| **ROOF,** Echo's kept moment of tick 206,740 | 16 or more below where it began, alive, within 6,000 ticks | 40 of 40 | fails 7 of 10 or more |
+| **UNDER,** staged: the climb begins 12 under a bedrock roof | the same | 40 of 40 | fails 7 of 10 or more |
+| **LAKE,** a guard: as UNDER, a lake of lava 8 down | never in lava, alive at 6,000 | 40 of 40 | told |
+| **ORE,** a guard: F-25c4dp's own case, ore overhead | as on main | 40 of 40 | 10 of 10 |
+| **DAYLIGHT,** a guard: a climb by hand in the Overworld | out, as on main | 40 of 40 | 10 of 10 |
+
+Every failure is read. No count until Engineering gives it a place.
+
+**In play, the mark:** over the next twenty games, no stay of ten minutes or more in the Nether's top eight blocks, and of players left with no pickaxe there for want of a table alone, 4 or fewer end badly (17 in forty games before).
+
+## Beside it, not in it
+
+F-25c6n49 found why tables go missing: one set down in the Nether for gold is asked back only after a pickaxe, 26 of 37 left standing. Echo's was one. That is one missing step and waits for a ruling; with it, change 1 would be needed less often. I'd do it third.
