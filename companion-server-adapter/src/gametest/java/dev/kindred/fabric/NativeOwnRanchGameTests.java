@@ -1026,7 +1026,22 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         herdAgain(context, calfOut, gateway, blocked, fenceTop, fromOutside, false);
     }
 
+    /**
+     * Staged (F-CROWD): each time it goes to leave, its four cows stood by the gate inside, as 94 of 191 exits found them after
+     * the whole wait (evidence/ranch-calf-0102.md): held there while it has no wheat in hand, let go for good once it does; any
+     * still by the gate as the gate opens is set out through it, as the crowd there went out in the counted reds. Held: as the
+     * calf's, all four penned at the end.
+     */
+    @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "ownRanchHerdCrowd", tickLimit = 6000)
+    public void aCrowdAtTheGateAsItLeavesIsDrawnOffAndNoneGetsOut(TestContext context) {
+        herdAgain(context, false, false, false, false, false, false, true);
+    }
+
     private static void herdAgain(TestContext context, boolean calfOut, boolean gateway, boolean blocked, boolean fenceTop, boolean fromOutside, boolean pushed) {
+        herdAgain(context, calfOut, gateway, blocked, fenceTop, fromOutside, pushed, false);
+    }
+
+    private static void herdAgain(TestContext context, boolean calfOut, boolean gateway, boolean blocked, boolean fenceTop, boolean fromOutside, boolean pushed, boolean crowd) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 5500);
         BlockPos o = NativeBaseGameTests.origin(context);
         BlockPos[] trunks = {o.add(34, 7, 10), o.add(34, 7, 22)};
@@ -1042,6 +1057,8 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
         boolean[] walkedIn = {false};
         net.minecraft.util.math.Vec3d[] pushedFrom = {null}, cowWas = {null};
         String[] heldOutside = {null};
+        boolean[] set = {false}, drawn = {false}, opened = {false};
+        int[] sent = {0};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Herder"))
@@ -1232,6 +1249,28 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                             if (failed[0] != null) KindredMod.LOGGER.info("Own herd: {}", failed[0]);
                         }
                     }
+                    if (crowd && player != null) {
+                        boolean open = world.getBlockState(gate).getOrEmpty(net.minecraft.block.FenceGateBlock.OPEN).orElse(false);
+                        boolean leaving = f.runtime.ranchStatus(f.id).orElse("").contains("leaving the pen") && inPen(cowPen, player.getBlockPos());
+                        CowEntity[] herd = world.getEntitiesByClass(CowEntity.class, new Box(cowPen).expand(24), CowEntity::isAlive).toArray(CowEntity[]::new);
+                        if (!leaving && !open) set[0] = drawn[0] = opened[0] = false;
+                        if (leaving && !open) {
+                            if (player.getMainHandStack().isOf(Items.WHEAT)) drawn[0] = true;
+                            if (!drawn[0]) for (int i = 0; i < herd.length; i++) {
+                                herd[i].refreshPositionAndAngles(gate.getX() + 0.35 + 0.3 * (i % 2), gate.getY(), gate.getZ() - 0.6 - 0.25 * (i / 2), 0, 0);
+                                herd[i].setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                                set[0] = true;
+                            }
+                        }
+                        if (set[0] && open && !opened[0]) {
+                            opened[0] = true;
+                            for (var c : herd) if (c.squaredDistanceTo(gate.getX() + 0.5, gate.getY(), gate.getZ() - 0.5) <= 2.25) {
+                                c.refreshPositionAndAngles(gate.getX() + 0.5, gate.getY(), gate.getZ() + 2.5, 0, 0);
+                                sent[0]++;
+                                KindredMod.LOGGER.info("Own herd: STAGED (crowd), a cow by the gate as it opened set out through it, tick {}", world.getTime());
+                            }
+                        }
+                    }
                     if (failed[0] != null) throw new net.minecraft.test.GameTestException(failed[0]);
                     var pens = f.runtime.ownPens(f.id);
                     context.assertTrue(pens.size() == 1 && pens.get(0).ranAt() > staged[0] && f.runtime.ranchStatus(f.id).isEmpty(),
@@ -1257,7 +1296,9 @@ public final class NativeOwnRanchGameTests implements FabricGameTest {
                     String herd = world.getEntitiesByClass(CowEntity.class, new Box(cowPen).expand(24), CowEntity::isAlive).stream()
                             .map(c -> (c.isBaby() ? "calf " : "cow ") + c.getUuidAsString().substring(0, 8) + " at " + c.getBlockPos().toShortString()
                                     + (inPen(cowPen, c.getBlockPos()) ? " in" : " OUT")).toList().toString();
-                    context.assertTrue(adults == 2 && calves == 2, "The pair and two calves penned: " + adults + " and " + calves + "; cows about " + herd);
+                    context.assertTrue(adults == 2 && calves == 2, "The pair and two calves penned: " + adults + " and " + calves + "; cows about " + herd
+                            + (crowd ? "; set out through the gate " + sent[0] : ""));
+                    if (crowd) KindredMod.LOGGER.info("Own herd: crowd case, set out through the gate {} in all", sent[0]);
                     context.assertTrue(held(f, Items.WHEAT) == 6, "Two wheat fed: " + held(f, Items.WHEAT));
                 })
                 // Ten seconds on, not bred again before the next wait.
