@@ -264,6 +264,8 @@ Run [53307424110](https://github.com/Mathew-O/Kindred-MC/actions/runs/5330742411
 
 It is read from two lines, log only, which no rule reads: `F-25c4ir: ... stays in tonight, its kit at ...: it saw a hostile`, and, once a night, `...: by the old rule it would go now, no mob has it in sight`. The second asks what the server knows, for the count alone. Both were seen in a trial in which the husk was taken away; the player stayed in. What the reader can't say is whether main, having gone out, would have lived.
 
+**On the code it lands with,** #1331's head `8ffc7a7ad` with the rule and its two lines: run [53310159306](https://github.com/Mathew-O/Kindred-MC/actions/runs/53310159306), `780b49374`, 83 servers started and 83 judged. STANDS, TURNS and the three cases of `NativeKitBeforeNight` 40 of 40 each; `NativeArmFirst` and `NativeKitWay` all passed in three rounds. Rule on only; main's side stays as counted above.
+
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.
