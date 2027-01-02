@@ -182,6 +182,61 @@ public final class NativeExperienceGameTests implements FabricGameTest {
         return decision.getAsJsonArray("candidates").asList().stream().map(c -> c.getAsJsonObject().get("action").getAsString()).toList();
     }
 
+    /** The same shut-in player with and without a recording; the two step lines in the log are compared outside the game (F-26e1). */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceStepsOff", tickLimit = 900)
+    public void shutInItsCellUnrecordedItsStepsAreThese(TestContext context) {
+        steps(context, false);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceStepsOn", tickLimit = 900)
+    public void shutInItsCellRecordedItsStepsAreThese(TestContext context) {
+        steps(context, true);
+    }
+
+    /**
+     * A player in a cell of bedrock one block wide, with a goal and a chestplate to put on, so that it cannot wander: for
+     * 600 ticks, each change of what it is at, with places and counts taken out, in order.
+     */
+    private static void steps(TestContext context, boolean recorded) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 880);
+        ExperienceTap[] tap = new ExperienceTap[1];
+        var steps = new java.util.ArrayList<String>();
+        long[] from = {-1};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Shutin"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
+                .createAndAdd(() -> {
+                    var world = context.getWorld();
+                    var at = f.player().getBlockPos();
+                    for (var cell : net.minecraft.util.math.BlockPos.iterate(at.add(-1, -1, -1), at.add(1, 2, 1))) {
+                        if (cell.getX() != at.getX() || cell.getZ() != at.getZ() || cell.getY() < at.getY() || cell.getY() > at.getY() + 1) {
+                            world.setBlockState(cell, net.minecraft.block.Blocks.BEDROCK.getDefaultState());
+                        }
+                    }
+                    f.player().refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+                    f.player().getInventory().setStack(9, new ItemStack(Items.IRON_CHESTPLATE));
+                    context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
+                    if (recorded) tap[0] = record(f, "staged_cell");
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    from[0] = world.getTime();
+                })
+                .createAndAdd(() -> {
+                    var status = f.runtime.nativeActivityStatus(Actor.console(), f.id).work().replaceAll("-?[0-9]+", "n");
+                    if (steps.isEmpty() || !steps.get(steps.size() - 1).equals(status)) steps.add(status);
+                    context.assertTrue(context.getWorld().getTime() - from[0] >= 600, "Still at it");
+                })
+                .createAndAdd(() -> {
+                    context.assertTrue(!f.player().getInventory().getArmorStack(2).isEmpty(), "It chose and did something: " + steps);
+                    KindredMod.LOGGER.info("F-26e1 steps {}: {}", recorded ? "on" : "off", String.join(" > ", steps));
+                    if (tap[0] != null) tap[0].close();
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     /** With no one asking for a recording there is none, nor a folder for one. */
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "experienceOff", tickLimit = 420)
     public void unaskedNothingIsRecorded(TestContext context) {

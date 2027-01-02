@@ -108,3 +108,7 @@ Sources: `assigned` 60, `selected` 32, `default_routine` 8 (all night, alone on 
 | One seed, recorder off and on: the same steps | to be staged |
 
 The share of `ended: unknown` is reported beside the first row: an outcome that says nothing is not an ending learnt.
+
+## Off against on, one staged case
+
+A player shut in a one-block cell of bedrock with a goal and a chestplate, 600 ticks, once with no recorder and once with it (`NativeExperienceGameTests`, after Simulation's method for F-22c281). Each side logs the order of what it was at, places and counts removed. Two local runs: the four steps (resume, put the chestplate on, done, no walkable route) were the same on both sides of each run. The cell keeps the player still, so this shows it for these steps only, not for play that wanders or fights.
