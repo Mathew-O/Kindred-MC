@@ -108,6 +108,17 @@ Beside them: the number of waits before it, and moments where no earlier commitm
 
 **What changed in the world** in the window: `native_break` and `native_place` steps completed, `native_craft` steps completed, and items on `picked up` lines. A window with all four at nothing is told as **changed nothing**, whatever its column.
 
+**Added 2027-01-02 from the review of 16:09, before any play is read; frozen against #1331's head `936437194`.**
+
+- **One row a return.** A return is the first decision after safety returns: the step that decides the column above. Waits before it are counted in the row, and a run of flight steps with no other step between is one danger and one return.
+- **Safe** means only this, checkable from the console: the player's `respawned at` line, or its first line of a step that is not a flight step after one that is.
+- **What was begun** is read before the danger, and a return is put in one of three sets:
+  - `nothing_begun`: the console carries the player's steps from its join or last respawn to the danger, and none is other than a wait or a flight. Not a failure to resume.
+  - `history_unknown`: the console does not carry those steps. Nothing is guessed.
+  - **begun:** the last step that was neither wait nor flight. Where it ended `CANCELLED`, `BLOCKED` or refused it was left unfinished, and only these rows count as `took_up` or not. Where it ended `COMPLETED` the console cannot say whether what it served was done: these are told apart, as unfinished unknown.
+- **Evidence of progress** is what changed in the world, as above, and nothing else.
+- **The five worlds are told world by world**, never only as a total: one world holds 289 of main's 357 quick deaths.
+
 **Limits:** "safety" is read from the player's own steps, not from where the mobs are; a player that stands beside a mob without fleeing reads as out of danger. A label family is a rough test of "the same thing".
 
 ## What I doubt
