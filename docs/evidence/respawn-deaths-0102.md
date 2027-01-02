@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: temporary worker for the Engineering lead, `claude/respawn-deaths-0102` (diagnosis), then `claude/respawn-repair-0102`; both from main `f5673670`, and the counts of both rounds on that base. Main `c8967efe` was merged in after them
-Status: in progress. A diagnosis, a STAGED case that fails on main, and a repair counted in STAGED scenes. No E-73 world has been run with it.
+Status: in progress. A diagnosis, a STAGED case that fails on main, a repair counted in STAGED scenes, and the five E-73 baseline worlds run once with it ([result](#the-five-worlds-with-the-repair)).
 
 **First: this is the fault of a player with no goal and nothing to fight with.** 0 of e40c22's 41 later lives ended within 600 ticks of the last death, against 374 of 460 in E-73. A player with a goal is not helped by any of this.
 
@@ -198,6 +198,8 @@ Rule 5: each verdict is taken once, at the end, from what was noted as it happen
 
 Lines: [round6](respawn-deaths-scripts/round6.txt.gz), [main on its starts](respawn-deaths-scripts/round6-main.txt.gz), [rounds 3 to 5](respawn-deaths-scripts/rounds3to5.txt.gz).
 
+**Counted again on the merged code** (`ad8e1a03`, main `62726c76` in it, which brings E-75a's sight and E-75b's swing): 40 of 40 for each of the three, 120 plays started, 120 judged, 120 closing lines ([run 53309253104](https://github.com/Mathew-O/Kindred-MC/actions/runs/53309253104), `respawn-deaths-scripts/actions-merged.txt.gz`). The other scenes were not played again on it. The full suite on the same commit passed in all six shards at the first try ([run 53309255366](https://github.com/Mathew-O/Kindred-MC/actions/runs/53309255366)).
+
 ## What the first two rounds showed
 
 Superseded: these are of earlier forms of the change. "The change" here is B without A, without the later rules.
@@ -264,6 +266,26 @@ Written 2027-01-02, before anyone ran it. The five baseline worlds (454770730, 1
 
 These worlds have been looked at, so this tests the repair and not general play. The held-out worlds stay unopened.
 
+## The five worlds with the repair
+
+[Run 53310361309](https://github.com/Mathew-O/Kindred-MC/actions/runs/53310361309), batch `e73-respawn-ad8e1a0`, build `ad8e1a03`, dispatched after the prediction was pushed. All five ran their 288,000 ticks; none was left out or run again. Read with `respawn-deaths-scripts/worlds.py`, which gives the baseline its own 374 of 460.
+
+| World | Deaths, baseline | Deaths, now | Later ones within 600 ticks, baseline | Now | Samples in any `native_goto` |
+| --- | --- | --- | --- | --- | --- |
+| 454770730 | 266 | 7 | 244 of 265 | 0 of 6 | 4.1% |
+| 1499433365 | 21 | 2 | 8 of 20 | 0 of 1 | 1.3% |
+| 191539772 | 46 | 5 | 17 of 45 | 0 of 4 | 4.4% |
+| 1227042752 | 4 | 2 | 2 of 3 | 0 of 1 | 1.3% |
+| 1276493056 | 128 | 8 | 103 of 127 | 1 of 7 | 5.1% |
+| All | 465 | 24 | 374 of 460 | **1 of 19** | 3.2% |
+
+- **No bar against it was met.** But both my figures were far off: 1 short life where I expected about 90, and 3% walking where I expected 15%.
+- **It lives, and does nothing with it.** It was idle in 96.6% of samples (94.4% in the baseline). No first log, tool or project, as expected. The missing goal is the next fault.
+- **Falls did not go down with the rest:** 2, as in the baseline (one "hit the ground too hard" on a walk off by day, one "doomed to fall by Phantom"). The bar was more than 2. Two in 24 deaths is a larger share than two in 465, and one came on this repair's own walk. None by lava or drowning.
+- **What is left to kill it:** zombie 6, skeleton 6, spider 3, phantom, drowned and husk 2 each, creeper, pillager and fall 1 each.
+- **Measured otherwise than written:** the share is from the view's sample each 20 ticks, not from step starts, which the console doesn't print. The samples don't say who proposed a step, so it is every `native_goto`, and the walk off is at most that. 1,112 of the 1,180 `native_goto` steps that ended were the walk off's.
+- **What this can't say:** how much is this repair's. The build holds everything merged since `110e5c7b`, and main without the repair was not run on these worlds. The staged scenes are what set the repair apart. One run a world, on worlds already looked at.
+
 ## Limits
 
 - **It uses two things no client is told** ([E-75](E-75-server-only.md)): that the mob's target is this player, `mob.getTarget() == player` (R1), and a path search by the mob's own rules from where it stands (R2). A person judges both from how the mob moves and from the ground seen.
@@ -275,4 +297,4 @@ These worlds have been looked at, so this tests the repair and not general play.
 - Five worlds of one build. Samples are 20 ticks apart.
 - **Against the [E-73 page](E-73.md):** its "every death record has task `nothing`" is true of `eval-result.json`, whose field names a goal's task. The consoles say what ran: `native_wait` 210, `native_retreat` 136, `native_goto` 28 of the 374. Its counts otherwise agree.
 
-Next: CI on the merge of main `62726c76`, the three cases counted again on it, then the five E-73 worlds against the prediction, which are the lead's to run before the merge. Manifest changes: none.
+Next: the lead's review and the merge. Manifest changes: none.
