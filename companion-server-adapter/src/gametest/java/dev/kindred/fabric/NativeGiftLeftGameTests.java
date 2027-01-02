@@ -31,6 +31,8 @@ import java.util.UUID;
 public final class NativeGiftLeftGameTests implements FabricGameTest {
     /** How long after its toss a gift is judged, and the longest a case runs. */
     static final int HAVE = 200, WITHIN = 1200, SIX = 4000;
+    /** How long a hand-over let go stays so, its teammate beside it with no room: longer than the minute after which it was begun again. */
+    static final int STAYS = 1600;
     /** For a count: which of the forty starts, and "off" for main's rule in the same build. In CI the first, the rule on. */
     private static final int START = System.getenv("KINDRED_TEST_GIFT_START") == null ? 0 : Integer.parseInt(System.getenv("KINDRED_TEST_GIFT_START").trim());
     private static final boolean OFF = "off".equals(System.getenv("KINDRED_TEST_GIFT_LEFT"));
@@ -75,7 +77,7 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
         Vec3d there = mid.toBottomCenterPos(), here = there.add(Math.cos(angle) * off, 0, Math.sin(angle) * off);
         UUID[] other = new UUID[2];
         long[] since = {-1}, tossed = {-1};
-        int[] waited = {0}, tosses = {0};
+        int[] waited = {0}, tosses = {0}, letGo = {-1};
         GiftsLeft.Gift[] seen = {null};
         long[] husk = {-1};
         String[] turned = {""};
@@ -160,10 +162,12 @@ public final class NativeGiftLeftGameTests implements FabricGameTest {
                     boolean kept = promises.contains(SharedTask.TaskState.COMPLETED);
                     String told = String.format(Locale.ROOT, "%d ticks, first toss at %d, %d toss(es), giver has %d, the other %d, lying %d, promises %s, giver %.1f from the other", in, tossed[0], tosses[0], has, had,
                             lying(context, mid, given), promises, giver.getPos().distanceTo(there)) + (kind == Kind.HUSK ? ", turned to it: " + turned[0] + ", at " + step + ", health " + giver.getHealth() : "");
+                    boolean held = promises.contains(SharedTask.TaskState.CLAIMED) || promises.contains(SharedTask.TaskState.IN_PROGRESS);
+                    if (kind == Kind.FULL && letGo[0] < 0 && tosses[0] == 6 && !held) letGo[0] = in;
                     String verdict = switch (kind) {
                         case TEAM -> had == 1 && kept ? "ok" : tossed[0] >= 0 && in - tossed[0] >= HAVE || in >= WITHIN ? had == 1 ? "had, not recorded" : kept ? "recorded, not had" : "not had" : null;
                         case GONE -> kept ? "recorded to the dead" : tossed[0] >= 0 && has == 1 ? "ok" : in >= WITHIN ? "not taken back" : null;
-                        case FULL -> kept ? "recorded, no room for it" : tosses[0] > 6 ? "tossed on and on" : tosses[0] == 6 && !promises.contains(SharedTask.TaskState.CLAIMED) && !promises.contains(SharedTask.TaskState.IN_PROGRESS) ? "ok"
+                        case FULL -> kept ? "recorded, no room for it" : tosses[0] > 6 ? "tossed on and on" : letGo[0] >= 0 && in - letGo[0] > 1 && held ? "taken up again" : letGo[0] >= 0 && in - letGo[0] >= STAYS ? "ok"
                                 : in >= SIX ? "neither kept nor let go" : null;
                         case STACK -> tossed[0] < 0 ? in >= WITHIN ? "never tossed" : null : had == 8 && has == 0 ? "ok" : in - tossed[0] >= HAVE ? "not all with the other" : null;
                         case HUSK -> giver.getHealth() < 20 ? "struck as it stood by" : !turned[0].isEmpty() ? "ok" : husk[0] >= 0 && in - husk[0] >= TURNS || in >= WITHIN ? "stood by its gift" : null;
