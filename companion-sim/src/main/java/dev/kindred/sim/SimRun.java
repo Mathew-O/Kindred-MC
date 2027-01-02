@@ -98,6 +98,8 @@ public final class SimRun {
     private ReplayVerdict.Out outTracker;
     private boolean currentWithoutStep;
     private int completedSteps;
+    /** When a counter its route needs first stood higher than ever before, it alive and its time not up; -1 before. */
+    private long gainedAt = -1;
     private StringBuilder trace;
     private Writer traceOut;
     private int traceX = Integer.MIN_VALUE, traceY = Integer.MIN_VALUE, traceZ = Integer.MIN_VALUE;
@@ -347,6 +349,7 @@ public final class SimRun {
             appendTraceState();
         }
         look();
+        gainsNow(); // What its last step brought, where its time was not up.
         // Iron left in a furnace it is no longer near: smelted or not, the planner no longer counts it.
         for (Furnace furnace : furnaces) {
             int iron = (furnace.in.equals("raw_iron") ? furnace.inCount : 0) + (furnace.out.equals("iron_ingot") ? furnace.outCount : 0);
@@ -373,6 +376,9 @@ public final class SimRun {
     ReplayVerdict.Out outTracker() { return outTracker; }
 
     int completedSteps() { return completedSteps; }
+
+    /** Whether its goal gained something, as a stuck spell's replay asks the game: a new best in a counter its route needs, before any death and within its time. */
+    boolean gained() { return gainedAt >= 0; }
 
     long endTick() { return world.tick; }
 
@@ -458,7 +464,7 @@ public final class SimRun {
     String traceText() { return trace == null ? "" : trace.toString(); }
 
     /** Compact differential trace schema. Version 2 adds eat ops, per-step state, and a wider end summary. */
-    static final int TRACE_FORMAT_VERSION = 2;
+    static final int TRACE_FORMAT_VERSION = 3;
 
     float saturation() { return saturation; }
 
@@ -830,7 +836,7 @@ public final class SimRun {
         if (lastActive) stuckClock += world.tick - watchedAt;
         watchedAt = world.tick;
         lastActive = nowActive;
-        if (gainedSomething()) stuckClock = 0;
+        if (gainsNow()) stuckClock = 0;
         else if (seenCells.size() < 100_000 && seenCells.add(((long) (x >> 3) << 40) ^ ((long) ((y >> 3) & 0xFFFFF) << 20) ^ (z >> 3))) stuckClock = 0;
         if (stuckClock <= 3_600) return;
         stuckSpells++;
@@ -840,6 +846,16 @@ public final class SimRun {
         // As the watchdog does: somewhere else, a little way off.
         int nx = Math.clamp(x + random.nextInt(-24, 25), 2, SimWorld.SIZE - 3), nz = Math.clamp(z + random.nextInt(-24, 25), 2, SimWorld.SIZE - 3);
         walkTo(nx, ground(nx, nz), nz, "native_goto", WALK, Way.PARTIAL, 3);
+    }
+
+    /** {@link #gainedSomething}, the first of a life and in time kept for the replay's verdict. */
+    private boolean gainsNow() {
+        boolean now = gainedSomething();
+        if (now && gainedAt < 0 && world.tick <= end && health > 0 && record.deaths(name) == 0) {
+            gainedAt = world.tick;
+            if (trace != null) emitTrace("gain\n");
+        }
+        return now;
     }
 
     /** A new best in a counter the route needs, as the campaign's {@code gainedSomething} reads them from the snapshot. */
