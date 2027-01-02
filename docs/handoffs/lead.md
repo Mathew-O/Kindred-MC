@@ -28,6 +28,7 @@ The outgoing lead's [transition note](lead-transition.md) (PR #1289) is the sour
 - **Suite variation** ([F-22c277](../evidence/F-22c277.md)): 44 of 71 complete first attempts green over five days, 9 of 18 main pushes; 28 fixtures failed at least once, 18 both passed and failed inside one run, all on behavioral assertions.
 - **Simulator** ([phase 5](phase5-simulation-fidelity.md)): Rust–Java replay parity 417/417; against native, survival agreement 199/284 (70.1%) where always answering "pass" scores 81.0%; balanced accuracy 0.617, native failures caught 48.1%. The 85-scene validation split has been looked at and is no longer held out. These measure a simulator, not a player.
 - **Eight players** ([M-06k](../evidence/M-06k.md), main `241d9567`, 2026-12-26): mean 21–30 ms a tick, day p99 42–58 ms, over the 50 ms bar on 4 of 8 game days. Not repeated on current main.
+- **Private archive, read 2027-01-02 02:40 UTC with a read-only token:** the dataset `Mathew-K/Kindred-MC-experience` exists and is private. It holds one commit and one file (`.gitattributes`, 2,504 bytes). No evidence has been archived, and the 390 MB historical snapshot `Kindred-Evidence.zip` that `archive.py` checks for is not there, so `historicalSnapshotVerified` will read false until it is uploaded. Whether the `kindred-archive` environment holds a write token is still unverified.
 - **Training evidence** ([experiential learning](experiential-learning.md)): about 630 historical episodes over 20 seed values, nearly all dragon progression. Nothing is approved for training. No model has been trained.
 
 ## Hypotheses in hand
@@ -59,5 +60,5 @@ Simulator: unconditional swim-up (four new false passes), depth-6 breathe search
 
 ## Blockers
 
-- Environment secrets and the private dataset are not readable from a Claude session; archive health is read from workflow summaries.
+- GitHub environment secrets are not readable from a Claude session. The private dataset is readable through a read-only token saved on the Kindred cloud environment (never in Git); writes go only through the archive workflow.
 - Full native suites run only in CI (about 35 minutes a shard, six shards).
