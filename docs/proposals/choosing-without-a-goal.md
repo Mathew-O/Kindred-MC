@@ -10,7 +10,7 @@ With nothing to fear and no goal, the player does nothing at all ([E-73, Peacefu
 
 ## Slice 1: survival skills whatever the objective
 
-A repair, and no claim about autonomy.
+A repair, and no claim about autonomy. It is built, counted and merged apart from slice 2.
 
 **Sized before building, and the first plan was wrong.** It was to let the existing food rule (hunger at 14 or below) run for a player with no goal. In the five Easy baseline worlds, 72,000 samples, one a second:
 
@@ -58,6 +58,45 @@ Four arms on one build and the same fresh worlds: today's player, a **fixed-orde
 3. **Not only distance.** Two things it could use, near and far, then swapped. Its choice must not simply follow the distance.
 4. **A want it can't reach** is dropped after a few tries and another taken. In the eight-player games two players repeated one impossible step for most of an hour ([page](https://github.com/Mathew-O/Kindred-MC/blob/claude/e74-instant-loops-0102/docs/evidence/E-74-instant-loops.md)).
 5. **Against both controls:** if its first five projects match either one's in most worlds, the claim fails, whatever the code looks like.
+
+### Test 1 in full: the same morning, a different yesterday
+
+Asked for by the Senior Research and Development Director on 2027-01-02. Written before any code; World & Social challenges it, then it is frozen in a commit of its own.
+
+**The scene.** Morning, open ground, nothing in the pack, full health and food. Three sheep to one side, oaks to the other, both in sight. Nobody else is there. It can go for wool or for logs.
+
+**The past.** The evening before, it set out for one of the two by its own choice, and a mob drove it off. That evening is played once for the sheep and once for the trees, and only the memory files are kept. Both mornings then start from **one** saved world and **one** saved body, with one set of files or the other put in.
+
+| Arm | What should happen |
+| --- | --- |
+| Wants, yesterday the sheep | The sheep first |
+| Wants, yesterday the trees | The trees first |
+| **Wants, yesterday's trip finished or given up for a reason** | No pull toward it. This is the control that matters most: without it, "it went there lately" looks the same as "it meant to go back" |
+| Wants, the past loaded but hidden from the choice | The same choice on both mornings |
+| Fixed order | The trees both times |
+| Nearest first | The nearer both times |
+| Today's player | Nothing, as in the baseline |
+
+**Starts.** Twenty pairs: which side each thing is on, which is nearer (12 or 20 blocks), which way it faces. Both mornings of a pair share one random seed.
+
+**Follow-through.** It sets off within 200 ticks, gets at least one of what it went for, and doesn't start on the other before that. A change of mind counts only with a recorded reason.
+
+**When waiting is right.** The same pair at dusk, and with a zombie in sight: it goes for neither, and takes up yesterday's choice once it is day or the zombie is gone. When the sheep are dead by morning, it says so and takes the trees.
+
+**What decides it,** in pairs where both mornings went yesterday's way with follow-through. Two blind guesses would do that in 5 of 20.
+
+- Wants: 16 of 20 or more.
+- Past hidden: 5 or fewer. **If hiding the past doesn't bring it down, the claim about history is dropped.**
+- Yesterday's trip finished: 5 or fewer. If it is higher, what we have is habit, and it is called that.
+
+**What could still give the answer away,** each to be ruled out before the count:
+
+- Pack, position, facing, trampled or broken blocks: the same bytes on both mornings.
+- Leftover timers, such as "just failed there, not again yet". They are part of the past but not a commitment. They are listed for each morning, and the finished-trip arm carries them too.
+- The order in which options reach the scorer: shuffled from the pair's seed.
+- Names and personality: one player, the same in all arms.
+
+**What a pass would mean:** it takes up again what it had meant to do. It would not be learning, and the two options are still authored kinds.
 
 **Read on kinds of project, never on designs.** A building's look is drawn from the world's seed, so designs differ between worlds by construction.
 
