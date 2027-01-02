@@ -65,7 +65,7 @@ The consoles agree. In all six rows the food was refused as it fell, "goes after
 
 Why Sol's and Echo's two other steps are chosen again, and why the stuck counter stays still through most of this, wasn't traced.
 
-The repair is F-25c4il. The clock is the larger matter: by the Engineering lead's count 247 comparisons in `PortalRunCampaign` read `lastTick`, so any wait or giving up timed by it can stop while another part of the runtime borrows the goal's skills.
+The repair is F-25c4il. The fault isn't general: `standing(body)` (F-22c115) was written to keep this clock right when other parts of the runtime ask for the goal's steps, and most such steps call it. `huntFood` doesn't.
 
 ## Limits
 
