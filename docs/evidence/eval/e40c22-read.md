@@ -179,6 +179,16 @@ python3 docs/evidence/eval/e40c22-read-scripts/counts.py RUN   # and picks.py RU
 - Classes of death and the reading of takeoffs are one reader's judgement; `toes2.py` itself was not run.
 - The card's other marks (F-25c4ic, F-25c4eo7, F-25c4hx, F-25c6k52, F-25c6k45, F-25c4ea2, F-22c242 and those over more games) are unread.
 
+## Correction, 2027-01-02: the two long holds were not a shut gate
+
+Read again by Intelligence from the same consoles and the code (draft #1301 carries a staged fixture). The rows above stand as first written; read them with this:
+
+- The `mayDecide=false admitted=false` lines print just after a step is booked (`workPending=true`), 1,200 ticks after the last start. No admission gate was held shut. Only two players have such lines; the 39.6-minute class is not a third hold. The two holds are 188.6 minutes together.
+- 20261030 Echo, 139.2 minutes: sealed in by its own dirt with a cave vine in its head cell. Every dig was refused as out of sight because the sight line met the vine; the step that brushes plants aside does not act while the player counts as climbing, and standing in a vine counts.
+- 101 Kindred, 49.4 minutes: no pickaxe and no route to its portal. Why cannot be determined from these lines. Its early move was held back 45 of 59 times by a hand-over that could not go on.
+
+A repair for the first is being counted against a bar written beforehand, as a draft for the owner. The second is not yet diagnosed.
+
 ## Next step
 
-Before 2027-01-27, keep the kept moments and recordings of the seeds still in question (101, 303, 505, 202, 20261030): the corpus branch has consoles only. Then ask why the two held players were not admitted, and judge F-25c6n46 at twenty games with `toes2.py`'s ground module committed or `takeoff.py` agreed beforehand.
+Before 2027-01-27, keep the kept moments and recordings of the seeds still in question (101, 303, 505, 202, 20261030): the corpus branch has consoles only. The two held players are answered in the correction below; then judge F-25c6n46 at twenty games with `toes2.py`'s ground module committed or `takeoff.py` agreed beforehand.

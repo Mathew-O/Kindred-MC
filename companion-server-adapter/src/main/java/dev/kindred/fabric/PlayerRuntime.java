@@ -9882,8 +9882,8 @@ final class PlayerRuntime {
             entry.stallReported = false;
         } else if (!entry.stallReported && tick - entry.lastBusyTick > STALL_TICKS) {
             entry.stallReported = true;
-            // Which of the gates above is shut, by name: "mayDecide=false" alone left 228 stuck minutes of one batch with no
-            // cause to read (F-22c278). Read only; nothing here changes what the player may do.
+            // Which of the gates above is shut, by name (F-22c278). In e40c22 these lines printed just after a step was booked
+            // (nativeWorkPending), not under a gate held shut: the list says which, so a reader need not guess. Read only.
             List<String> heldBy = new ArrayList<>();
             if (!usable) heldBy.add(entry.metadataFault ? "metadataFault" : entry.reconciliationBlocked ? "reconciliationBlocked"
                     : entry.nativePending ? "nativePending" : "notUsable(phase=" + entry.nativeState.phase() + ")");
