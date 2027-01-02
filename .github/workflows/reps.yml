@@ -1,4 +1,4 @@
-# Throwaway (World & Social): the ranch class x100 on the test-only base and x100 on the repair. Never merged.
+# Throwaway (World & Social): F-26e1 bar 2, the experience class x20. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,16 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: ranch-base-1, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-base-2, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-base-3, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-base-4, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-base-5, ref: 4d84930b71b73e6b4fb19fc3af3f3529d7e56591, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-change-1, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-change-2, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-change-3, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-change-4, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
-          - {name: ranch-change-5, ref: 568d5222217a59105ae7f6fbbd431c0298743b1d, cls: NativeOwnRanchGameTests, runs: 20}
+          - {name: choice-1, ref: 0c69710b6eb22a7131f859be714cf276db358773, cls: NativeExperienceGameTests, runs: 10}
+          - {name: choice-2, ref: 0c69710b6eb22a7131f859be714cf276db358773, cls: NativeExperienceGameTests, runs: 10}
     steps:
       - uses: actions/checkout@v4
         with:
