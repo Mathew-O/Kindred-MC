@@ -32,6 +32,8 @@ Sizing: [`need.py`](../evidence/E-73-scripts/need.py) on run 53249737292's `e40-
 
 ## Slice 2: wants that come from what it noticed
 
+**Built thin first,** at Design's suggestion (2027-01-02): only *need* and *opportunity*, chosen side by side, then the five open worlds and a plain table for each: time to the first log, tools, a bed, time active, distinct finished projects. Everything about memory, test 1 included, comes after that. Otherwise the test outgrows the player, and the player still stands still.
+
 The player keeps a short list of wants. Each one names what it saw, lost or promised, and when. No list of steps in a fixed order exists.
 
 | Kind of want | Comes from | Example |
@@ -61,7 +63,7 @@ Four arms on one build and the same fresh worlds: today's player, a **fixed-orde
 
 ### Test 1 in full: the same morning, a different yesterday
 
-Asked for by the Senior Research and Development Director on 2027-01-02. Written before any code. Second version: World & Social found four holes in the first, and all four are mended below. It is frozen in a commit of its own before anything is built.
+Asked for by the Senior Research and Development Director on 2027-01-02. Written before any code. Third version: World & Social found four holes in the first, and Design one in the second ([its check-in](https://github.com/Mathew-O/Kindred-MC/issues/1299#issuecomment-8304169310)). All five are mended below. It is frozen in a commit of its own before anything is built.
 
 **The scene.** Morning, open ground, nothing in the pack, full health and food. Three sheep to one side, oaks to the other, both in sight. Nobody else is there. It can go for wool or for logs.
 
@@ -78,6 +80,15 @@ Asked for by the Senior Research and Development Director on 2027-01-02. Written
 
 Beside these, on the driven-off evening: fixed order, nearest first, today's player, and **"try again whatever didn't work out last"**, one stored word with no reason. That last one passes the driven-off arm and the finished arm with no commitment at all. Only the arm where the reason stands tells it apart, so without that arm a pass means nothing.
 
+**The same memory, a different morning.** Design showed that two stored fields pass every arm above: the last unfinished target, and a "come back" flag set when the trip is broken off and cleared when it is done or no longer wanted. Nothing in that rule looks at the world again. So in two more pairs the files are byte for byte the same, and only the morning differs:
+
+| What it stored | The morning it should go back | The morning it shouldn't |
+| --- | --- | --- |
+| "Turned back: too dark" | Clear day | A storm, as dark as that evening was |
+| "Wool, for a bed" | No bed in the pack | A bed in the pack |
+
+A flag can't tell these mornings apart. What passes has to hold its own reason against what it sees now. That is still an authored rule about reasons, and is reported as one.
+
 **Starts.** Twenty pairs: which side each thing is on, which is nearer (12 or 20 blocks), which way it faces. Both mornings of a pair share one random seed.
 
 **Follow-through.** It sets off within 200 ticks, gets at least one of what it went for, and doesn't start on the other before that. A change of mind counts only with a recorded reason.
@@ -93,6 +104,8 @@ Beside these, on the driven-off evening: fixed order, nearest first, today's pla
 | Finished | 5 or fewer | It is habit, and is called that |
 | Given up, reason stands | 5 or fewer | It is the retry rule, and is called that |
 | Intention taken out | 5 or fewer | It follows what it saw last, not what it meant. **The claim about intention is dropped** |
+| Same memory, a morning to go back | 16 of 20 or more in each pair | It doesn't look again |
+| Same memory, a morning not to | 5 or fewer in each pair | It follows a stored flag, and is called that |
 | Past hidden | The same choice in 20 of 20 | Something leaks. The count is void until it is found |
 
 Two mornings chosen independently and at random would both go yesterday's way in 5 of 20. With the past hidden that doesn't apply: same world, body and seed give the same choice twice, so 0 of 20 by construction. That arm checks for leaks and is no evidence of anything else.
