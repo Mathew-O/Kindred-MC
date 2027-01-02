@@ -45,6 +45,7 @@ operator guide.
 | `founders` | with `mode=factions`, how many of the players (the starters first, in order) are set to found a faction and invite, the others to wait to be asked | 0 |
 | `sleep` | `on`, `off` (E-70a's nights: home by dusk, the bed it carries, a bed as a standing want; `off` keeps the nights as they were before it, for a clean comparison) | `on` |
 | `cap` | 1 to 24: each player's daily activity cap in whole hours (E-40c12a), set once the players are in the world through the operator's own path (`PlayerRuntime.nativeSetCap`, the control panel's daily cap; the store's ordered writer). The eval's operator policy, set openly; not a change to the product's default | not set: the product's default, 2 h a UTC day |
+| `resume` | `on`, `off`: each player resumed once it is in the world, before any goal, by the operator's own `resume` (`PlayerRuntime.nativeLifecycle`; E-73). A new player only looks on until an operator's act sets it to play; this is that act, with no goal in it. The eval's operator policy, set openly. `eval-result.json` says `resume` and each player's `playstyles` as its run began | `off` |
 
 - **The daily activity cap (E-40c12a).** A player's charged activity is capped each UTC day (the product's default is
   2 h); a run that outlasts it has its players blocked for the rest of the run, as e40c11's seed 202 was from 2 h 13 min
@@ -89,6 +90,9 @@ operator guide.
   under steps the bot's stuck clock skips: [the rule](../../docs/evidence/eval/stuck-by-change/clock-not-running.md).
 - **Stuck minutes by change in hand.** `stuck_by_change.py <run dir> [--landed ID,ID] [--played FILE] [--csv OUT]` says how many lie where a
   change's own condition is met. That is an upper bound, not a forecast: [the page](../../docs/evidence/eval/stuck-by-change/README.md).
+- **What an unassigned player spent its run on (E-73).** `open_play.py <seed folder> [--view <view folder>]` prints the ticks with a skill running and without, by skill, from a
+  recording (`--view events` is enough), and from the console the distinct steps completed, the refused ones repeated and the runtime's own notes of why it began
+  something. It reads only; what it cannot say is in its head and on [the E-73 page](../../docs/evidence/E-73.md).
 - **Earned or staged.** A run is earned only when nothing in it is handed out or kept: the starters spawn with empty
   inventories, edits are on under the roaming policy, and `keep=none`. Every other run is staged, and the summary says
   so at the top. A staged run is not earned progress. A run on a server that allowed free travel or free items

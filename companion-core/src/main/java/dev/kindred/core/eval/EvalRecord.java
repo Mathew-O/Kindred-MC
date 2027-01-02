@@ -161,6 +161,18 @@ public final class EvalRecord {
         capsStored.putAll(millisByPlayer);
     }
 
+    /** Each player's playstyle as its run began, by name (E-73). */
+    private final java.util.Map<String, String> playstyles = new java.util.TreeMap<>();
+
+    /**
+     * Records the playstyle each player began its run with, as the runtime held it (E-73): a new player only looks on until
+     * an operator's act (a goal, a resume, a mode) sets it to play, so the file shows which it was.
+     */
+    public void playstyles(java.util.Map<String, String> byPlayer) {
+        playstyles.clear();
+        playstyles.putAll(byPlayer);
+    }
+
     /** The server's load over the run, as the file will hold it (the measurement a larger run is qualified by). */
     public void server(double tickMsMean, double tickMsWorst, long worstAtTick, int ticksOver50ms, int ticksOver200ms, long heapMbMax, int samples) {
         server = String.format(java.util.Locale.ROOT, ",\n  \"server\": {\"tickMsMean\": %.2f, \"tickMsWorst\": %.2f, \"tickMsWorstAt\": %d, "
@@ -246,6 +258,8 @@ public final class EvalRecord {
                 .append(",\n  \"activityCapHours\": ").append(scenario.capSet() ? String.valueOf(scenario.capHours()) : "null")
                 .append(",\n  \"activityCap\": ").append(Json.string(scenario.capSet() ? "set by the scenario (the eval's operator policy)" : "default 2 h, not set"))
                 .append(capsStoredJson())
+                .append(",\n  \"resume\": ").append(Json.string(scenario.resume() ? "on, by the scenario (the eval's operator policy)" : "off, not asked for"))
+                .append(playstylesJson())
                 .append(",\n  \"build\": ").append(Json.string(build))
                 .append(",\n  \"seed\": ").append(seed)
                 .append(",\n  \"ticks\": ").append(scenario.ticks())
@@ -302,6 +316,18 @@ public final class EvalRecord {
         }
         out.append(players.isEmpty() ? "}" : "\n  }").append("\n}\n");
         return out.toString();
+    }
+
+    /** The playstyle each player began with, by player; nothing when none were read. */
+    private String playstylesJson() {
+        if (playstyles.isEmpty()) return "";
+        var out = new StringBuilder(",\n  \"playstyles\": {");
+        boolean first = true;
+        for (var e : playstyles.entrySet()) {
+            out.append(first ? "" : ", ").append(Json.string(e.getKey())).append(": ").append(Json.string(e.getValue()));
+            first = false;
+        }
+        return out.append('}').toString();
     }
 
     /** The caps read back from the store, in hours, by player; nothing when none were read. */
