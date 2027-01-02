@@ -1,0 +1,52 @@
+# Throwaway (Simulation): eight native fixture classes counted at unchanged pacing (F-22c278). Never merged.
+# 60 runs a class, each class alone in a server of its own from an empty world. A case failing 5% of the time shows at least
+# once in 60 with 95% chance (1 - 0.95^60). Fixed before the first run; every run is reported, none is run again.
+name: Fixture count (F-22c278)
+on:
+  push:
+    branches: [claude/f22c278-count-0102]
+permissions:
+  contents: read
+env:
+  MAIN: "110e5c7b3e1284e00e7386fb05177787b8de3e06"
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        part: [1, 2, 3, 4]
+        what: [BlazeRoundWall, BlazeWorldCover, KnownWay, FrameAgain, ShutIn, FramePlaceTaken, CoverMiddle, HoglinBlazeCover]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.MAIN }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Runs
+        run: |
+          set -u
+          git log -1 --format='%H %s'; mkdir -p out; A=companion-server-adapter; J=$A/src/gametest/resources/fabric.mod.json
+          python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests' % sys.argv[2]]; json.dump(d,open(p,'w'),indent=2)" $J ${{ matrix.what }}
+          bash ./gradlew --max-workers=2 :companion-server-adapter:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          # One build for every job: the same classes, by this sum.
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          for i in $(seq 1 15); do
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml; a=$(date +%s)
+            bash ./gradlew --max-workers=2 :companion-server-adapter:runGametest > out/$i.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$i.xml 2>/dev/null || echo "$i NO RESULT"
+            echo "$i $(($(date +%s)-a)) s $(grep -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$i.log)" | tee -a "$GITHUB_STEP_SUMMARY" out/times.txt; gzip -f out/$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fx-${{ matrix.what }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
