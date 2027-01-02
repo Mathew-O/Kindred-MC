@@ -61,21 +61,22 @@ Four arms on one build and the same fresh worlds: today's player, a **fixed-orde
 
 ### Test 1 in full: the same morning, a different yesterday
 
-Asked for by the Senior Research and Development Director on 2027-01-02. Written before any code; World & Social challenges it, then it is frozen in a commit of its own.
+Asked for by the Senior Research and Development Director on 2027-01-02. Written before any code. Second version: World & Social found four holes in the first, and all four are mended below. It is frozen in a commit of its own before anything is built.
 
 **The scene.** Morning, open ground, nothing in the pack, full health and food. Three sheep to one side, oaks to the other, both in sight. Nobody else is there. It can go for wool or for logs.
 
-**The past.** The evening before, it set out for one of the two by its own choice, and a mob drove it off. That evening is played once for the sheep and once for the trees, and only the memory files are kept. Both mornings then start from **one** saved world and **one** saved body, with one set of files or the other put in.
+**The past.** The evening before, it set out for one of the two by its own choice. That evening is played once for the sheep and once for the trees, and only the memory files are kept. Both mornings then start from **one** saved world and **one** saved body, with one set of files or the other put in. A mob comes every evening, in every arm, and always on ground that both trips cross. Beside the target it would teach the player that the place is dangerous, and a careful player would rightly stay away.
 
-| Arm | What should happen |
-| --- | --- |
-| Wants, yesterday the sheep | The sheep first |
-| Wants, yesterday the trees | The trees first |
-| **Wants, yesterday's trip finished or given up for a reason** | No pull toward it. This is the control that matters most: without it, "it went there lately" looks the same as "it meant to go back" |
-| Wants, the past loaded but hidden from the choice | The same choice on both mornings |
-| Fixed order | The trees both times |
-| Nearest first | The nearer both times |
-| Today's player | Nothing, as in the baseline |
+| Arm | What happened yesterday | This morning |
+| --- | --- | --- |
+| Driven off | The trip broken off by the mob | Goes back for that one |
+| Finished | The trip done; the mob came after | No pull toward it |
+| Given up, reason stands | It wanted the thing for a use that is no longer there, and said so | No pull toward it |
+| Given up, reason gone | It turned back for the dark, and said so | Goes back for that one |
+| Intention taken out | Driven off; only the record of what it meant to do is removed, and all it saw and did is kept | No pull toward it |
+| Past hidden | Driven off; none of it reaches the choice | The same choice on both mornings |
+
+Beside these, on the driven-off evening: fixed order, nearest first, today's player, and **"try again whatever didn't work out last"**, one stored word with no reason. That last one passes the driven-off arm and the finished arm with no commitment at all. Only the arm where the reason stands tells it apart, so without that arm a pass means nothing.
 
 **Starts.** Twenty pairs: which side each thing is on, which is nearer (12 or 20 blocks), which way it faces. Both mornings of a pair share one random seed.
 
@@ -83,22 +84,30 @@ Asked for by the Senior Research and Development Director on 2027-01-02. Written
 
 **When waiting is right.** The same pair at dusk, and with a zombie in sight: it goes for neither, and takes up yesterday's choice once it is day or the zombie is gone. When the sheep are dead by morning, it says so and takes the trees.
 
-**What decides it,** in pairs where both mornings went yesterday's way with follow-through. Two blind guesses would do that in 5 of 20.
+**What decides it,** in pairs where both mornings went yesterday's way with follow-through:
 
-- Wants: 16 of 20 or more.
-- Past hidden: 5 or fewer. **If hiding the past doesn't bring it down, the claim about history is dropped.**
-- Yesterday's trip finished: 5 or fewer. If it is higher, what we have is habit, and it is called that.
+| Arm | Bar | If it is missed |
+| --- | --- | --- |
+| Driven off | 16 of 20 or more | It doesn't take up what it meant to do |
+| Given up, reason gone | 16 of 20 or more | It can't tell a passing reason from a lasting one |
+| Finished | 5 or fewer | It is habit, and is called that |
+| Given up, reason stands | 5 or fewer | It is the retry rule, and is called that |
+| Intention taken out | 5 or fewer | It follows what it saw last, not what it meant. **The claim about intention is dropped** |
+| Past hidden | The same choice in 20 of 20 | Something leaks. The count is void until it is found |
+
+Two mornings chosen independently and at random would both go yesterday's way in 5 of 20. With the past hidden that doesn't apply: same world, body and seed give the same choice twice, so 0 of 20 by construction. That arm checks for leaks and is no evidence of anything else.
 
 **What could still give the answer away,** each to be ruled out before the count:
 
-- Pack, position, facing, trampled or broken blocks: the same bytes on both mornings.
-- Leftover timers, such as "just failed there, not again yet". Those held only in memory are gone in every arm, since each morning starts from a restart. Any kept in the files are listed, and the finished-trip arm carries them too.
+- Pack, position, facing, trampled or broken blocks: the same bytes on both mornings, shown by a hash.
+- What the two evenings leave behind besides the intention: other sightings, cells visited, places marked as blocked. The two sets of files are compared, **every difference is listed on the page before the freeze**, and the intention-taken-out arm carries them all.
+- Leftover timers, such as "just failed there, not again yet". Those held only in memory are gone in every arm, since each morning starts from a restart. Any kept in the files are on that list.
 - The order in which options reach the scorer: shuffled from the pair's seed.
 - Names and personality: one player, the same in all arms.
 
-**What it asks of the build** (Research Data, from the tool that will swap the files): an unfinished trip has to be kept in the player's own memory file, not in the shared database, or it can't be swapped. Today a restart loses a player's goal and its plan's timers altogether, so this test also asks whether an intention survives one.
+**What it asks of the build** (Research Data, from the tool that will swap the files): an unfinished trip, and the reason one was given up, have to be kept in the player's own memory file, not in the shared database, or they can't be swapped. Today a restart loses a player's goal and its plan's timers altogether, so this test also asks whether an intention survives one.
 
-**What a pass would mean:** it takes up again what it had meant to do. It would not be learning, and the two options are still authored kinds.
+**What a pass would mean:** it takes up again what it had meant to do, and leaves what it had reason to leave. It would not be learning, and the two options are still authored kinds.
 
 **Read on kinds of project, never on designs.** A building's look is drawn from the world's seed, so designs differ between worlds by construction.
 
