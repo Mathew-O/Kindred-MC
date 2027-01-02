@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """After a death, did the player still know its way in? Read from the line it writes as it wakes (F-25c4iq). Standard library only.
 
-    python3 tools/eval/way_to_death.py <run dir or console.txt> ...
+    python3 tools/eval/way_to_death.py [--started N] <run dir or console.txt> ...
 
 Each waking falls in one class:
   other world   it died in another dimension; the line says no more
@@ -19,6 +19,8 @@ import collections
 import re
 import sys
 from pathlib import Path
+
+import ended
 
 FAR = 80
 CLASSES = ("open sky", "way known", "way short", "no way", "other world")
@@ -80,11 +82,13 @@ def report(games):
     return out
 
 
-def main(paths):
+def main(argv):
+    paths, number = ended.started(argv)
     files = [f for p in map(Path, paths) for f in ([p] if p.is_file() else sorted(p.rglob("console.txt")))]
     if not files:
         raise SystemExit("no console.txt there")
-    print("\n".join(report([read(f.read_text(encoding="utf-8", errors="replace").splitlines()) for f in files])))
+    games = {str(f): f.read_text(encoding="utf-8", errors="replace").splitlines() for f in files}
+    print("\n".join(ended.told({name: ended.why_not(lines) for name, lines in games.items()}, number) + report([read(lines) for lines in games.values()])))
 
 
 if __name__ == "__main__":

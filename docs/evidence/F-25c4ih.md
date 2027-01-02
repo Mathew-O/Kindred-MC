@@ -6,7 +6,7 @@
 
 **Not cured:** a hand-over offered on every pass and never chosen still holds the move. None is shown in a game.
 
-**What would count against it,** in the next ten full games: an early move by a player whose own hand-over's step is running or on offer; or hand-overs carried out falling to none. They were 4, 2, 2, 5 and 3 in ten games each (e40c18 to e40c22), so a fall is hard to see.
+**What would count against it,** in the next ten full games of more than one player, so once teamwork is taken up (owner, 2027-01-02): an early move by a player whose own hand-over's step is running or on offer; or hand-overs carried out falling to none. They were 4, 2, 2, 5 and 3 in ten games each (e40c18 to e40c22), so a fall is hard to see.
 
 ## What holds it
 

@@ -57,9 +57,11 @@ public final class NativeNoStepGameTests implements FabricGameTest {
 
     /**
      * Guards (F-25c4ih): a piece it has promised and holds, its teammate (STAGED, a second player that does nothing, held where it is put) in reach of a walk along an
-     * open way {@value #WAY} long. No early move while the piece is its to hand over, and its toss is done. While it walks its plan isn't asked: the hold itself is the next case's.
+     * open way {@value #WAY} long. No early move while the piece is its to hand over, and its teammate has it, by the record too. While it walks its plan isn't asked: the hold itself is the next case's.
      */
     static final int WAY = 30;
+    /** How soon after its teammate has the piece the record says so. */
+    static final int RECORDED_IN = 20;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepHandsOver", tickLimit = WITHIN + 600)
     public void aHandOverUnderWayIsDoneBeforeAnyMove(TestContext context) { handOver(context, "hands-over", true); }
@@ -73,7 +75,7 @@ public final class NativeNoStepGameTests implements FabricGameTest {
         java.util.UUID[] mate = new java.util.UUID[2];
         // Promised as its ten seconds are all but up, so that the early move falls due while the hand-over is under way or on offer.
         int promiseAt = open ? 150 : 200;
-        long[] promised = {-1}, over = {-1}, held = {0};
+        long[] promised = {-1}, over = {-1}, held = {0}, hadAt = {-1};
         boolean[] asked = {false};
         ReplayGameTests.HAND_OVER.put(scene, new ReplayGameTests.HandOverStand() {
             @Override public void lay(PlayerRuntime runtime, net.minecraft.server.command.ServerCommandSource source, java.util.UUID giver) {
@@ -111,9 +113,10 @@ public final class NativeNoStepGameTests implements FabricGameTest {
                 String told = (had ? "its teammate has it" : "its teammate has it not") + " after " + in + " ticks, promised at " + promised[0] + ", held for it in " + held[0] + " of them, " + stand.moves() + " early moves";
                 if (promised[0] >= 0 && !stands && over[0] < 0) over[0] = in;
                 if (stand.moves() > 0 && over[0] < 0) return "An early move with its promise standing: " + told;
-                // Kept as the game has it: its toss done. Whether its teammate has the piece is told beside it: it can be picked up only after 40 ticks.
+                // Kept as the game has it: since F-25c4ij its teammate has picked the piece up, which the giver sees on its next pass, so a little after the piece is in the other's pack.
                 boolean kept = runtime.handedOverForTest(giver);
-                if (open) return had || kept && in > over[0] + 100 ? (kept ? "ok: " : "Had, its promise not kept: ") + told : in >= WITHIN || over[0] >= 0 && !kept ? "Not handed over: " + told : null;
+                if (had && hadAt[0] < 0) hadAt[0] = in;
+                if (open) return had && kept ? "ok: " + told : had && in > hadAt[0] + RECORDED_IN ? "Had, its promise not kept: " + told : in >= WITHIN || over[0] >= 0 && !kept ? "Not handed over: " + told : null;
                 if (promised[0] >= 0 && !stands || in >= WITHIN) return (held[0] > 0 ? "ok" : "NOT TESTED, never held for it") + ": the promise " + (stands ? "stands" : "let go") + ", " + told;
                 return null;
             }

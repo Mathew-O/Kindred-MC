@@ -5,8 +5,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
+import sealed
 from archive import (package, digest, artifact_source, remote_base, local_raw, Hub, is_candidate, relabelled,
-                     ROW_SCHEMA, relabel, checked, built, Differs)
+                     opened, ROW_SCHEMA, relabel, checked, built, Differs)
 
 
 class ArchiveTests(unittest.TestCase):
@@ -28,6 +29,19 @@ class ArchiveTests(unittest.TestCase):
 
     def pack(self):
         return package(self.raw, self.bundle, self.catalog, self.source)
+
+    def test_a_sealed_record_is_opened_and_kept_as_written(self):
+        password = "correct-Horse7battery!staple9Zebra#quilt"
+        self.write({"101/experience/a-00000.jsonl.sealed": sealed.seal(b"line\n", sealed.private(password).public_key)})
+        with self.assertRaises(Exception):
+            opened(self.raw, password[::-1])
+        opened(self.raw, password)
+        self.source["expectsEpisodes"] = False
+        catalog = self.pack()
+        self.assertEqual(catalog["evidenceFiles"]["101/experience/a-00000.jsonl"]["sha256"], hashlib.sha256(b"line\n").hexdigest())
+        self.write({"101/experience/a-00000.jsonl": "line\n"})
+        with self.assertRaises(ValueError):
+            opened(self.raw, password)
 
     def test_staged_repeats_and_failures(self):
         self.write({
