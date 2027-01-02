@@ -79,7 +79,25 @@ In **11 classes, and 15 cases of `NativePortalCampaignGameTests`**, the shield m
 
 Three more can't be told from the source: `StairLandsFirst`'s `HIT` (F-25c6l2), whose own blow would be lost without a word; `HungryCrossing`'s `COMES` (F-25c4ea2); and two of `BedLeft`'s.
 
-**"Could have" is all this says.** Where a page also counted main, both sides had the shield, so their difference stands. Nothing was recounted. The first-blow ticks are estimates from distance and walking pace.
+**"Could have" is all this table says.** Where a page also counted main, both sides had the shield, so their difference stands. The first-blow ticks are estimates from distance and walking pace. What the shield did spare them is measured next.
+
+### Ranked, from one run of each
+
+2027-01-02. Fifteen of these classes, 75 tests, were run once on main `c8967efe3` with a throwaway line for every blow the shield took (all 75 passed). One run each: a case with no blow in this run may have one in another.
+
+| Rank | Page and case | What the run showed | How much of the claim rests on it | Count needed |
+| --- | --- | --- | --- | --- |
+| 1 | F-25c6l2, "struck for two as well" | The blow it stages came at tick 26 and **was taken by the shield. The player was never struck** | All of this case: it repeats the skeleton case. The page's other four cases don't rest on it | 40 with the change, 10 without, the blow checked to have landed |
+| 2 | F-25c6n32: Hogcost, Hogopen, Gap, Cubeopen, Cubecost | Every blow in all five was taken: 2, 2, 9, 6 and 6. **Each fight ended with 0 blows taken** | All of these five guards, "median damage 0" with them. Ledge (20 blows landed) and Frame (no blow is meant to fall) stand, and they are what the row mends. Of the page's three older edge cases one had a blow land, one had both its blows taken and one had none | By the page's own bars: Hogcost, Hogopen and Cubecost 20 a side, Gap and Cubeopen 40 and 20: 240 |
+| 3 | F-25c6n34, LAVANOWAY | 56 ticks of lava taken; the first burn landed at tick 60 | Little: it asks that a fight be given, and one was on its first tick | None of its own; it can go with the recount its row waits for |
+| 4 | F-25c6i33 `Armzombie`; F-25c6n40 `Creeperstep` | No blow or blast came. Each was over by tick 60, so one in another run would be taken | Little | None now |
+| 5 | F-22c254, two zombies | No blow came before its seal | Little: any hurt fails it, and a first blow could fall inside the 60 ticks in another run | None now |
+| 6 | F-22c197 `AIMED`; F-25c4dh12's open shaft; F-22c254, one zombie; F-25c4ia `SOUL` | One blow each of 3, 1 and 3 health; `SOUL` four touches of magma within one blow's pause, so 1 health | None that decides it: each had more to spare than that | None |
+| 7 | F-25c6p19 `AFTER`, F-25c4ia `CARPET`, F-25c6p24, F-25c4ea2 `COMES`, F-25c6k8's two | No blow was taken by the shield | None seen | None |
+
+**So two more pages have cases that could fall, and neither on its main claim.** F-25c6n34's moment fell when counted again and F-25c4ia's `KEPT` stood. Ranks 1 and 2 are 290 plays. The 15 cases of `NativePortalCampaignGameTests` weren't run; their bars are older.
+
+Hogcost shows why rank 2 matters: its one failure in 20 was a player struck once in its own jump and carried 5.7 blocks into the lava. Its median damage was 0, so in at least half of its plays no blow hurt it.
 
 ## In the simulator
 
