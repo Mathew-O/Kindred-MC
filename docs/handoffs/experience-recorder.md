@@ -92,12 +92,21 @@ The run artifacts expire 30 days after the runs.
 
 ## Where a record goes
 
-From the workflow, a record is an artifact of its own, `e40-record-<seed>-<attempt>`, kept **3 days**. The private archive takes it within minutes of a batch's end, and each morning takes what it missed. `run.json` says whether it was kept, and its sha256.
+**Nowhere yet: it is off until the owner decides** (2027-01-02). A record holds what the public console doesn't: a player's options with their scores, its health and food at each choice, and what the server knew of a mob (`privileged`). The repository's run files are public, and only sanitized aggregates may be published. What follows is prepared and can't act without a key.
 
+- **Sealed.** Each file is encrypted to the archive's public key (`tools/eval/sealed.py`, `record-key.txt`). The job that plays the game holds no secret and can't open what it sealed. **With no `record-key.txt` no record is kept, and the run says so.** Adding that file is the switch.
 - **Only from a game with no person in it.** `probe.py record` reads who logged in and whom the server knew. An account that is not an AI player, or a log it can't read, and the record is left out with a warning. The seed's own artifact leaves `experience/` out whatever that step did.
-- **Not private while it is there.** The repository is public, so anyone signed in to GitHub can download it in those three days. It never goes on the site.
-- **It names nobody:** players are `a1`, `a2`, `a3`. It does hold the world's seed.
-- **It holds more than the public console does:** which options a player had with their scores, its health and food at each choice, and what the server knew of a mob (`privileged`). Fights tick by tick are public already, in `encounters.tar.gz`.
+- **For 3 days,** as an artifact of its own, `e40-record-<seed>-<attempt>`. The private archive opens it within minutes of a batch's end, and each morning takes what it missed. It is there kept as it was written. What anyone can see is that a file exists, its size, and in `run.json` its sha256.
+- **Never on the site.** It names nobody (`a1`, `a2`, `a3`), but holds the world's seed.
+
+**The private key** is made from a long random password, `RECORD_KEY`, in the `kindred-archive` environment beside `HF_TOKEN`; only main's archive job reads it. **The owner makes it and keeps a copy. No agent makes it, asks for it in a chat, or holds it.**
+
+1. In your phone's password manager, make a new random password of 40 characters or more. Save it there as "Kindred record key".
+2. In the browser, open the repository on GitHub: Settings, Environments, kindred-archive, Add environment secret.
+3. Name it `RECORD_KEY`, paste the password, and save.
+4. Tell Engineering it is done. Nothing else is by hand: the archive's next run shows the public key, and a small change puts that into `record-key.txt`.
+
+If the password is lost, sealed files not yet archived can't be opened by anyone; what is already in the archive is unaffected. To change it, save a new one and replace `record-key.txt`; a record sealed before that must be archived first.
 
 ## The archive's record of changes
 

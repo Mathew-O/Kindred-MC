@@ -264,7 +264,7 @@ def keep_fights(folder):
         return None
 
 
-def finish(folder, process, started, keep_world=False, factions=None):
+def finish(folder, process, started, keep_world=False, factions=None, recorder=False):
     """Keeps the log and the result beside the run, and removes the world and the server's own files."""
     logs = folder / "logs"
     for name in ("latest.log", "eval-result.json"):
@@ -322,7 +322,8 @@ def finish(folder, process, started, keep_world=False, factions=None):
     result = folder / "eval-result.json"
     ticks = json.loads(result.read_text(encoding="utf-8")).get("ticksRun") if result.is_file() else None
     info = {"exit": process.returncode, "seconds": round(time.time() - started), "result": result.is_file(), "ticksRun": ticks,
-            "jar": jars[0] if jars else None}
+            "jar": jars[0] if jars else None,
+            "recorder": recorder}  # Whether the players' record (F-26e) was on, so that games with and without aren't mixed.
     # The run's factions settings, its staged condition, and whether the server read them (F-34h).
     if factions:
         console = folder / "console.txt"
@@ -831,7 +832,7 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
                     print("seed %s: its world kept in %s" % (seed, folder / STAGE_DIR), flush=True)
                 else:
                     print("seed %s: its stop hung or did not save; its world thrown away" % seed, flush=True)
-            ok, ticks = finish(folder, process, started, args.keep_world, args.factions_settings)
+            ok, ticks = finish(folder, process, started, args.keep_world, args.factions_settings, args.experience)
             if stalls[seed][1]:
                 # Counted, not silent: the run's own record says its stop hung, for the summary and the census (M-06k4a).
                 note_stall(folder, stalls[seed][2])

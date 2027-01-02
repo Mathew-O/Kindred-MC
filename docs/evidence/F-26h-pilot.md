@@ -4,6 +4,8 @@
 
 Code lines are of `a6f234fbe`, in `PortalRunCampaign.java` unless said otherwise.
 
+**What later decision would retained information change?** The turn back for remembered ore: whether the player goes to ore it saw before, or has to find some again.
+
 ## What reads the atlas
 
 The atlas is a player's map of what it saw. It is read in two ways: directly, and through the plan's own knowledge, which is filled from the atlas once after a start (line 817: ores, lava, water, trees).

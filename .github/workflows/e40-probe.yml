@@ -397,14 +397,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       # The players' record (F-26e) goes apart, and only from a game no person joined: probe.py looks, and leaves it out if one did or if it
-      # can't tell. The seed's own artifact leaves experience/ out whatever that step did. Kept three days: the archive takes it within
+      # can't tell. What goes is sealed to the archive's key; with no key, nothing goes. The seed's own artifact leaves experience/ out whatever that step did. Kept three days: the archive takes it within
       # minutes of the batch's end, and each morning takes what it missed.
-      - name: Set the players' record apart
+      - name: Seal the players' record
         if: always() && inputs.experience
         run: |
+          python3 -m venv sealing && sealing/bin/pip install -q pynacl==1.5.0
           for run in $RUNS; do
             [ -d "run/eval/$BUILD/$run" ] || continue
-            python3 tools/eval/probe.py record "run/eval/$BUILD/$run" --to recorded | tee -a "$GITHUB_STEP_SUMMARY"
+            sealing/bin/python tools/eval/probe.py record "run/eval/$BUILD/$run" --to recorded | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - if: always() && inputs.experience
         uses: actions/upload-artifact@v4

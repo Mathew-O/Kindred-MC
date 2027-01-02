@@ -5,7 +5,7 @@ taken, and a seed that did not run its whole scenario failed rather than scored 
 Python 3 standard library only. Usage:
   tools/eval/probe.py plan --seeds 101,202 --scenario "goal=dragon; ticks=288000" [--ticks N]   (JSON: seeds, scenario, ticks)
   tools/eval/probe.py host run/eval/<build>/<seed> [--jar FILE]     (adds the runner, its pace and the jar's sha256 to run.json)
-  tools/eval/probe.py record run/eval/<build>/<seed> --to recorded  (its players' record set apart; left out if a person joined)
+  tools/eval/probe.py record run/eval/<build>/<seed> --to recorded  (its players' record sealed; left out if a person joined)
   tools/eval/probe.py check run/eval/<build>/<seed> --ticks N       (exit 1 unless it ran N)
   tools/eval/probe.py gather got run/eval/<build> --plan plan.json  (the seeds' artifacts put together; missing.txt)
   tools/eval/probe.py note run/eval/<build>                         (writes hosts.md and puts it at the top of summary.md)
@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import memory_arms  # noqa: E402
+import sealed  # noqa: E402
 
 ALLOWANCE = 7200  # seconds: the product's default daily activity cap
 KEPT_APART = "stage-world-apart.txt"  # in a seed's folder once its kept world is an artifact of its own
@@ -141,16 +142,23 @@ def people(folder):
 
 
 def record(folder, to):
-    """Takes a run's experience/ (F-26e) out of its folder: into to/<run>/experience if AI players alone were in the game, else into
-    left-out/, which nothing uploads. run.json says which. Returns the line to print."""
+    """Takes a run's experience/ (F-26e) out of its folder into left-out/, which nothing uploads. If AI players alone were in the game and
+    there is a key, each shard is sealed into to/<run>/experience. run.json says which. Returns the line to print."""
     folder = Path(folder)
     source, name = folder / "experience", folder.name
     shards = sorted(p for p in source.glob("*.jsonl*") if p.is_file()) if source.is_dir() else []
     why = people(folder) if shards else "none was written"
     if shards:
-        target = (Path(to) if why is None else Path("left-out")) / name / "experience"
+        target = Path("left-out") / name / "experience"
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(source), str(target))
+        key = sealed.public() if why is None else None
+        if why is None and key is None:
+            why = "there is no key to seal it with (tools/eval/record-key.txt), and it may not be public"
+        if key is not None:
+            (Path(to) / name / "experience").mkdir(parents=True)
+            for shard in shards:
+                (Path(to) / name / "experience" / (shard.name + sealed.SEALED)).write_bytes(sealed.seal((target / shard.name).read_bytes(), key))
     try:
         info = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -161,7 +169,7 @@ def record(folder, to):
         (folder / "run.json").write_text(json.dumps(info) + "\n", encoding="utf-8")
     if why:
         return "::warning::%s: NO RECORD KEPT of its players: %s" % (name, why)
-    return "%s: its players' record set apart, %d bytes" % (name, sum((target / p.name).stat().st_size for p in shards))
+    return "%s: its players' record sealed for the archive, %d bytes" % (name, sum((target / p.name).stat().st_size for p in shards))
 
 
 def note(build):

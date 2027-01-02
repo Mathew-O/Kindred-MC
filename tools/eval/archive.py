@@ -17,6 +17,7 @@ import tempfile
 import zipfile
 
 import hand_overs
+import sealed
 
 REPO = "Mathew-O/Kindred-MC"
 PREFIXES = ("e40-seed-", "e40-record-", "e40-trial-", "e40-summary-", "kindred-eval-")
@@ -208,6 +209,19 @@ def checked(catalog, raw, build):
         if {k: v for k, v in new.items() if k in old} != old:
             raise Differs("a field already archived would change")
     return {**catalog, "episodes": rows}
+
+
+def opened(raw, password):
+    """Opens a record's sealed shards (sealed.py) in place: the archive is private and keeps them as they were written."""
+    key, clear = sealed.private(password), raw.with_suffix(".clear")
+    with zipfile.ZipFile(raw) as z, zipfile.ZipFile(clear, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            if not info.filename.endswith(sealed.SEALED) or not safe_member(info.filename) or info.file_size > MAX_SELECTED:
+                raise ValueError("a record that is not sealed")
+            out.writestr(info.filename.removesuffix(sealed.SEALED), sealed.unseal(z.read(info), key))
+    clear.replace(raw)
 
 
 def package(raw, bundle, catalog_file, source, build=None):
@@ -624,6 +638,8 @@ def main():
                     github_api(f"repos/{REPO}/actions/artifacts/{artifact['id']}/zip", raw)
                     if digest(raw) != source["sourceSha256"]:
                         raise ValueError("GitHub artifact digest mismatch")
+                    if artifact["name"].startswith("e40-record-"):
+                        opened(raw, os.environ.get("RECORD_KEY", ""))
                 catalog = package(raw, z, j, source, builds.of(source) if source["expectsEpisodes"] and artifact else None)
                 stats["newEpisodes"] += len(catalog["episodes"])
                 stats["newSourcesWithIssues"] += bool(catalog["issues"])

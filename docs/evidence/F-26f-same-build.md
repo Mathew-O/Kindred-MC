@@ -2,7 +2,7 @@
 
 **Status:** plan, written before any run. **Changed 2027-01-02: one player a game, not three**, decided by Engineering after the owner set the direction, one player first and teamwork later. Engineering runs it. No result yet.
 
-**The reference is play with the choice record on** (F-26e), and so is every build compared with it. Decided by Engineering, 2027-01-02. It is a setting of the run, not a default of the game: the probe's `experience` box, `run.py --experience`. See [what that means](#the-choice-record-is-on).
+**The reference is played with the players' record off** (F-26e), as the pilot was. [Why](#the-players-record-is-off).
 
 **Why.** e40c22's median is 6.5 deaths a game, interval 5 to 9. A target inside that can be met by luck, and a real gain of that size can be missed.
 
@@ -91,13 +91,12 @@ All six ran their 288,000 ticks. None was run again.
 - **No game ends early by doing well.** Each runs its 288,000 ticks whatever happens, the dragon's death included.
 - **A game played again could hide a bad one,** if it was the play that brought the server down. So each that didn't finish is named with how it ended, and the result says how many there were. With three or more, nothing is read until Engineering has looked at them.
 
-### The choice record is on
+### The players' record is off
 
-- **The six pilot games ran with it off.** They sized the run and are not used again, so nothing is compared across that.
-- **`one_player.py` refuses a set in which any game lacks its record.**
-- **Where it goes:** an artifact of its own for three days, then our private archive; never the site. It is not private in those days, as the repository is public. It names nobody, and is left out if a person was in the game ([all of it](../handoffs/experience-recorder.md#where-a-record-goes)).
-- **Does it change play? Not shown, and not ruled out.** A shut-in player's steps were the same off and on in 40 of 40 fixture runs, which is not a whole game. An earlier comparison of 40 games, 20 a side, saw no difference in deaths, stuck spells or the first iron pickaxe; it was too small to see a modest one, and the record then held fights and recoveries only ([result](../handoffs/experience-recorder.md#the-offon-comparison-result)).
-- **Its cost then:** 9.18 ms a tick off, 9.59 on, so **+0.41 ms, or 4.5%**, with three players. The record has grown since. It is measured again before the first game, with one player; over 5% and nothing is played until Engineering has decided.
+- **What happened, 2027-01-02.** Engineering decided to play the reference with the record on. Before any game, it was found to hold what the public console doesn't: a player's options and their scores, its health and food at each choice, and what the server knew of a mob. This repository's run files are public, and only sanitized aggregates may be published. So it is off until the owner decides.
+- **Nothing the reference is for needs it:** not deaths, the stuck clock or how far a world moves by itself.
+- **`one_player.py` refuses a set that has it on in some games and off in others,** and one where a game doesn't say. `run.json` says it (`recorder`).
+- **If the owner allows it:** thirty games on this same jar with it on, `f26f-record-<player>-p1`: ten worlds × Kindred, Sol, Echo × one. They are paired with the reference's play 1 by world and player (`--with 1 … --record-differs`), on deaths a game, one look: that is the record's first whole-game set, and a test of whether it changes play. Thirty pairs show only a large change.
 
 ## A "before" beside the reference: sixty games on the build before today's repairs
 
@@ -107,15 +106,16 @@ Asked for by Design, accepted in part by Engineering, 2027-01-02. **Written befo
 | --- | --- |
 | Build | `c8967efe`, main just before #1314, one jar for all sixty |
 | Games | 60: the same ten worlds × Kindred, Sol, Echo × two, with the same scenario line. Batches `f26f-before-<player>-p<1 or 2>` |
+| Against which of the 120 | **Plays 1 and 2 only,** each game paired with the reference's of the same world, player and play. **Plays 3 and 4 are not used in this comparison.** Fixed 2027-01-02, before any game; `one_player.py --plays 4 … --with 2 …` reads exactly those |
 | Statistic | The mean over the ten worlds of this build's deaths a game less the reference's in the same world |
 | Claim | Only if its 95% interval lies wholly on one side of zero. Otherwise "not shown", and never "no change" |
 | Also shown | Minutes stuck by the official clock, with no claim. That build has none of the lines the other readers need |
-| The record | On, as far as that build has one: fights and recoveries. It lacks the choice lines. If the record turns out to change play, the two builds differ by that as well |
+| The players' record | Off, as in the reference |
 | Looks | One, when all sixty are in |
 
 **Prediction (Engineering's, and mine): no difference is shown.**
 
-**What it can show.** With sixty games against 120, a difference of about 26% in deaths if games scatter as the pilot's six did, or about 38% if they scatter as the fifty three-player games did. That is at 80% power.
+**What it can show.** With sixty games against sixty, a difference of about 30% in deaths if games scatter as the pilot's six did, or about 44% if they scatter as the fifty three-player games did. That is at 80% power. (Against all 120 it would have been 26% and 38%.)
 
 **What it can't:**
 - **Which repair did it.** Everything merged between the two builds is in the one difference.

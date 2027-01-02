@@ -15,7 +15,7 @@ class OnePlayerTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 
-    def games(self, into, plays, count, skip=(), jar="a", again=""):
+    def games(self, into, plays, count, skip=(), jar="a", again="", record=False):
         """Every game planned, count(world's place, player, play) deaths in each."""
         for player in O.PLAYERS:
             for play in range(1, plays + 1):
@@ -26,7 +26,7 @@ class OnePlayerTest(unittest.TestCase):
                         continue
                     (batch / world).mkdir(parents=True)
                     (batch / "build.json").write_text(json.dumps({"build": batch.name}))
-                    (batch / world / "run.json").write_text(json.dumps({"jarSha256": jar, "exit": 1, "seconds": 600, "experience": {"kept": True}}))
+                    (batch / world / "run.json").write_text(json.dumps({"jarSha256": jar, "exit": 1, "seconds": 600, "recorder": record}))
                     if label in skip and not again:
                         (batch / world / "console.txt").write_text("one\nSol died\nout of memory\n\n")
                         continue
@@ -76,12 +76,26 @@ class OnePlayerTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "not one jar"):
             O.collect(folder, 1)
 
-    def test_every_game_has_its_record(self):
+    def test_the_record_is_on_in_all_or_in_none(self):
         folder = self.games("a", 1, lambda *_: 1)
         about = folder / "x-echo-p1" / "303" / "run.json"
-        about.write_text(json.dumps({"jarSha256": "a", "experience": {"kept": False}}))
-        with self.assertRaisesRegex(SystemExit, "303/Echo/1 has no record"):
-            O.collect(folder, 1)
+        for said in ({"recorder": True}, {}):
+            about.write_text(json.dumps({"jarSha256": "a", **said}))
+            with self.assertRaisesRegex(SystemExit, "not on in all or off in all"):
+                O.collect(folder, 1)
+
+    def test_two_builds_differ_in_it_only_when_said(self):
+        a, b = self.games("a", 2, lambda i, *_: 4 + i), self.games("b", 1, lambda i, *_: 4 + i, record=True)
+        with self.assertRaisesRegex(SystemExit, "Not compared"):
+            self.run_it("--plays", 2, a, "--with", 1, b)
+        self.assertIn("30 pairs", self.run_it("--plays", 2, a, "--with", 1, b, "--record-differs"))
+
+    def test_only_the_same_plays_are_compared(self):
+        """The reference's plays 3 and 4 went badly: that is no gain of the other build's."""
+        a = self.games("a", 4, lambda i, player, play: i + (50 if play > 2 else 0))
+        said = self.run_it("--plays", 4, a, "--with", 2, self.games("b", 2, lambda i, *_: i))
+        self.assertIn("60 pairs", said)
+        self.assertIn("other less reference: 0.00", said)
 
     def test_another_build_is_compared_world_by_world(self):
         a = self.games("a", 4, lambda i, *_: 4 + i)

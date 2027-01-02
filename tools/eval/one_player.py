@@ -2,7 +2,8 @@
 """F-26f: the one-player games of a build, read by world. Python 3 standard library only.
 
   tools/eval/one_player.py --plays 4 FOLDER                       a reference: every world x Kindred, Sol, Echo x 4 plays (120 games)
-  tools/eval/one_player.py --plays 4 FOLDER --with 2 OTHER         another build's games (2 plays, 60 games) less the reference's
+  tools/eval/one_player.py --plays 4 FOLDER --with 2 OTHER         another build's games (2 plays, 60 games) less the reference's plays 1 and 2
+  ... --record-differs                                              the same, when the players' record was on in one of the two and off in the other
 
 FOLDER holds the batches as they were unpacked. Each batch is ten worlds of one player's one play, named ...-<player>-p<play>; a game that
 did not finish is played again in a batch named ...-<player>-p<play>-again.
@@ -18,7 +19,10 @@ worst games would then be dropped. So each is named with how it ended: its exit,
 nothing is read until --replays-agreed says how many were looked at and agreed to.
 
 Nothing is printed of how the games went until every one is there: so no half is read before the other. A game still missing after its second
-try is let through only by --missing with its name (world/player/play; --missing-other for the other build's), and is said. Every game must have run one and the same jar, with the choice record on.
+try is let through only by --missing with its name (world/player/play; --missing-other for the other build's), and is said. Every game must have run one and the same jar, and with the
+players' record (F-26e) on in all of them or in none.
+
+Another build's games are paired with the reference's of the same world, player and play. The reference's further plays are not used for it.
 """
 import collections
 import json
@@ -48,7 +52,7 @@ def collect(folder, plays, missing=(), agreed=0):
     """{(world, player, play): (folder, result)} the one jar, and {label: how it ended} of each that did not finish at first; SystemExit, naming what is wrong, unless the whole plan is there."""
     planned = {"%s/%s/%d" % (w, p, n): (w, p, n) for w in WORLDS for p in PLAYERS for n in range(1, plays + 1)}
     found, failed, jars, wrong = {}, {}, collections.Counter(), []
-    again = set()
+    again, recorded = set(), collections.Counter()
     for build in sorted(Path(folder).rglob("build.json")):
         about = json.loads(build.read_text(encoding="utf-8"))
         named = NAME.search(about["build"])
@@ -73,8 +77,7 @@ def collect(folder, plays, missing=(), agreed=0):
                     again.add(label)
                 about_run = json.loads((run / "run.json").read_text(encoding="utf-8"))
                 jars[about_run.get("jarSha256")] += 1
-                if not (about_run.get("experience") or {}).get("kept"):
-                    wrong.append("%s has no record of its player's choices: the reference is play with the record on" % label)
+                recorded[{True: "on", False: "off"}.get(about_run.get("recorder"), "not said")] += 1
     gone = [label for label, key in planned.items() if key not in found]
     if sorted(gone) != sorted(missing):
         wrong.append("%d games planned, %d finished. Missing: %s" % (len(planned), len(found), ", ".join(gone) or "none, but some were said to be"))
@@ -85,6 +88,8 @@ def collect(folder, plays, missing=(), agreed=0):
         wrong.append("%d games did not finish at first: to be looked at and agreed to before anything is read (--replays-agreed %d)" % (replayed, replayed))
     if len(jars) > 1 or None in jars:
         wrong.append("not one jar for all: %s" % dict(jars))
+    if len(recorded) > 1 or "not said" in recorded:
+        wrong.append("the players' record was not on in all or off in all: %s" % dict(recorded))
     if wrong:
         raise SystemExit("\n".join(["Not read:"] + wrong + ["Did not finish: %s, %s" % x for x in sorted(failed.items())]))
     return found, next(iter(jars)), failed
@@ -111,6 +116,11 @@ def spread(differences):
     """(root mean square, low, high): how far one world's average moves with nothing changed."""
     square = sum(d * d for d in differences)
     return math.sqrt(square / 10), math.sqrt(square / CHI_HIGH), math.sqrt(square / CHI_LOW)
+
+
+def recorder(games):
+    """Whether the players' record was on in these games: collect() lets no set through that mixes."""
+    return "on" if json.loads((next(iter(games.values()))[0] / "run.json").read_text(encoding="utf-8"))["recorder"] else "off"
 
 
 def deaths(games):
@@ -141,11 +151,12 @@ def main(argv):
         return got
     plays, other, missing, lacks = take("--plays", 1), take("--with", 2), take("--missing", 1), take("--missing-other", 1)
     agreed = int((take("--replays-agreed", 1) or ["0"])[0])
-    if not plays or len(argv) != 1:
+    differs = take("--record-differs", 0) is not None
+    if not plays or len(argv) != 1 or (other and int(other[0]) > int(plays[0])):
         raise SystemExit(__doc__)
     plays = int(plays[0])
     games, jar, failed = collect(argv[0], plays, missing[0].split(",") if missing else (), agreed)
-    print("Reference: %d games planned, %d read; worlds: 10; jar %s" % (30 * plays, len(games), jar))
+    print("Reference: %d games planned, %d read; worlds: 10; the players' record %s; jar %s" % (30 * plays, len(games), recorder(games), jar))
     tell(failed)
     if not other:
         for label, of, claim in (("Deaths a game", deaths(games), ""), ("Minutes stuck a game, the official clock (no claim)", stuck(games), "")):
@@ -157,8 +168,13 @@ def main(argv):
             print("  one world moved by %.2f (95%%: %.2f to %.2f)" % spread(change))
         return
     theirs, its, failed = collect(other[1], int(other[0]), lacks[0].split(",") if lacks else (), agreed)
-    print("Other build: %d games planned, %d read; jar %s" % (30 * int(other[0]), len(theirs), its))
+    print("Other build: %d games planned, %d read; the players' record %s; jar %s" % (30 * int(other[0]), len(theirs), recorder(theirs), its))
     tell(failed)
+    if (recorder(games) != recorder(theirs)) != differs:
+        raise SystemExit("Not compared: the players' record was %s in the reference and %s in the other; --record-differs is for when it is meant to differ" % (recorder(games), recorder(theirs)))
+    pairs = sorted(set(games) & set(theirs))
+    games, theirs = {k: games[k] for k in pairs}, {k: theirs[k] for k in pairs}
+    print("Compared: %d pairs of the same world, player and play, %d a world or fewer" % (len(pairs), 3 * int(other[0])))
     for label, a, b in (("Deaths a game", deaths(games), deaths(theirs)), ("Minutes stuck a game, the official clock (no claim)", stuck(games), stuck(theirs))):
         ten = [y - x for x, y in zip(worlds(a), worlds(b))]
         _, low, high = over_worlds(ten)
