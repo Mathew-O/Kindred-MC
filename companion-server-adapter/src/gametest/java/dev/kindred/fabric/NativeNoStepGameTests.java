@@ -41,6 +41,15 @@ public final class NativeNoStepGameTests implements FabricGameTest {
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepEcho", tickLimit = WITHIN + 600)
     public void hurtWithNothingToEatItCannotHealSoItGoesOn(TestContext context) { stand(context, "echo-707", new BlockPos(-4, 40, 104)); }
 
+    /**
+     * The first stand once more, with a hand-over's step offered to it once and never run (STAGED). Nothing of a hand-over is under way: no teammate, no piece promised.
+     * e40c22's 101 Kindred stood so 57 times, its last hand-over some 80,000 ticks before: what it is taken by is the step last offered, cleared only as such a step ends.
+     */
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepStaleHandOver", tickLimit = WITHIN + 600)
+    public void withAHandOverOnceOfferedAndNeverRunItGoesOnToo(TestContext context) {
+        play(context, "kindred-8675309", new BlockPos(44, 21, 3), "stale-hand-over", WITHIN, replay -> replay.addProperty("offeredHandOver", true), null);
+    }
+
     /** Guards, on Kindred's ground: the same stand with one thing more, for which it stays. Judged over {@value #GUARD} ticks. */
     static final int GUARD = 700;
 

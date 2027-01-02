@@ -19756,6 +19756,12 @@ final class PlayerRuntime {
         return entry == null || entry.campaign == null ? 0 : entry.campaign.lastGain();
     }
 
+    /** For a fixture: a hand-over's step offered to its mind and never run, as {@link #handOverStep} leaves it behind. */
+    void handOverOfferedForTest(UUID id) {
+        requireThread();
+        entries.get(id).handOverStepId = UUID.nameUUIDFromBytes("handover: offered, never run".getBytes(StandardCharsets.UTF_8));
+    }
+
     /** Its native body, for a fixture to ask its campaign's steps as they would be asked; null without one. */
     NativePlayerBody nativeBodyForTest(UUID id) {
         requireThread();

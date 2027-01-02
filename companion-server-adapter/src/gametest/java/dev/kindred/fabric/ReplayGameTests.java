@@ -606,6 +606,7 @@ public final class ReplayGameTests implements FabricGameTest {
                                 dropped.isEmpty() ? "" : ": " + String.join("; ", dropped.subList(0, Math.min(8, dropped.size()))));
                         var hook = ON_RESTORE.get(state.get("player").getAsString());
                         if (hook != null) hook.accept(campaign, dropped);
+                        if (state.has("offeredHandOver")) runtime.handOverOfferedForTest(id[0]);
                         MUST_RESTORE.remove(state.get("player").getAsString());
                     }
                     if (waking) tellOfItsDeath(runtime, id[0], state, boxOrigin, body.getServerWorld(), server.getTicks(), run, name);
