@@ -83,6 +83,11 @@ final class RanchRunner {
     /** How it ended, in words, once done. */
     String outcome() { return outcome; }
 
+    /** The cells its pen's blocks go in, for others to leave alone while it is set aside. */
+    java.util.List<BlockPos> penCells() {
+        return pen.placed(new Pos(origin.getX(), origin.getY(), origin.getZ()), 0).stream().map(b -> pos(b.at())).toList();
+    }
+
     /** Whether it asks to be put aside and come back to (F-22c250); true once for each time. */
     boolean takeAside() {
         boolean was = aside;
@@ -95,6 +100,7 @@ final class RanchRunner {
     static final String BACK_TO_THE_PEN = "Back to its pen";
     private int legsLost;
     private String stoodLast = "";
+    private PortalRunCampaign.Task climbing;
     private int returns;
     private boolean aside;
 
@@ -239,6 +245,10 @@ final class RanchRunner {
 
     /** A task the build runner gave, when it finished; the pen's own build hears of it. */
     void finished(PortalRunCampaign.Task task, boolean completed, String reason, ServerWorld world) {
+        if (task.equals(climbing)) {
+            climbing = null; // A step of the way up: the next look says whether it is up.
+            return;
+        }
         if (BACK_TO_THE_PEN.equals(task.label())) {
             // No way back for now: put aside again, which counts as a return, so that this ends too.
             if (completed) legsLost = 0;
@@ -357,6 +367,16 @@ final class RanchRunner {
         if (returns > 0 && !done) {
             // Other work may have carried it far: back in legs a walk can make, before the pen is touched (F-22c250).
             var feet = body.entity().getBlockPos();
+            // Back underground (its goal mines): walking does not dig, so up first, as a build climbs back (F-22c250).
+            if (feet.getY() < origin.getY()) {
+                var up = campaign.climbOut(body, item -> !new net.minecraft.item.ItemStack(item).isIn(net.minecraft.registry.tag.ItemTags.FENCES)
+                        && !new net.minecraft.item.ItemStack(item).isIn(net.minecraft.registry.tag.ItemTags.FENCE_GATES), item -> false);
+                if (up.isPresent()) {
+                    climbing = up.get();
+                    progress = "Back to its pen: up first";
+                    return up;
+                }
+            }
             double dx = origin.getX() - feet.getX(), dz = origin.getZ() - feet.getZ(), far = Math.sqrt(dx * dx + dz * dz);
             if (far > NEAR_ITS_PEN) {
                 double leg = Math.min(LEG, far - NEAR_ITS_PEN / 2.0) / far;
@@ -377,6 +397,7 @@ final class RanchRunner {
                 return Optional.empty();
             }
             done = true;
+            if (stood == null && returns > 0) stood = stoodLast; // Come back for an animal, it says so however it ends.
             outcome = "The pen could not be built" + (stood == null ? "" : ", a " + stood + " stood where a block goes") + ": " + build.progress();
             progress = outcome;
             return Optional.empty();

@@ -48,6 +48,12 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
         play(context, 0, 0, 1800, 150);
     }
 
+    /** Let go late, and while the ranch is set aside the player is put in a pit three deep, as mining may leave it (staged). */
+    @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalUnder", tickLimit = 14000)
+    public void aPlayerUndergroundClimbsUpToItsPen(TestContext context) {
+        play(context, 0, 0, 1800, -20);
+    }
+
     @GameTest(templateName = FixtureGround.FIELD, batchId = "penAnimalStays", tickLimit = 27000)
     public void aCowThatNeverLeavesIsGivenUpOnlyAfterThreeReturns(TestContext context) {
         play(context, 3, 6, 0, 0);
@@ -90,8 +96,8 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
         BlockPos[] origin = new BlockPos[1], ground = new BlockPos[1];
         CowEntity[] cow = new CowEntity[1];
         long[] allAt = {-1}, endedAt = {-1};
-        boolean[] meanwhile = {false}, moved = {false};
-        String[] said = {null};
+        boolean[] meanwhile = {false}, moved = {false}, broken = {false};
+        int[] lowest = {24};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, "Penner"))
@@ -136,10 +142,12 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
                     long now = world.getTime();
                     int standing = standing(world, pen, origin[0]);
                     if (allAt[0] < 0 && refusedAt[0] >= 0 && standing == 23) allAt[0] = now;
+                    if (allAt[0] >= 0 && standing < 23) broken[0] = true;
                     if (after > 0 && allAt[0] >= 0 && now - allAt[0] >= after && cow[0].isAlive()) cow[0].discard();
-                    if (carried > 0 && !moved[0] && allAt[0] >= 0 && now - allAt[0] >= 4000) {
+                    if (carried != 0 && !moved[0] && allAt[0] >= 0 && now - allAt[0] >= 4000) {
                         moved[0] = true;
-                        var at = ground[0].add(-carried, 0, 0);
+                        var at = carried > 0 ? ground[0].add(-carried, 0, 0) : ground[0].add(-4, -3, 12);
+                        if (carried < 0) for (int y = 0; y < 3; y++) world.setBlockState(at.up(y), Blocks.AIR.getDefaultState());
                         f.player().requestTeleport(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
                     }
                     String said = String.join(" ", f.runtime.said(f.id));
@@ -158,19 +166,35 @@ public final class NativePenAnimalInTheWayGameTests implements FabricGameTest {
                             dx, dz, after, standing, took, meanwhile[0], waited[0] + Math.max(0, visit[1] - visit[0]), f.runtime.said(f.id));
                     String first = null;
                     if (allAt[0] < 0) first = "Never down to the one block the cow holds";
+                    else if (broken[0]) first = "A fence of its own pen broken meanwhile";
                     else if (after > 0 && standing != 24) first = "Not a whole pen: " + standing + " of 24";
                     else if (after == 0 && took < 18000) first = "Given up before the third return: " + took;
                     else if (after == 0 && waited[0] + visit[1] - visit[0] > 2600) first = "More than two minutes of waiting in all: " + (waited[0] + visit[1] - visit[0]);
                     else if (after == 0 && f.runtime.said(f.id).stream().noneMatch(line -> line.contains("cow"))) first = "It does not say what stood there";
                     else if ((after == 0 || after > 900) && !meanwhile[0]) first = "No other work while the ranch waited";
                     context.assertTrue(first == null, String.valueOf(first));
-                    said[0] = String.join(" ", f.runtime.said(f.id));
                 })
                 // Watched on past its next decisions: a whole pen stays whole, and a pen given up is not taken up again.
-                .createAndAdd(() -> context.assertTrue(context.getWorld().getTime() - endedAt[0] >= 600, "Watching on"))
+                .createAndAdd(() -> {
+                    // The tick a fence goes, what the player was at.
+                    int now = standing(context.getWorld(), pen, origin[0]);
+                    if (now < lowest[0]) {
+                        lowest[0] = now;
+                        KindredMod.LOGGER.info("F-22c250 lost {} {} {}: {} of 24; {}; {}", dx, dz, after, now,
+                                f.runtime.nativeActivityStatus(dev.kindred.core.Actor.console(), f.id).work(), f.runtime.nativeActionStatus(dev.kindred.core.Actor.console(), f.id).record());
+                    }
+                    context.assertTrue(context.getWorld().getTime() - endedAt[0] >= 600, "Watching on");
+                })
                 .createAndAdd(() -> {
                     String work = f.runtime.nativeActivityStatus(dev.kindred.core.Actor.console(), f.id).work();
                     int standing = standing(context.getWorld(), pen, origin[0]);
+                    for (var b : pen.placed(BuildRunner.pos(origin[0]), 0)) {
+                        var state = context.getWorld().getBlockState(BuildRunner.blockPos(b.at()));
+                        if (!state.isIn(net.minecraft.registry.tag.BlockTags.FENCES) && !state.isIn(net.minecraft.registry.tag.BlockTags.FENCE_GATES)) {
+                            KindredMod.LOGGER.info("F-22c250 missing {} {} {} at {} in the pen: {}", dx, dz, after,
+                                    BuildRunner.blockPos(b.at()).subtract(origin[0]).toShortString(), state.getBlock());
+                        }
+                    }
                     KindredMod.LOGGER.info("F-22c250 after {} {} {}: {} of 24, {}", dx, dz, after, standing, work);
                     context.assertTrue(after > 0 ? standing == 24 : standing == 23, "The pen as it ended: " + standing);
                     context.assertTrue(after > 0 || String.join(" ", f.runtime.said(f.id)).split("could not be built", -1).length == 2, "Said once: " + f.runtime.said(f.id));

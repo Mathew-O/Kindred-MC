@@ -7107,6 +7107,8 @@ final class PlayerRuntime {
                 entry.ranch = null;
                 entry.buildTasks.clear();
                 entry.routineRefreshPending = true;
+                // Its pen's fences stay: its goal's digging leaves them alone meanwhile.
+                if (entry.campaign != null) for (var cell : ranch.penCells()) entry.campaign.setAside(cell, server.getTicks() + RANCH_ASIDE + 1200L);
                 KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), ranch.progress());
             }
             if (ranch.done()) {

@@ -105,3 +105,13 @@ Ranch and build classes, 20 runs a side: no case fails more with the repair.
 **Two changes, not one.** The runtime holding the ranch and opening it again is shown by the late cases; walking back in legs by the carried-off case. Only the ranch gets the legs, because only the ranch is what this change sends a player away from: an open build still stops the chain from offering other work, so its builder is not carried off by it. A build too far for one walk for another reason (a bed at home, a goal before it) stops as on main; that is not touched here.
 
 **The 22 of 23** was the never-leaves case: the walk back after the third return did not arrive, and the give-up's sentence left out the cow. The change to it is that sentence alone, no step of play.
+
+**A fault of the repair, found in a local run before any counted play.** While the ranch was set aside, the goal's digging broke one of the pen's own fences. The pen's cells are now set aside from the goal's digging for as long as the ranch is, and every case asserts that no fence goes once the other 23 stand.
+
+## Where it stands, 2027-01-02 14:15 UTC: not ready to count
+
+Seven local cases, one run: 4 pass. Added since the bar: a way up when the player returns below its pen (`climbOut`), a case for it, and every give-up naming what stood there.
+
+- **A finished or given-up pen is broken by its own player.** The watched-on step caught the goal's `native_break` on `oak_fence` right after the ranch ended, in the gateway cases and the never-leaves case. Nothing protects a pen once its ranch is closed, on main or here; the repair only covers the pen while it is set aside. A separate fault, not built.
+- **Carried 150 blocks off**, the walk back in legs does not arrive within the case's time: legs are refused, "no walkable route", and the ranch is set aside again. Not yet traced.
+- The counted bar's "a whole pen stays whole" stands as written; it fails today for the first reason.
