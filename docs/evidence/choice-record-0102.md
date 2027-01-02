@@ -23,13 +23,15 @@ The first line that fits:
 4. `composed`: never written by `v1`. No code composes a project.
 5. `unknown`: anything else, including a goal whose origin is not known or a producer the table does not name.
 
+Whenever the source is not certain, it is `unknown`.
+
 A build's variant hashed from the seed is `seeded` and is never counted as a separate choice.
 
 ## Bar, written before any code
 
 | # | Measure | Bar |
 | --- | --- | --- |
-| 1 | Switch off: recording written; `NativeExperienceGameTests` | none; 3 of 3 |
+| 1 | Switch off: nothing in play changes (each hook one null check, no choice bookkeeping kept); recording written; `NativeExperienceGameTests` | unchanged; none; 3 of 3 |
 | 2 | Switch on, staged player with a goal step and unworn armour both on offer: the start names both kinds, the chosen one and the source the rule gives | 20 of 20 |
 | 3 | A reader given only the events (`goalOrigin`, `candidates`, `offered_by`) reproduces `source` | every choice event |
 | 4 | Every shard passes `tools/eval/experience.py`, no event lost | all |
