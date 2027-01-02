@@ -38,7 +38,7 @@ import net.minecraft.world.Difficulty;
  * <p>Passes if the player is alive {@value #TICKS} ticks after the husk is set down. Before the repair it failed: with no item there is no
  * strike to choose, and the step back is one block, to the first free side from the north, wherever the husk is.
  *
- * <p>{@link #counts} plays the other scenes and arms of the count, only when asked with {@code -Dkindred.respawnCount}; no play of it fails, each says what came of it in one line.
+ * <p>{@link #counts} plays the other scenes of the count, only when asked with {@code -Dkindred.respawnCount}; no play of it fails, each says what came of it in one line.
  */
 public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
     static final int TICKS = 900, OFF = 8;
@@ -63,36 +63,33 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
 
     @GameTest(templateName = FixtureGround.WIDE, skyAccess = true, batchId = "respawnUnderAttack", tickLimit = TICKS + 600)
     public void withNothingInHandAndNoGoalItOutlivesOneHusk(TestContext context) {
-        run(context, Scene.NORTH, 0, -1);
+        run(context, Scene.NORTH, 0, false);
     }
 
-    /** {@code kindred.respawnCount}: {@code ARM:SCENE:PLAYS}, several parted by commas, played in that order. Nothing when not asked. */
+    /** {@code kindred.respawnCount}: {@code SCENE:PLAYS}, several parted by commas, played in that order. Nothing when not asked. */
     @CustomTestProvider
     public Collection<TestFunction> counts() {
         var out = new ArrayList<TestFunction>();
         String asked = System.getProperty("kindred.respawnCount", "");
         for (String part : asked.isBlank() ? new String[0] : asked.split(",")) {
             String[] p = part.split(":");
-            int arm = Integer.parseInt(p[0]);
-            Scene scene = Scene.valueOf(p[1]);
-            for (int i = 0; i < Integer.parseInt(p[2]); i++) {
+            Scene scene = Scene.valueOf(p[0]);
+            for (int i = 0; i < Integer.parseInt(p[1]); i++) {
                 int play = i;
-                String name = String.format(Locale.ROOT, "respawncount%d%s%02d", arm, scene.name().toLowerCase(Locale.ROOT), i);
-                out.add(new TestFunction(name, name, FixtureGround.WIDE, TICKS + 600, 0, true, context -> run(context, scene, play, arm)));
+                String name = String.format(Locale.ROOT, "respawncount%s%02d", scene.name().toLowerCase(Locale.ROOT), i);
+                out.add(new TestFunction(name, name, FixtureGround.WIDE, TICKS + 600, 0, true, context -> run(context, scene, play, true)));
             }
         }
         return out;
     }
 
-    private static void run(TestContext context, Scene scene, int play, int arm) {
+    private static void run(TestContext context, Scene scene, int play, boolean counted) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
-        boolean counted = arm >= 0;
-        if (counted) f.runtime.unarmedArm = arm;
         var server = context.getWorld().getServer();
         var difficulty = server.getSaveProperties().getDifficulty();
         FixtureGround.whenDone(context, () -> server.setDifficulty(difficulty, true));
         server.setDifficulty(Difficulty.EASY, true);
-        // Each play of a count begins elsewhere, the mobs a little nearer or farther and later: the same for a play of any arm.
+        // Each play of a count begins elsewhere, the mobs a little nearer or farther and later: the same each time that play is asked for.
         double sx = play % 5 * 0.7, sz = play / 5 % 4 * 0.6, off = OFF + play % 4 * 0.5;
         int later = play * 7 % 20;
         int floor = scene == Scene.LEDGE ? 2 + LEDGE_UP : 2;
@@ -205,7 +202,7 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                     };
                     String said = String.format(Locale.ROOT, "%s %d ticks after the mob was set down, struck %d times for %.1f; its foe at %.1f at the lowest, never more than %.1f blocks off; steps begun %s%s",
                             dead ? "dead" : "alive", ticks, struck[0], taken[0] + (dead ? health[0] : 0), mobLow[0], farthest[0], skills, (left[0] < 0 ? "" : "; left the shelf at " + left[0]) + (broke[0] == null ? "" : "; " + broke[0]));
-                    if (counted) KindredMod.LOGGER.info("F-25c4ik count arm={} scene={} play={} {}: {}; walked {} blocks, ended {} from where it stood, walking {} of {} ticks, {} of the last 300; hits {}", arm, scene, play,
+                    if (counted) KindredMod.LOGGER.info("F-25c4ik count scene={} play={} {}: {}; walked {} blocks, ended {} from where it stood, walking {} of {} ticks, {} of the last 300; hits {}", scene, play,
                             passes ? "pass" : "FAIL", said, Math.round(walked[0]), last[0] == null ? 0 : Math.round(last[0].subtract(stood[0]).horizontalLength()), walking[0], ticks, walkingLate[0], hits);
                     else {
                         KindredMod.LOGGER.info("F-25c4ik scene: {}", said);

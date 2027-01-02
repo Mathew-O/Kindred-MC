@@ -270,19 +270,6 @@ public final class NativeTacticalObserver {
         return weapons;
     }
 
-    /** What marks {@link #hand}'s profile: no item's own fingerprint. */
-    private static final long HAND = Long.MIN_VALUE;
-
-    /** Its hand with no weapon or tool carried (F-25c4ik): one damage, four blows a second at most, whatever lies in the slot it has selected. */
-    static WeaponProfile hand(ServerPlayerEntity player) {
-        return new WeaponProfile(player.getInventory().selectedSlot, Registries.ITEM.getId(player.getMainHandStack().getItem()).toString(),
-                HAND, 1.0, 4.0, 1000, Map.of(), false, false);
-    }
-
-    static boolean isHand(WeaponProfile weapon) {
-        return weapon != null && weapon.fingerprint() == HAND;
-    }
-
     private static boolean loadedSightline(ServerPlayerEntity body, LivingEntity other) {
         for (int x = Math.min(body.getBlockX(), other.getBlockX()) >> 4;
              x <= Math.max(body.getBlockX(), other.getBlockX()) >> 4; x++) {
