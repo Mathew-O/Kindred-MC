@@ -65,4 +65,8 @@ Every bar is met, none moved. No play was left out or run again. Health at the e
 
 **What would count against it:** any fall from a vine it cut; in the next ten full games a hold of more than 1,200 ticks with a dig refused for a plant in its own cells. It is one ground and one plant: forty plays are forty starts in one pocket.
 
-**Seen beside it, on both arms, not touched:** hanging on a vine, its plan cuts it to mine a stone behind it ("Clear the way to stone").
+## Why the hanging guard holds, and F-25c4ii still falls
+
+Two code paths. The guard asks `coverFirst` (`PortalRunCampaign.java:2268`): a dig of a stone is given, and it may turn that dig into a cut of the plant before it. In the air it turns nothing, before this change and with it. In F-25c4ii (#1306) the gather step itself, `gatherFrom` (`PortalRunCampaign.java:8958`), asks for the vine as its own block, "Clear the way to stone", and never asks whether the player hangs on it. `coverFirst` then has nothing to turn.
+
+**This change doesn't make that fall likelier, as far as shown.** What it adds acts only with the player on its feet on a full block. F-25c4ii's case, played once on this branch (`85a115e16`), did what it does on main: the cave vine cut 19.6 up, a fall of 18.6 blocks, health 20 to 4; on a wall's vine and with no goal no harm.
