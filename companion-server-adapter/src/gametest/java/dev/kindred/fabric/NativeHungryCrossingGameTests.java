@@ -156,6 +156,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, int food, float saturation, int bread, int where, int watch, DepthCheck check) {
+        net.minecraft.entity.passive.CowEntity[] cow = {null};
         boolean foot = where == FORAGE_AT_FOOT || where == SEALED_AT_FOOT;
         int ground = where == FORAGE_AT_FOOT ? FORAGE : where == SEALED_AT_FOOT ? SEALED : where;
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
@@ -216,7 +217,8 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                                     world.setBlockState(context.getAbsolutePos(new BlockPos(x, 14, z)), Blocks.OAK_FENCE.getDefaultState());
                                 }
                             }
-                            context.spawnEntity(EntityType.COW, new BlockPos(8, 13, 2)).setPersistent();
+                            cow[0] = context.spawnEntity(EntityType.COW, new BlockPos(8, 13, 2));
+                            cow[0].setPersistent();
                         }
                     }
                     var player = f.player();
@@ -250,6 +252,12 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
                             && player.getHungerManager().getFoodLevel() <= 6
                             && player.getServerWorld().getRegistryKey() == World.OVERWORLD) {
                         lowest[0] = Math.min(lowest[0], player.getBlockY() - context.getAbsolutePos(BlockPos.ORIGIN).getY());
+                    }
+                    // Told only: where its cow is, on the plot, and whether the player could see it.
+                    if (cow[0] != null && ticks[0] % 20 == 0 && crossed[0] < 0 && context.getWorld().getRegistryKey() == player.getServerWorld().getRegistryKey()) {
+                        BlockPos plot = context.getAbsolutePos(BlockPos.ORIGIN);
+                        KindredMod.LOGGER.info("COW {} @{}: {} at {}, the player at {}, {} it", name, ticks[0], cow[0].isAlive() ? "alive" : "gone",
+                                cow[0].getBlockPos().subtract(plot).toShortString(), player.getBlockPos().subtract(plot).toShortString(), player.canSee(cow[0]) ? "sees" : "does not see");
                     }
                     if (crossed[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) {
                         crossed[0] = ticks[0];
