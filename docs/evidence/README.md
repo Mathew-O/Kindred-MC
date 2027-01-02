@@ -61,3 +61,14 @@ The lead's rule (2026-12-23), for every case whose count begins after train 65 i
 7. **Putting other classes first does not age the server for a case.** Batches run in the order of a Java `HashMap` of their batch names (32 buckets), not in fabric.mod.json's order. In F-25c6p24's count the baby case's batch ran second behind three long classes, at tick 308 to 382 in all 30 plays. To run a case last, give its batch, in the count's job only, a name in the last bucket. Then read each play's own tick from its log ([F-25c6p24](F-25c6p24.md)).
 
 For pure policy features, use deterministic boundary/failure fixtures. For native features, include GameTests and the live scenarios required by the card. For docs-only work, record link/ID/consistency checks and explicitly state that runtime tests were not rerun. Historical evidence is in [validation.md](../validation.md); do not present it as a new run.
+
+## Counting a guard before a merge
+
+A guard is a case where the change must do no harm. From 2027-01-02, on Intelligence's challenge:
+
+1. **A guard against death, lost items or a broken promise is judged on 40 plays.** Twenty clean plays leave room for a fault in one play of seven (95%, one-sided); forty, in one of fourteen. Other guards keep 20.
+2. **Every failure is read before a merge,** whether or not its start was one of those judged. In F-25c4ij's first count four plays failed, all at starts that weren't judged, and they held three faults of the repair.
+3. **Starts used to mend a repair are not the ones that judge it.** After a mend the count begins again from zero, and the old one stays on the page with the reason it was stopped. Two counts are never added together.
+4. It holds for counts begun after this rule. A bar already fixed isn't changed while its count runs.
+
+A clean guard still isn't proof. The games after the merge are read for the harm it guarded against.
