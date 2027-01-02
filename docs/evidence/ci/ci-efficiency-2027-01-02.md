@@ -84,3 +84,23 @@ How the balance saving was worked out: for each run, assign classes by the media
 `shard_plan`'s greedy rule, then sum that run's case times per shard and compare the largest with the current plan's.
 
 Also seen: an empty diff counts as dashboard-only and skips `support` and `build` (unchanged here).
+
+## Review, 2027-01-02: the classifier fails closed
+
+An independent review on the coordination issue (#1299) pointed out that `! grep -qv …` also reads grep's error status (2) as
+"nothing off the list". The step now skips only on grep's exact status 1. Checked by hand on sample file lists with the same
+expression:
+
+| File list | Result |
+| --- | --- |
+| `docs/a.md`, `README.md` | skip |
+| `docs/a.md`, a Java file | run |
+| a Java file deleted and `docs/X.md` added (a move out of the code, listed without rename detection) | run |
+| empty list | run |
+| `docs/a.md`, `dashboard/x.js` | skip native; the dashboard check still runs on its own condition |
+| `tools/eval/README.md` (Markdown outside the root and `docs/`) | run |
+| `.github/workflows/build.yml` | run |
+| a list that cannot be read | run |
+
+A `git diff` that fails stops the step (`bash -e`), so the run fails and nothing is skipped. Still not verified live: that needs
+this change on main and a documentation-only pull request after it.
