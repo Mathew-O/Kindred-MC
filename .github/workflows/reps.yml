@@ -1,5 +1,5 @@
-# Throwaway (client body): the E-75a build-mend count. Removed after; never merged.
-name: e75a build mend count
+# Throwaway (client body): the E-75a build-mend count, with the yield. Removed after; never merged.
+name: e75a build yield count
 on:
   push:
     branches: [claude/client-body-0102]
@@ -14,15 +14,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: mend-1, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
-          - {name: mend-2, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
-          - {name: mend-3, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
-          - {name: mend-4, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
-          - {name: off-1, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'yes'}
-          - {name: off-2, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests, runs: 10, off: 'yes'}
-          - {name: classes-1, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
-          - {name: classes-2, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
-          - {name: classes-3, ref: 9d05bcf303c69e6094c4eed67674d68a9e72305c, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+          - {name: mend-1, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-2, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-3, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend-4, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests, runs: 10, off: 'no'}
+          - {name: mend_out-1, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests, runs: 10, off: 'mend_out'}
+          - {name: mend_out-2, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests, runs: 10, off: 'mend_out'}
+          - {name: yield_out-1, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests, runs: 10, off: 'yield_out'}
+          - {name: yield_out-2, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests, runs: 10, off: 'yield_out'}
+          - {name: classes-1, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+          - {name: classes-2, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
+          - {name: classes-3, ref: 89bd30a584c04fbffb33af39b5c09b222cc9168d, cls: NativeThroughWallGameTests NativeBuildAskedMidWalkGameTests NativeBuildBattleGameTests NativeBuildBelowFloorGameTests NativeBuildGameTests NativeBuildNeedsGameTests NativeBuildObstructedGameTests NativeBuilderHoldGameTests NativeSeedBuildGameTests, runs: 1, off: 'no'}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,15 +34,17 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Take the mend out
-        if: matrix.off == 'yes'
+      - name: Take a part out
+        if: matrix.off != 'no'
         run: |
-          python3 - <<'PY'
-          p='companion-server-adapter/src/main/java/dev/kindred/fabric/BuildRunner.java'
-          s=open(p).read()
-          old='if (supply.storage() != null && storageWalk.gaveUp() < 2'
+          python3 - ${{ matrix.off }} <<'PY'
+          import sys
+          d='companion-server-adapter/src/main/java/dev/kindred/fabric/'
+          f,old,new={'mend_out':('BuildRunner.java','if (supply.storage() != null && storageWalk.gaveUp() < 2','if (false && supply.storage() != null && storageWalk.gaveUp() < 2'),
+                     'yield_out':('PlayerRuntime.java','return entry.build.waiting(body.entity().getServerWorld().getTime());','return false;')}[sys.argv[1]]
+          s=open(d+f).read()
           assert s.count(old)==1
-          open(p,'w').write(s.replace(old,'if (false && supply.storage() != null && storageWalk.gaveUp() < 2'))
+          open(d+f,'w').write(s.replace(old,new))
           PY
       - name: Runs
         run: |
