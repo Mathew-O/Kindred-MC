@@ -253,6 +253,27 @@ says its host (cores, memory, CPU), its ticks a second and its jar's sha256, and
 2. `stage_run`, the first run's ID, with the same ID as `jar_run` (a kept world starts on the jar that made it; `other_build` runs it on another, `ref`'s own or another batch's, to compare two builds), the
    seeds wanted, and `repeat`, the runs from each world. They are named `<seed>-r1`, `-r2` and so on.
 
+### A load read: more players, the pack's heap and a profiler (E-74)
+
+The probe workflow takes three optional inputs for measuring a server's load. They change no decision and no scenario.
+
+- `policy`: comma-separated `KEY=VALUE`, each passed as `run.py --policy` (for eight players, `maxNativePlayers=8,bases=true`).
+- `memory`: `-Xmx` then `-Xms`, as `"10G 8G"` (`run.py --memory`, `--memory-start`).
+- `spark`: `off`, `over-200` or `every-tick`. The Factions pack's own spark, at the version and SHA-512 its index pins, is put beside Kindred (`--extra-mod`), its tick monitor started at "Done", and its profile saved to a file at tick 72,000 (`--console-on REGEX=>COMMAND`, each command sent once). Nothing is uploaded to spark's site.
+
+`build.json` records `memory`, `extraMods` (name and SHA-256) and `consoleSends`. A run with a profiler is a profiling run: read its attribution, never its timings, beside a plain run's. Time with `spark=off`.
+
+The eight-player baseline of [the runtime handoff](../../docs/handoffs/compute.md), one world at a time:
+
+```sh
+gh api -X POST repos/Mathew-O/Kindred-MC/actions/workflows/e40-probe.yml/dispatches -f ref=main \
+  -f "inputs[ref]=$FULL_SHA" -f 'inputs[batch]=e74-base-8' -f 'inputs[seeds]=101,20261030' -f 'inputs[at_once]=1' \
+  -f 'inputs[policy]=maxNativePlayers=8,bases=true' -f 'inputs[memory]=10G 8G' -f 'inputs[spark]=over-200' \
+  -f 'inputs[scenario]=starters=Kindred,Sol,Echo; players=Ada,Bram,Cleo,Dara,Eli; founders=3; goal=none; mode=factions; edits=on; ticks=84000; sprint=off; strategist=off; voice=off; keep=none'
+```
+
+That is run 51935147532's own line and policy (2026-12-26, `build.json` of its seed artifacts), which had spark at `over-200`. Repeat it so for a like-for-like read, and once more with `spark=off` for the timing that stands alone.
+
 ## Episode inventory (F-26-index)
 
 Each finalized seed directory includes one episode.jsonl row (kindred.native-eval.v1). Concatenate these files to inventory native evaluations. Deduplicate copied rows by episodeId. Keep retries and staged variants of the same worldSeed in one split. Join the relative evidence paths inside that seed directory and consult the parent build.json for configuration. Status describes execution only. A completed evaluation can include deaths or missed goals. Evidence lists presence only. Combat traces are bounded and do not cover general play.
