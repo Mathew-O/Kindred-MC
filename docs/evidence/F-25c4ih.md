@@ -85,3 +85,15 @@ At Engineering's word, once. **Only when the promise is made changes: at tick 20
 **The bar, unchanged, and one more:** with the rule, no early move while the promise stands and the hold told at least once, in **40 of 40**. Without the rule the hold told too, in **20 of 20**: else the case doesn't test the hold. From zero, the same forty starts. If it misses again, it goes back to Engineering; there is no third scene.
 
 The other points stand on the count above, as the game's own code is the same: `git diff 907f6fdf3 -- companion-server-adapter/src/main companion-core/src` is empty.
+
+### Counted 2027-01-02, commit `483aff783`: met
+
+| The on-offer case | Rule off, 20 | Rule on, 40 | Bar |
+|---|---|---|---|
+| **First count,** promise at tick 195: the hold told in every play | 18 of 20 | **37 of 40** | **missed** |
+| **Second count,** promise at tick 200: the hold told in every play | 20 of 20 | **40 of 40** | met |
+| Second count: no early move while the promise stands | 20 of 20 | 40 of 40 | met |
+
+The promise stood from tick 201 to 213 to 218, and the hold was told in 3 to 11 of those ticks. No play was left out or run again. The second count doesn't undo the first: that bar was missed, by the scene.
+
+The class's other cases were played along, from zero too, and came out as before: the stale offer 40 of 40 with the rule and 0 of 20 without, the rest without a failure. The teammate had the piece in 7 of 40 and 3 of 20 (F-25c4ij).
