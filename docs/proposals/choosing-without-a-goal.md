@@ -23,7 +23,8 @@ A repair, and no claim about autonomy.
 That rule would never have acted. A player that stands still hardly gets hungry, but it sits hurt, one point of food short of healing, with nothing to eat and nothing that makes it look.
 
 - **The change, as it now stands:** a player with no goal that is hurt, under 18 and carrying nothing to eat looks for food, by the hunting and searching the goal uses. By night it shuts itself in first, where a goal's player does.
-- **Order:** after the respawn repair (F-25c4ik), and measured on top of it. Before that it would die on the way to the food.
+- **Order:** after the respawn repair (F-25c4ik), since before that it would die on the way to the food, and after the stopped clock below. Measured on top of both.
+- **The stopped clock (F-25c4il), found by Simulation.** The goal's skills time their retries and their giving up by `PortalRunCampaign.lastTick`, which moves when a goal plans. Asked for food without one, the hunt never moves it, so a walk meant to be given up after 100 ticks went on for an hour in the eight-player games. The food rule above would run into it. Read in the code and consistent with the consoles; not yet shown by a staged case.
 - **Its label:** authored needs.
 - **Against it:** on the five Easy worlds the share of time hurt and unable to heal doesn't at least halve; more deaths on the way to food than meals eaten; or any change in a goal player's games.
 
@@ -41,7 +42,7 @@ The player keeps a short list of wants. Each one names what it saw, lost or prom
 | Unknown | A place it has seen the edge of | The far side of a hill |
 | Promise | Another player | An agreed outing |
 
-- **Choosing** is the existing path: `TaskDirector` and `TaskPreferences`, by need, cost, personality and, later, how such wants went before.
+- **Choosing** uses the existing scorer, `TaskDirector` and `TaskPreferences`, by need, cost, personality and, later, how such wants went before. **Today that scorer hardly chooses.** World & Social read the code: routine work is a chain that returns the first match (`PlayerRuntime.evaluateScheduledRoutineCandidates`), so the scorer usually sees one project and most "choices" are the order of the code. All of a player's wants must reach the scorer side by side, or this slice is that chain with a new name.
 - **Means** are the existing skills: `gather`, `craft`, `huntFood`, `lookFor`. A tool is made because a want needs it, never because it is next on a list.
 - **Its label:** *selected*. The kinds are authored; the instances come from the world. It is not *composed*, and must not be reported as that.
 - **Every choice is recorded:** what was seen, the options, the one taken, its source, how it ended.
