@@ -1,6 +1,11 @@
 # Only the trusted default-branch collector receives the dataset token.
 name: Archive training evidence
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/training-archive.yml'
+      - 'tools/eval/archive.py'
   workflow_run:
     workflows: ["E-40 probe"]
     types: [completed]
