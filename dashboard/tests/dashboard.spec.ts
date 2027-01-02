@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { serve, solo, team } from "./fixture";
+import { all, serve, solo, team } from "./fixture";
 const titles = [
   "Overview",
   "Evaluations",
@@ -87,6 +87,14 @@ test("a game of one player shows that player and no one else", async ({
     "Team",
     "Kindred",
   ]);
+});
+test("the page opens on the newest batch of ten worlds, not on a newer small one", async ({
+  page,
+}) => {
+  await serve(page, all);
+  await page.route("https://api.github.com/**", (r) => r.abort());
+  await page.goto("./");
+  await expect(page.locator(".hero").first()).toContainText("e40c22");
 });
 test("another world keeps a player on the page", async ({ page }) => {
   const mixed = structuredClone(team);
