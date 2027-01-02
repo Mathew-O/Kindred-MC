@@ -148,7 +148,8 @@ public final class NativeExperienceGameTests implements FabricGameTest {
                     tap[0] = record(f, "staged_choice");
                     f.runtime.nativeLifecycle(f.source, "resume", f.id);
                 })
-                .createAndAdd(() -> context.assertTrue(!f.player().getInventory().getArmorStack(2).isEmpty(), "The chestplate put on"))
+                .createAndAdd(() -> context.assertTrue(!f.player().getInventory().getArmorStack(2).isEmpty()
+                        && !f.runtime.nativeActivityStatus(Actor.console(), f.id).work().contains("native_equip"), "The chestplate put on, and the step over"))
                 .createAndAdd(() -> {
                     var events = readBack(context, f, tap[0], "Chooser");
                     var starts = events.stream().filter(e -> e.get("kind").getAsString().equals("decision") && e.get("privileged").isJsonObject()
