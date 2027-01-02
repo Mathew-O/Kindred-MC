@@ -70,3 +70,26 @@ Recorder on, `goal=dragon`, Kindred, Sol and Echo, 72,000 ticks, five fresh seed
 ## The reading, fixed before the plays are read
 
 2027-01-02, with Research Data. Per seed: each pair of kinds both on offer, and how often each was chosen. Apart: starts where a third kind was chosen over both; starts with one kind on offer; starts labelled `unknown`; and resumed work, so that one interrupted project is not counted as many choices. The figure is "pairs that went both ways, of pairs seen"; a pair met fewer than five times is listed apart. A pair going both ways shows that the order is not fixed, not that the player weighed them: a rule on health or daylight would do the same.
+
+## Five earned plays
+
+2027-01-02, [run 53278645911](https://github.com/Mathew-O/Kindred-MC/actions/runs/53278645911), `f360176c`, seeds 1990709197, 565130020, 1670451435, 467708886, 678742818. All five shards pass `experience.py` with no event lost; `choice_labels.py` relabels 105 starts with none differing.
+
+| Seed | Starts | Resumed | Two or more kinds | One kind | `unknown` | Armour over goal step | Third chosen over both |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1990709197 | 17 | 7 | 7 | 10 | 1 | 6 of 6 | 0 |
+| 565130020 | 33 | 15 | 8 | 25 | 0 | 7 of 8 | 1 (gold boots) |
+| 1670451435 | 19 | 8 | 8 | 11 | 2 | 6 of 6 | 0 |
+| 467708886 | 19 | 8 | 8 | 11 | 2 | 6 of 6 | 0 |
+| 678742818 | 17 | 7 | 6 | 11 | 0 | 6 of 6 | 0 |
+| All | 105 | 45 | 37 (35%) | 68 | 5 | 31 of 32 | 1 |
+
+**Pairs that went both ways: 0 of 2 met five times or more.** Armour against the goal's step: 31 to 0. A team hand-over against the goal's step: 5 to 0. Met once each, listed apart: armour against gold boots, gold boots against the goal's step.
+
+Sources: `assigned` 60, `selected` 32, `default_routine` 8 (all night, alone on offer), `unknown` 5 (all a team hand-over, whose producer the `v1` table does not name).
+
+**Against the guess:** 35% had two kinds (guessed 30% to 50%); most of those were armour against the goal's step and armour won (31 of 37); no pair went both ways. All three held.
+
+**What it says:** in these plays there was no choosing to record. Every pair that met often enough always went the same way, so `selected` marks a fixed order, not a choice.
+
+**What the record does not say:** the only outcomes written are interruptions (45, as many as the resumed starts). No start here has a finished or abandoned outcome, since only a build reports one and none was built. Steps a scorer never saw are not listed.
