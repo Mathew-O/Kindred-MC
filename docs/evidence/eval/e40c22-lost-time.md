@@ -51,7 +51,7 @@ Checked against the pages in [#1314](https://github.com/Mathew-O/Kindred-MC/pull
 
 ## Echo in 202, under the Nether's roof
 
-Filed as F-25c4im for Intelligence. Ticks are the console's. Stuck time there: 75 minutes, to the game's end.
+Filed as F-25c4io. Ticks are the console's. Stuck time there: 75 minutes, to the game's end.
 
 **It has happened before.** [e40c21's notes](e40c21/notes.md) tell of two players taken up to the roof the same way, by the same step, 316 minutes. So **about 391 minutes in the last twenty games,** by one fault, and no row was open for it. F-25c4hg built the pillar; its last check asks whether the next block overhead can be dug, not where the climb ends.
 
