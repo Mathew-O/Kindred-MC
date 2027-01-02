@@ -15,9 +15,12 @@ Updated 2027-01-02 by a temporary audit worker → Engineering lead · all [rese
 | `Simulation` | CI SPEED; absorbs RUNNER 2 | Rust engine, Java–Rust parity, native simulation fidelity, calibration, fresh cohorts, GameTest performance, evaluation throughput, runtime profiling, pacing research (#1283), Kindred-50 / E-74. Native Minecraft is authoritative; no gain bought with reduced player capability |
 | `World & Social` | FACTIONS A; absorbs CENSUS 2, MODES, COMMS B | Exploration, environment, building, shelter, settlement, communication, cooperation, trading, factions, relationships, multiplayer and group dynamics. No fixed personalities or professions |
 | `02 · Research Data` | the former lead | Research dashboard, Hugging Face archive, universal experience recorder, training-data quality and coverage, research continuity. No model training without separate authorization |
+| `Client body` | new, 2027-01-02, approved by the owner | [E-75](client-body.md) only: what it takes to join a server as an ordinary client. A project session, one at most, retired when its steps are done; it owns no runtime file |
 | `DESIGN (yours)` | unchanged | The owner's protected design session. Engineering does not manage it |
 
-**E-73's status is the owner's to confirm.** See [the lead state](lead.md). Nobody in these roles starts or changes it without that word.
+**No-goal runs (E-73) are open** since the owner lifted the hold on 2027-01-02. The recorded baseline and the five held-out seeds are preserved.
+
+**Every session here follows [joining the project](onboarding.md)** and reports hourly, Design excepted. The live roster, with each session's minute, is on [the board](https://github.com/Mathew-O/Kindred-MC/issues/1299).
 
 ## Former sessions
 
@@ -94,6 +97,7 @@ The owner's standing instruction of 2027-01-02: he is seldom available, Engineer
 | Simulation | [Rust](rust.md), [phase 5 fidelity](phase5-simulation-fidelity.md), [compute](compute.md) |
 | World & Social | [lead state](lead.md), [transition note](lead-transition.md) |
 | Research Data | [dashboard](dashboard.md), [experiential learning](experiential-learning.md) |
+| Client body | [client body](client-body.md) |
 
 ## Next action
 
