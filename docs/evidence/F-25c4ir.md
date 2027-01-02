@@ -16,8 +16,8 @@ So the climb never came to "no step", and the move never ended by it.
 
 ## The change
 
-1. **Bedrock is no longer read as diggable** by the digger (its `harvestable`: hardness under zero is a no). The step aside then finds none, and the climb says so.
-2. **The climb is over** when it gives no step, in the Nether, with no pickaxe, and the first block over its head is one it may not dig (`climbEnds`).
+1. **Bedrock is no longer read as diggable** by the digger (its `harvestable`: hardness under zero is a no). Wider than the Nether and than bedrock: barriers, end portal frames and lit portals too, with a pickaxe or without. The step aside then finds none, and the climb says so.
+2. **The climb is over** when it gives no step, in the Nether, with no pickaxe, and the first block over its head is one it may not dig (`climbEnds`). Not only the roof: anything harder than a hand digs, a fortress floor for one.
 3. **In its place, down and away by hand** (`Digger.downByHand`): the staircase down by hand, the move's own way first; where no step down is to be had, along, its own blocks over a drop. Every refusal the staircase and the tunnel have stands.
 4. **No climb away again** until it has a pickaxe, is 16 below where the climb ended, or has left the Nether.
 
@@ -57,6 +57,12 @@ A play lost to the machine is told and played again. A failure is read, mended, 
 | LAKE | as meant, lowest 16 under its climb's end | as meant: it stayed under the roof |
 
 With it in, twelve classes one after another on one server, **55 of 55**: this one, ORE's and DAYLIGHT's, `UnderTheSea`, `NetherWayHome`, `FortressWalk`, `NetherStem`, `NetherTable`, `StrandedReturn`, `WayBack`, `EndLegWatchdog`, `CaveLedge`. Its own line stood in none but its own three cases. `DiggerTest` and `KeptClimbTest` pass.
+
+## Read by Intelligence, 2027-01-02
+
+Content for it to be counted as it stands. Two things it asks to watch:
+- **With no blocks left to bridge with,** there is nothing to do at a drop, and the move is given up as before. If ROOF fails, look there first.
+- **In the next games, how often one stay has two ends of a climb.** Two or more is the sign that 16 down isn't enough.
 
 ## Not shown
 
