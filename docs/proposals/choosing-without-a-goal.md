@@ -46,15 +46,23 @@ The player keeps a short list of wants. Each one names what it saw, lost or prom
 - **Its label:** *selected*. The kinds are authored; the instances come from the world. It is not *composed*, and must not be reported as that.
 - **Every choice is recorded:** what was seen, the options, the one taken, its source, how it ended.
 
-## How to tell it from a checklist in disguise
+## How to tell it from a checklist, or from doing whatever is nearest
 
-Three arms on one build and the same fresh worlds: today's player, a fixed-order player (wood, table, pickaxe, and so on) and the player with wants. The fixed-order arm exists only to be compared with and is never shipped.
+My first three tests were too weak. World & Social showed that a player with no wants at all, doing whatever is nearest and possible, would pass them: it too changes when something is hidden, and when the place changes. So there are two controls, and the tests turn on what the player remembers.
 
-1. **Hide what it saw.** The same start with the trees or the sheep taken out: the want must go, and another be taken.
-2. **Change the place.** The order of its first five projects must differ more between worlds than between repeats of one world.
-3. **Against the fixed order.** If its first five projects match the fixed-order player's in most worlds, it is a checklist, whatever the code looks like.
+Four arms on one build and the same fresh worlds: today's player, a **fixed-order** player (wood, table, pickaxe, and so on), a **nearest-first** player, and the player with wants. Both controls exist only to be compared with and are never shipped.
 
-**What would count against the claim:** failing any of the three. Or activity that is one step repeated: time in distinct finished projects must rise, not only time with a skill running.
+1. **Same place, different past.** Two players in one spot with the same things in sight; one has lost its kit, or made a promise, the other hasn't. Their choices must differ, in the direction of that past. Both controls choose alike.
+2. **Out of sight.** It sees something it wants, is called away by a threat, and ends up where that can't be seen. It must come back for it. Nearest-first won't.
+3. **Not only distance.** Two things it could use, near and far, then swapped. Its choice must not simply follow the distance.
+4. **A want it can't reach** is dropped after a few tries and another taken. In the eight-player games two players repeated one impossible step for most of an hour ([page](https://github.com/Mathew-O/Kindred-MC/blob/claude/e74-instant-loops-0102/docs/evidence/E-74-instant-loops.md)).
+5. **Against both controls:** if its first five projects match either one's in most worlds, the claim fails, whatever the code looks like.
+
+**Read on kinds of project, never on designs.** A building's look is drawn from the world's seed, so designs differ between worlds by construction.
+
+**No building in this slice.** The skills listed can gather, craft, hunt and look. Shelter, cover and routes still need a goal, so nothing may be claimed about creative agency.
+
+**What would also count against it:** activity that is one step repeated. Distinct finished projects must rise, not only time with a skill running.
 
 Bars, seeds and repeats are fixed in a separate commit before any run. The five held-out seeds stay unrun until then.
 
