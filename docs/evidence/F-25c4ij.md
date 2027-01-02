@@ -118,6 +118,8 @@ Two faults found by Engineering in reading it, not mended here, as that would vo
 
 **Mended:** let go because it was not picked up, a promise isn't taken up again for being within reach, only once its teammate's kit changes or they come back from out of the team's range. **The case now watches on for 1,600 ticks** after the promise is let go, past the minute's wait. That makes it stricter; its other marks are as they were. Everything is counted again from zero, 40 rounds on Actions, and the case as it is now three times on the rule before the mend.
 
+**Added to the bar before any play of the recount was read** (Engineering): in FULL no toss after the promise is let go, through the 1,600 ticks.
+
 COUNTRESULT
 
 ## Joined with F-25c4ih
