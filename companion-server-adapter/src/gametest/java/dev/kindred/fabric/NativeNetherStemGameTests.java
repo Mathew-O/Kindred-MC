@@ -41,6 +41,7 @@ import net.minecraft.world.World;
  * <li>PASSING: as STEM, and as it sets out for the stem a hoglin stands in its sight for {@value #SEEN} ticks, with no mind of its own, and is gone (STAGED). A pickaxe held within {@value #MADE} ticks
  * after those it minds a hoglin it no longer sees.</li>
  * <li>CORNER: as PASSING, and from just before it stops minding the hoglin till {@value #HELD} ticks after, it is held in the corner of the hall, fifteen from the stem, as after three walks refused there (STAGED). The same.</li>
+ * <li>FAR: as CORNER, held 20 blocks from the stem on its other side, no walk refused, as where its trip's own walk carried it (STAGED). The same.</li>
  * <li>ENDERMAN, a guard: one by the stem, its own mind, the player's pearls held already, so that its trip has no business with it. Never angry at the player, and the player alive, till it has its pickaxe and its table and is on its trip again, or {@value #MADE} ticks: what it looks at on its trip
  * is not this change's.</li>
  * </ul>
@@ -48,7 +49,7 @@ import net.minecraft.world.World;
 public final class NativeNetherStemGameTests implements FabricGameTest {
     static final int FROM = 8, OFF = 8, MADE = 1200, BACK = 400, ONWARD = 600, WATCH = 600, LONG = 2400, SEEN = 60, HELD = 120, EAST = 27, SIDE = 12, HIGH = 11;
 
-    enum Scene { STEM, FULL, HAS, LAVA, HOGLIN, PASSING, CORNER, ENDERMAN }
+    enum Scene { STEM, FULL, HAS, LAVA, HOGLIN, PASSING, CORNER, FAR, ENDERMAN }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStem", tickLimit = 4400)
     public void withStoneAndSticksItCutsAStemAndMakesItsPickaxe(TestContext context) { run(context, "Stemmer", Scene.STEM); }
@@ -70,6 +71,43 @@ public final class NativeNetherStemGameTests implements FabricGameTest {
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStemCorner", tickLimit = 4400)
     public void whereItsWalksWereRefusedItGoesForTheStemAgain(TestContext context) { run(context, "Cornered", Scene.CORNER); }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStemFar", tickLimit = 4400)
+    public void carriedOnByItsWayItGoesBackForTheStem(TestContext context) { run(context, "Carried", Scene.FAR); }
+
+    /** A cell refused for its table as its own body stood in it is free again in {@value PortalRunCampaign#STOOD_IN} ticks; one refused for another reason is not (F-25c4io, FULL). */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStemStoodIn", tickLimit = 600)
+    public void aCellItStoodInIsNotSetAsideForItsTable(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, 500);
+        long[] since = {-1};
+        BlockPos mine = context.getAbsolutePos(new BlockPos(2, 2, 2)), other = mine.south(3);
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Stoodin"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.campaignForTest(f.id) != null && f.runtime.campaignForTest(f.id).lastTick() > 0, "Planning"))
+                .createAndAdd(() -> {
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    since[0] = campaign.lastTick();
+                    campaign.taskFinished(table(mine), false, since[0], NativePlaceAction.NO_EFFECT + NativePlaceAction.OWN_BODY);
+                    campaign.taskFinished(table(other), false, since[0], NativePlaceAction.NO_EFFECT);
+                    context.assertTrue(campaign.blocked(mine) && campaign.blocked(other), "Passed over at first");
+                })
+                .createAndAdd(() -> {
+                    var campaign = f.runtime.campaignForTest(f.id);
+                    context.assertTrue(campaign.lastTick() > since[0] + PortalRunCampaign.STOOD_IN, "Waiting");
+                    context.assertTrue(!campaign.blocked(mine), "Still set aside for its own body");
+                    context.assertTrue(campaign.blocked(other), "The other cell free already");
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
+    private static PortalRunCampaign.Task table(BlockPos at) {
+        return new PortalRunCampaign.Task("native_place", java.util.Map.of("x", "" + at.getX(), "y", "" + at.getY(), "z", "" + at.getZ()), PortalRunCampaign.TABLE_LABEL);
+    }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "netherStemEnderman", tickLimit = 4400)
     public void byAnEndermanItAngersNone(TestContext context) { run(context, "Lowlook", Scene.ENDERMAN); }
@@ -198,17 +236,17 @@ public final class NativeNetherStemGameTests implements FabricGameTest {
                         var nether = player.getServerWorld();
                         for (var other : nether.getEntitiesByClass(MobEntity.class, new Box(p[0]).expand(48), m -> m != mob[0])) other.discard();
                         lava[0] |= player.isInLava();
-                        if ((scene == Scene.PASSING || scene == Scene.CORNER) && came[0] < 0 && lines.stream().anyMatch(l -> l.contains("goes for a stem"))) {
+                        if (passes(scene) && came[0] < 0 && lines.stream().anyMatch(l -> l.contains("goes for a stem"))) {
                             came[0] = t;
                             mob[0] = EntityType.HOGLIN.create(nether);
                             mob[0].refreshPositionAndAngles(player.getX() + 3, p[0].getY(), player.getZ() + 5, 90, 0);
                             mob[0].setAiDisabled(true);
                             nether.spawnEntity(mob[0]);
-                        } else if (mob[0] != null && (scene == Scene.PASSING || scene == Scene.CORNER) && t - came[0] == SEEN) mob[0].discard();
-                        if (scene == Scene.CORNER && came[0] >= 0 && t - came[0] - SEEN - StrongholdLeg.HOGLIN_MINDED >= -10 && t - came[0] - SEEN - StrongholdLeg.HOGLIN_MINDED <= HELD) {
-                            BlockPos corner = p[0].add(EAST - 1, 0, SIDE - 1);
+                        } else if (mob[0] != null && passes(scene) && t - came[0] == SEEN) mob[0].discard();
+                        if ((scene == Scene.CORNER || scene == Scene.FAR) && came[0] >= 0 && t - came[0] - SEEN - StrongholdLeg.HOGLIN_MINDED >= -10 && t - came[0] - SEEN - StrongholdLeg.HOGLIN_MINDED <= HELD) {
+                            BlockPos corner = scene == Scene.FAR ? p[0].add(-1, 0, SIDE - 1) : p[0].add(EAST - 1, 0, SIDE - 1);
                             player.refreshPositionAndAngles(corner.getX() + 0.5, corner.getY(), corner.getZ() + 0.5, -90, 0);
-                            f.runtime.campaignForTest(f.id).strandedForTest(corner);
+                            if (scene == Scene.CORNER) f.runtime.campaignForTest(f.id).strandedForTest(corner);
                         }
                         low[0] = Math.min(low[0], player.getHealth());
                         angry[0] |= mob[0] instanceof EndermanEntity e && (e.isAngry() || e.getTarget() == player);
@@ -224,7 +262,7 @@ public final class NativeNetherStemGameTests implements FabricGameTest {
                                     : onward[0] < 0 && t - made[0] >= ONWARD ? "Not on its trip again" : back[0] >= 0 && onward[0] >= 0 ? "" : null;
                             case HAS, HOGLIN -> cut > 0 ? "The stem cut" : t >= (scene == Scene.HAS ? WATCH : MADE) ? "" : null;
                             case LAVA -> t < LONG ? null : onItsTrip(f) ? "" : "Not on its trip at the end";
-                            case PASSING, CORNER -> made[0] >= 0 ? came[0] < 0 || made[0] < came[0] + SEEN ? "STAGING: no hoglin on its way" : "" : t >= SEEN + StrongholdLeg.HOGLIN_MINDED + 2 * MADE ? "No pickaxe" : null;
+                            case PASSING, CORNER, FAR -> made[0] >= 0 ? came[0] < 0 || made[0] < came[0] + SEEN ? "STAGING: no hoglin on its way" : "" : t >= SEEN + StrongholdLeg.HOGLIN_MINDED + 2 * MADE ? "No pickaxe" : null;
                             case ENDERMAN -> angry[0] ? "The enderman angered" : back[0] >= 0 && onward[0] >= 0 || t >= MADE ? "" : null;
                         };
                         if (failure == null) throw new GameTestException("Watching: " + t);
@@ -241,6 +279,8 @@ public final class NativeNetherStemGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .completeIfSuccessful();
     }
+
+    private static boolean passes(Scene scene) { return scene == Scene.PASSING || scene == Scene.CORNER || scene == Scene.FAR; }
 
     /** A step of its search for a fortress itself, not one toward its pickaxe or its table under that head. */
     private static boolean onItsTrip(NativePaidSkillsGameTests.Fixture f) { return doing(f).contains(" for a fortress"); }
