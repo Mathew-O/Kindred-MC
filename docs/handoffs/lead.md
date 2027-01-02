@@ -12,13 +12,12 @@ The outgoing lead's [transition note](lead-transition.md) (PR #1289) is the sour
 
 | Item | State on 2027-01-02 |
 | --- | --- |
-| main | `eb08e9dd` (#1287). Its run 53220040295: 2,289 of 2,290 native fixtures; the one red is a pre-existing staging miss ([F-22c277](../evidence/F-22c277.md)), not re-run |
-| #1288 private archive (Codex, `feat/private-training-archive`) | Reviewed by the lead at `7b0fa45e`: 129 eval tests pass locally; 337 retained artifacts (773 MB, none expired) are eligible. Merge when its checks finish. The first authenticated backfill starts on the merge push; the second pass proves idempotency. The `kindred-archive` environment and token cannot be read from a Claude session: the workflow's own configuration step is the check |
-| #1279 Kindred-50 / E-74 (docs) | Reviewed; branch updated onto main; merge on green. Its earlier red was `ReplayGameTests echo-73670_1`, one failure in 76 executions |
+| main | `b8166096` (#1288). Run 53220040295 on `eb08e9dd`: 2,289 of 2,290 native fixtures; the one red is a pre-existing staging miss ([F-22c277](../evidence/F-22c277.md)), not re-run |
+| #1288 private archive (Codex) | Merged 2027-01-02 at `b8166096`, squash of tested head `7b0fa45e` (all checks green; shard 5 passed on its one re-run after `NativeBlazeRhythm`, a ledger-listed fixture the diff cannot reach). The merge push starts the first authenticated backfill; a second run must add nothing. 337 retained artifacts (773 MB) were eligible |
+| #1279 Kindred-50 / E-74 (docs) and #1289 lead transition (docs) | Both reviewed and carried into #1290 by merge, so one suite run lands all three under the up-to-date rule; close them when #1290 merges |
 | #1283 adaptive pacing | Hold stays. The comparison has to be by rate, not by exact match ([F-22c277](../evidence/F-22c277.md#consequence-for-the-pacing-comparison-1283)). Remove its probe workflow before any merge |
 | Experience recorder (specialist, `claude/experience-recorder-0102`) | In progress: contract, validator, bounded writer and tests first; the adapter hook stays off by default. See [experiential learning](experiential-learning.md) |
 | Parked, not to be revived without new code | #996 (blaze fire counted: fortress batch p 0.39), #930 (climb kept in the air: corpus gate p 0.026), #501, #254 (corpus gates), #1020 (stuck-minutes page, clean, tools only, undecided) |
-| #1289 lead transition (outgoing lead, docs) | Read. Merge on green |
 | E-40 | Exit bar not met: stuck time and deaths. Newest batch e40c22 (run 52355177573 on `4f8f7c9a`) unpublished: stuck 77.2 mean, no seed under 24, 68 deaths; its seed artifacts expire 2027-01-27. No batch has run since #1272 changed route code. Reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture. Details in the [transition note](lead-transition.md) |
 | Scheduled tasks outside Git | At Mathew's word (2027-01-02) the old fleet's hourly "Fleet check-in" and its 3 January one-off were turned off (not deleted). One "Kindred lead check-in" runs every three hours into the lead session |
 | E-73 | Authorized by Mathew on 2027-01-02. Audit and pinned baseline protocol in progress on `claude/e73-audit-0102`; no run yet, no behavior changed |
@@ -51,8 +50,8 @@ Simulator: unconditional swim-up (four new false passes), depth-6 breathe search
 
 ## Next actions
 
-1. Merge #1288 on green; read the first archive run's summary (archived, already archived, expired, failed, bytes); dispatch it a second time and require zero new sources. Record the counts in the experiential-learning handoff.
-2. Merge #1279 on green; claim E-74's first slice; repeat the eight-player baseline on current main exactly as [compute.md](compute.md) states before changing anything.
+1. Read the first archive run's summary (archived, already archived, expired, failed, bytes); dispatch it a second time and require zero new sources. Record the counts in the experiential-learning handoff.
+2. Land #1291 (the load read's inputs) and claim E-74's first slice; repeat the eight-player baseline on current main exactly as [compute.md](compute.md) states before changing anything.
 3. Counted repetitions of the five most variable fixtures at unchanged pacing, then the admission trace (hypothesis 1).
 4. Review the specialist's recorder PR: no behavior change, no tick-path IO, privileged world data kept apart from observations.
 5. E-40, from the transition note, in its order: publish e40c22 on its card (reading only), read the weekly main-against-main gate of 3 January (the first with #1272), then land F-25c6i10 and F-25c4eo11. No ladder batch without Mathew's word.
