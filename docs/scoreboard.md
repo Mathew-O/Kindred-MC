@@ -20,6 +20,8 @@ Build `4f8f7c9a2`, [run 52355177573](https://github.com/Mathew-O/Kindred-MC/acti
 | Worlds with a portal lit | 10 of 10 | | 72% to 100% (95%) | 10 | 7 of 10 |
 | Worlds with the dragon killed | 0 of 10 | | 0% to 28% (95%) | 10 |  |
 
+**Two advantages over a person.** Every score up to and including e40c22 was earned with them: furnaces and chests used through walls (E-75a), and full-strength hits straight after digging or placing (E-75b). Both are being removed. Later batches are not comparable with these on fights or cooking without saying so.
+
 **One player** is the team's figure shared out over the players of its world, so it is one player in a team of 3. What one does alone is not measured here ([why it matters](evidence/F-26f-same-build.md#one-player-or-three)).
 
 **Two stuck figures, never mixed.** *All four columns*, the one in this table: 772 minutes in the 10 games, 10.7% of 7,200 player-minutes. *The official clock alone*, used by pages that read a batch step by step: 740. The other 32 are minutes that clock does not count.

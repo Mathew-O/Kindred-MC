@@ -170,6 +170,9 @@ def page(data):
               share("Worlds with a portal lit", sum(v is not None for v in get("portal")), n, "7 of 10"),
               share("Worlds with the dragon killed", sum(v is not None for v in get("dragon")), n, "")]
     all_, official, played = sum(get("stuckMinutes")), sum(get("officialStuckMinutes")), sum(x["players"] * x["hours"] * 60 for x in s)
+    lines += ["", "**Two advantages over a person.** Every score up to and including e40c22 was earned with them: furnaces and chests used through walls (E-75a), and "
+              "full-strength hits straight after digging or placing (E-75b). Both are being removed. Later batches are not comparable with these on fights or cooking "
+              "without saying so."]
     lines += ["", "**One player** is the team's figure shared out over the players of its world, so it is one player in a team of %d. What one does alone is not "
               "measured here ([why it matters](evidence/F-26f-same-build.md#one-player-or-three))." % s[0]["players"]]
     lines += ["", "**Two stuck figures, never mixed.** *All four columns*, the one in this table: %d minutes in the %d games, %.1f%% of %s player-minutes. "
