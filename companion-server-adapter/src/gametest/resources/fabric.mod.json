@@ -18,6 +18,7 @@
       "dev.kindred.fabric.NativeTaggedWoodGameTests",
       "dev.kindred.fabric.NativeNewGroundLookGameTests",
       "dev.kindred.fabric.NativeFallenFoodClockGameTests",
+      "dev.kindred.fabric.NativeGiftLeftGameTests",
       "dev.kindred.fabric.NativeNoStepGameTests",
       "dev.kindred.fabric.NativeOwnShelterGameTests",
       "dev.kindred.fabric.NativeRefusedWallGameTests",
