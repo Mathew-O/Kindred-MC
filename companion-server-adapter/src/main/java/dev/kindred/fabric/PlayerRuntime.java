@@ -5845,7 +5845,7 @@ final class PlayerRuntime {
         // other faction walks and of its goal: there the standing goal is the End or the dragon, and a base waits for no
         // goal, so no faction player's base was ever built. On its own claims only; with no site there, it is looked at
         // again after BASE_NO_SITE and the goal goes on meanwhile. Once begun it is a build, carried on below.
-        if (factionBaseDue(entry, body) && baseDecision(entry, body, onOwnClaims(player))) {
+        if (factionBaseDue(entry, body) && !(entry.build != null && buildStandsBack(entry, body)) && baseDecision(entry, body, onOwnClaims(player))) {
             candidates.addAll(buildCandidates(entry, body));
             return candidates;
         }
@@ -5899,9 +5899,14 @@ final class PlayerRuntime {
             candidates.addAll(fieldCandidates(entry, body));
             return candidates;
         }
-        if (entry.build != null) {
-            candidates.addAll(buildCandidates(entry, body));
-            return candidates;
+        // A build that stands back from its storage a while (E-75a) gives the turn to what comes after it: no standing.
+        if (entry.build != null && !buildStandsBack(entry, body)) {
+            var held = buildCandidates(entry, body);
+            if (entry.build == null || !buildStandsBack(entry, body)) {
+                candidates.addAll(held);
+                return candidates;
+            }
+            entry.buildTasks.clear();
         }
 
         // What it keeps for later put away in a store of its own, and a store it no longer trusts emptied (E-43).
@@ -6902,6 +6907,10 @@ final class PlayerRuntime {
     }
 
     /** The build's next step, as one project candidate; survival needs still outrank it (E-08b). */
+    private boolean buildStandsBack(Entry entry, NativePlayerBody body) {
+        return entry.build.waiting(body.entity().getServerWorld().getTime());
+    }
+
     private List<NativeTaskCandidate> buildCandidates(Entry entry, NativePlayerBody body) {
         var build = entry.build;
         // What its needs draw on: the run's gathering and crafting, and its own assigned storage (E-08c). A build

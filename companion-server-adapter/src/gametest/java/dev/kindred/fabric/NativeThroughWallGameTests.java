@@ -308,21 +308,33 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
      */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 4500)
     public void aBuildResumesOnceItsStorageCanBeSeenAgain(TestContext context) {
-        keptOpen(context, "OwnResume", true);
+        keptOpen(context, "OwnResume", true, false);
     }
 
     /** Never opened: after its one more look the build ends saying what it wants, and does not wait for ever. */
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 4500)
     public void aBuildWhoseStorageStaysWalledInEnds(TestContext context) {
-        keptOpen(context, "OwnImmured", false);
+        keptOpen(context, "OwnImmured", false, false);
     }
 
-    private void keptOpen(TestContext context, String name, boolean opens) {
+    /** With a goal given: while the build stands back the goal's steps run, and the build is then taken up and finished. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 7000)
+    public void aGoalGoesOnWhileTheBuildStandsBack(TestContext context) {
+        keptOpen(context, "OwnErrand", true, true);
+    }
+
+    /** With a goal given and the storage left walled: the goal's steps run meanwhile, and the build ends. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 7000)
+    public void aGoalGoesOnAndTheWalledBuildEnds(TestContext context) {
+        keptOpen(context, "OwnBarred", false, true);
+    }
+
+    private void keptOpen(TestContext context, String name, boolean opens, boolean goal) {
         var pad = new dev.kindred.core.construction.Blueprint("sight pad", "E-75a fixture", "Kindred", "CC0-1.0",
                 java.util.List.of(new dev.kindred.core.construction.Blueprint.Block(new dev.kindred.core.construction.Pos(0, 0, 0),
                                 dev.kindred.core.construction.BlockSpec.of("minecraft:dirt")),
                         new dev.kindred.core.construction.Blueprint.Block(new dev.kindred.core.construction.Pos(1, 0, 0),
-                                dev.kindred.core.construction.BlockSpec.of("minecraft:cobblestone"))));
+                                dev.kindred.core.construction.BlockSpec.of("minecraft:bricks"))));
         BlockPos first = context.getAbsolutePos(new BlockPos(2, 2, 6));
         long[] from = {-1};
         boolean[] opened = {false};
@@ -331,28 +343,43 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         java.util.function.IntSupplier[] counter = {null}; // Read after the build ends too: the last give-up and the end can fall together.
         boolean[] said = {false};
         int[] waited = {0, 0}; // Ticks it waited on the set-aside, and of those with no task running.
+        int[] longest = {0, 0}; // The stretch with no task now, and the longest, while it waited.
         var did = new java.util.LinkedHashSet<String>();
         boolean[] told = {false};
         run(context, false, name, true, (world, at) -> {
-            stockedChest(world, at, new ItemStack(Items.COBBLESTONE, 4));
-            walledIn(world, at);
+            stockedChest(world, at, new ItemStack(Items.BRICKS, 4)); // Nothing else gets it bricks: no cobblestone gathered on the way.
+            // Bedrock, under it too: nothing it mines for its goal opens the chest for it, from a side or from below.
+            for (var side : net.minecraft.util.math.Direction.values()) world.setBlockState(at.offset(side), Blocks.BEDROCK.getDefaultState());
+            // Work for the goal: trunks to fell, iron and coal to mine.
+            if (goal) {
+                for (int x : new int[] {0, 1, 3}) for (int y = 2; y <= 4; y++) context.setBlockState(x, y, 0, Blocks.OAK_LOG);
+                for (int x = 0; x <= 4; x += 2) context.setBlockState(x, 2, 1, Blocks.IRON_ORE);
+                context.setBlockState(5, 2, 0, Blocks.COAL_ORE);
+                context.setBlockState(6, 2, 0, Blocks.COAL_ORE);
+            }
         }, f -> {
             f.player().getInventory().setStack(0, new ItemStack(Items.DIRT, 1));
             context.assertTrue(f.runtime.startBuild(f.source, f.id, pad, first, 0) == 1, "Build started");
+            if (goal) context.assertTrue(f.runtime.startGoal(f.source, f.id, dev.kindred.core.survival.SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
             context.forEachRemainingTick(() -> {
                 String status = f.runtime.buildStatus(f.id).orElse("");
                 if (counter[0] == null) counter[0] = f.runtime.storageGiveUps(f.id).orElse(null);
                 if (counter[0] != null) tries[0] = Math.max(tries[0], counter[0].getAsInt());
                 String line = f.runtime.lastSaid(f.id);
-                said[0] |= line != null && line.contains("built but for 1 cobblestone");
+                said[0] |= line != null && line.contains("built but for 1 bricks");
                 if (status.contains("waiting to see into its storage")) {
                     var activity = f.runtime.nativeActivityStatus(Actor.console(), f.id);
                     waited[0]++;
-                    if (java.util.Set.of("IDLE", "UNLOADED").contains(activity.phase())) waited[1]++;
-                    else did.add(activity.work());
+                    if (java.util.Set.of("IDLE", "UNLOADED").contains(activity.phase())) {
+                        waited[1]++;
+                        longest[1] = Math.max(longest[1], ++longest[0]);
+                    } else {
+                        longest[0] = 0;
+                        if (did.size() < 8) did.add(activity.work());
+                    }
                 } else if (waited[0] > 0 && !told[0]) {
                     told[0] = true;
-                    KindredMod.LOGGER.info("{} WAITED {} ticks, {} of them with no task; else: {}; then: {}", name, waited[0], waited[1], did, status);
+                    KindredMod.LOGGER.info("{} WAITED {} ticks, {} of them with no task, {} the longest stretch; else: {}; then: {}", name, waited[0], waited[1], longest[1], did, status);
                 }
             });
         }, f -> {
@@ -372,8 +399,9 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
             }
             // Ended: the build is gone from it. Walled in, only after the set-aside and one more look.
             boolean ended = f.runtime.buildStatus(f.id).isEmpty() && world.getBlockState(first).isOf(Blocks.DIRT);
-            boolean whole = world.getBlockState(first.east()).isOf(Blocks.COBBLESTONE);
+            boolean whole = world.getBlockState(first.east()).isOf(Blocks.BRICKS);
             int kept = chestAt(context).getStack(0).getCount();
+            context.assertTrue(!goal || longest[1] < 100, "Stood " + longest[1] + " ticks with no task");
             context.assertTrue(opens ? opened[0] && ended && whole && kept == 3 && context.getTick() - from[0] >= 2000 && tries[0] == 1
                     : ended && !whole && context.getTick() - from[0] >= 2000 && kept == 4 && tries[0] == 2 && said[0],
                     "Not over: " + status + " / tries " + tries[0] + ", said " + said[0] + " / " + f.runtime.lifeNote(f.id));
