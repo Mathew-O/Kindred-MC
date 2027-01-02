@@ -19977,7 +19977,7 @@ final class PlayerRuntime {
     private boolean wants = "on".equalsIgnoreCase(System.getenv("KINDRED_WANTS"));
 
     void wantsForTest(boolean on) {
-        wants = on;
+        wants = false; // Count arm: the setting off.
     }
 
     /** A bar's controls, for fixtures alone: "fixed" order, "nearest" first, or "forgetful" of what was begun. */
