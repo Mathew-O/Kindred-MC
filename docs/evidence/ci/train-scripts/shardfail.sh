@@ -1,0 +1,4 @@
+# shardfail.sh <sha>: each failing gametest shard's failures, from its results file
+R=repos/mathew-o/kindred-mc; S=/tmp/claude-0/s/969527828572/scratchpad
+gh api "$R/commits/$1/check-runs?per_page=100" --jq '.check_runs[]|select(.conclusion=="failure" and (.name|startswith("gametests")))|[.name,.details_url]|@tsv' | while IFS=$'\t' read n u; do run=$(echo $u | grep -oE 'runs/[0-9]+' | cut -d/ -f2); k=$(echo "$n" | tr -dc 0-9)
+ i=$(gh api "$R/actions/runs/$run/artifacts?per_page=100" --jq "[.artifacts[]|select(.name|startswith(\"gametest-shard-$k-\"))]|sort_by(.created_at)|last|.id"); gh api $R/actions/artifacts/$i/zip > $S/sf.zip; echo "$n run $run"; unzip -p $S/sf.zip '*gametest-results.xml' | grep -oE 'name="[^"]*"[^>]*><failure message="[^"]*' | sed -E 's/name="([^"]*)".*message="/\1: /' | cut -c1-420; done
