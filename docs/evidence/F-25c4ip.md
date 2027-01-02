@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: Claude (Simulation), `claude/f25c4ir-climb-end-0102`, at the Engineering lead's word; on top of F-25c4io's stem and F-25c6n49's table
-Status: **built and looked at once; not counted.** The design is [F-25c4io's page](F-25c4io.md), "Change 2", read by Intelligence before this was built.
+Status: **built; its count runs** ([53322199842](https://github.com/Mathew-O/Kindred-MC/actions/runs/53322199842), on `7e424f31a`, its bars written before). The design is [F-25c4io's page](F-25c4io.md), "Change 2", read by Intelligence before this was built.
 
 ## What it is for
 
