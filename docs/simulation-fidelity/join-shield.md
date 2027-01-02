@@ -29,6 +29,33 @@ So for its first 59 ticks a replayed player takes no blow, no arrow, no fall, no
 
 No limit is set for "too many": whether the labels change meaning is the owner's decision.
 
+## How many kept scenes it touches
+
+All 372 death scenes of the corpus. A scene is captured at the moment of death, its mobs where they stood then, so each begins with the recorded player at tick 0 from its death.
+
+## The staged fixtures
+
+They have the same shield unless they wait it out. This list is from reading the source of the fixtures changed on main since 26 December, not from runs. About 70 of 195 set a mob, a blow or a replay on the player. Most wait past it (`age > 80`, a walk through a portal), or set a mob that can't act, or judge something a blow doesn't change.
+
+In **11 classes, and 15 cases of `NativePortalCampaignGameTests`**, the shield may still be up when the first blow could land, and the pass could gain by it: it asks that the player is alive, or unhurt, or did its work in time. Bars counted on 26 December or later that rest on such a case:
+
+| Page | Cases | What the shield could have spared |
+| --- | --- | --- |
+| F-25c6n34 | `echo-77521`, `LAVARIM` | The kept moment starts in lava and passes once out, at tick 12 to 15: wholly inside the shield. The rim: its first blows |
+| F-25c6n32 | The three edge cases, `Hogcost`, `Hogopen`, `LavaFooting`'s three | The first blows, from a hoglin or cube 2 to 10 blocks off |
+| F-22c254 | `oneZombie…`, `twoZombies…` | The first blow, about tick 40 to 55; the second fails on any hurt |
+| F-25c4ia | `KEPT`, `CARPET`, `SOUL` | Lava or magma at the start; each judges the health it kept |
+| F-25c6i33 | `Armzombie` | The first blow |
+| F-25c6n40 | `Creeperstep` | The blast, about tick 35 to 40 |
+| F-25c6p19 | `AFTER` | The first blow on a player at 5 health |
+| F-22c197 | `AIMED` and the ledges | The first arrows; the deaths without the change came at tick 330 and later |
+| F-25c6p24 | The baby hoglin's spell | Weak: the pass isn't about health |
+| F-25c4dh12 | The open shaft, within a class total | The first blows, cut to 1 |
+
+Three more can't be told from the source: `StairLandsFirst`'s `HIT` (F-25c6l2), whose own blow would be lost without a word; `HungryCrossing`'s `COMES` (F-25c4ea2); and two of `BedLeft`'s.
+
+**"Could have" is all this says.** Where a page also counted main, both sides had the shield, so their difference stands. Nothing was recounted. The first-blow ticks are estimates from distance and walking pace.
+
 ## In the simulator
 
 The simulator gives a kept scene's player the same 59 ticks. **It is there to be true to the replay, not to the game:** the simulator is scored against the replay's labels, and a player in a real game gets this shield only as it joins.

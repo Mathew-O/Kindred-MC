@@ -1001,14 +1001,19 @@ public final class SimRun {
         boolean below = source != WorldFacts.Source.TREE && source != WorldFacts.Source.WATER;
         if (below && pickaxeTier == 0) return Outcome.blocked(skill, "nothing seen, and nothing to dig with");
         // Below ground with what it wants up at the surface: the campaign's climb, a staircase up through the rock.
-        if (!below && underground()) {
+        boolean hunt = skill.equals("native_hunt"), water = source == WorldFacts.Source.WATER;
+        // Begun, the climb for water or logs goes on up to the rim round it, ten seconds from its last step; for logs it climbs out of a pit too.
+        if (!below && (underground() || !hunt && world.tick - climbedAt <= 200 && rimSides() >= 1 || !hunt && !water && rimSides() >= 3)) {
             String label = skill.equals("native_hunt") ? "Climb out to look for animals"
                     : source == WorldFacts.Source.WATER ? "Climb toward the surface for water" : "Climb toward the surface for logs";
             var up = digger.climb(digBody, label);
-            if (up.isPresent()) return carry(up.get());
+            if (up.isPresent()) {
+                if (!hunt) climbedAt = world.tick;
+                return carry(up.get());
+            }
             // For logs and for animals, the campaign's way up is all it does below ground (its GATHER_LOGS and SEEK_FOOD):
             // with no step up, no walk about down here, but nothing (F-35f). Water it still searches for.
-            if (source == WorldFacts.Source.TREE || skill.equals("native_hunt")) return Outcome.blocked(skill, "Waiting for a feasible step");
+            if (underground() && !water) return Outcome.blocked(skill, "Waiting for a feasible step");
         }
         if (below) {
             var cave = caveToward(target(source));
@@ -1038,6 +1043,37 @@ public final class SimRun {
         return exploreOn(skill);
     }
 
+    /** When it last took a step of its climb to the surface, for water or for logs. */
+    private long climbedAt = Long.MIN_VALUE / 2;
+
+    /**
+     * How many of its four sides are a rim, the ground beside it two or more over its feet, as the campaign sees them: a wall beside its head; else the
+     * column's top if it sees it; else, by the light beside its head, no open sky.
+     */
+    int rimSides() {
+        int rims = 0;
+        for (int[] side : HEADINGS) {
+            int sx = x + side[0], sz = z + side[1];
+            var beside = world.at(sx, y + 1, sz);
+            if (beside.solid() && beside != Block.LEAVES || beside == Block.WATER || beside == Block.LAVA) {
+                rims++;
+                continue;
+            }
+            var top = seenGround(sx, sz);
+            if (top.isPresent() ? top.get().y() + 1 - y >= 2 : world.skyLight(sx, y + 1, sz) < 15) rims++;
+        }
+        return rims;
+    }
+
+    /** The top block of a column, leaves not counted, if it can see it from where it stands (F-35m). */
+    private Optional<Cell> seenGround(int cx, int cz) {
+        return Sight.seenTop(world, new double[] {x + 0.5, y + 1.62, z + 0.5}, cx, cz, (ax, az) -> {
+            int t = world.top(ax, az);
+            while (t > SimWorld.MIN_Y && world.at(ax, t, az) == Block.LEAVES) t--;
+            return t + 1;
+        });
+    }
+
     /** The way it explores, kept from one look to the next: north, east, south, west; -1 till it first does. */
     private int exploreHeading = -1;
     /** Its last step was a look that went nowhere, its place given up on: another way is open to the next. */
@@ -1046,7 +1082,7 @@ public final class SimRun {
 
     /**
      * The campaign's {@code explore}: on the way it is on, 28 blocks ahead, or 12 where the ground ends; a place it has given up on, the next way
-     * round, then back, then the last. A walk as far toward it as the way goes. It goes on in one direction and doesn't wander back where it began.
+     * round, then back, then the last. Ground it can't see gives the walk its own height, and open water is no way. A walk as far toward it as the way goes. It goes on in one direction and doesn't wander back where it began.
      */
     private Outcome exploreOn(String skill) {
         if (exploreHeading < 0) exploreHeading = random.nextInt(4);
@@ -1055,7 +1091,11 @@ public final class SimRun {
             for (int ahead : new int[] {28, 12}) {
                 int nx = x + HEADINGS[way][0] * ahead, nz = z + HEADINGS[way][1] * ahead;
                 if (nx < 2 || nz < 2 || nx > SimWorld.SIZE - 3 || nz > SimWorld.SIZE - 3) continue;
-                int top = ground(nx, nz), ny = y > top - 8 && top > SimWorld.MIN_Y + 1 && y - top < 64 ? top : y;
+                // The ground ahead only as it sees it from here (F-35m): out of its sight, its own height, for the route to find the way.
+                var seen = seenGround(nx, nz);
+                boolean onSurface = seen.isPresent() && y > seen.get().y() + 1 - 8;
+                if (onSurface && world.fluid(nx, seen.get().y(), nz) != DigTerrain.Fluid.NONE) break;
+                int ny = onSurface ? seen.get().y() + 1 : y;
                 if (givenUp(nx, ny, nz)) break;
                 exploreHeading = way;
                 int fromX = x, fromZ = z;

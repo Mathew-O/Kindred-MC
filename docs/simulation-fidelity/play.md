@@ -12,8 +12,12 @@ Each step was scored by itself, by both label sets: `baseline.json` of 22 Decemb
 | 2. It explores one way at a time | 7/19, 46/67, 0.527 | 5/10, 56/74, 0.628 | 22/35, 115/161, 0.671 | 17/31, 131/174, 0.651 |
 | 3. A look refused isn't its whole step set aside | 7/19, 47/67, 0.535 | 5/10, 57/74, 0.635 | 22/35, 114/161, 0.668 | 18/31, 131/174, 0.667 |
 | 4. Ground under the scene | 6/19, 50/67, 0.531 | 4/10, **62/74**, 0.619 | 22/35, 115/161, 0.671 | 17/31, 131/174, 0.651 |
+| 5. It looks only toward ground it can see | 6/19, 51/67, 0.538 | 4/10, 62/74, 0.619 | 23/35, 119/161, 0.698 | 18/31, 134/174, 0.675 |
+| 6. A climb begun goes on up to the rim | 5/19, 53/67, 0.527 | 2/10, **66/74**, 0.546 | 23/35, 119/161, 0.698 | 18/31, 134/174, 0.675 |
 
-**What it says so far: the simulated player now does more of what the native one does, and the score hasn't moved.** By the 28 December labels it gets out of 62 of the 74 spells the native player gets out of, where it was 55. It also gets out of one more of the ten it should not. With ten failures that one scene is five points of balanced accuracy.
+**What it says so far: the simulated player does more of what the native one does, and for stuck spells it is a worse judge than before.** By the 28 December labels it gets out of 66 of the 74 spells the native player gets out of, where it was 55. It also gets out of 8 of the 10 it should not, where it was 5. With ten failures each scene is five points of balanced accuracy. For deaths it is about where it began.
+
+The two failures lost at step 6 are `e40a23-3115b1c-101-sol-120520` and `e40c4-b23acc0-303-kindred-200600`. The simulator was stuck there for a reason the native player never had. Something else holds the native one, and the simulator lacks it.
 
 ## The water
 
@@ -23,7 +27,12 @@ Of the eight spells where the native player got out and the simulated one stayed
 - **It stood.** One walk refused, and the whole step was set aside for 30 seconds; the campaign gives up that place alone and looks another way at once. Step 3.
 - **Its scenes stood on nothing.** The native replay puts stone under an Overworld scene (F-27a10). The simulator had air to the bottom of the world. In three of the eight the native player got out not by water but by a log for spare sticks, from a tree whose foot the box cuts off: with no ground under it that was no tree. Step 4 puts four layers of stone and one of bedrock under every Overworld scene, as the test world has. The depth of four is mine, from the flat test world, not measured.
 
-The three left are climbs toward the surface from deep down, still under way at the end.
+The climbs from deep down were two more faults, and both get out now:
+
+- **It went back down its own stairs.** At the top it "explored" toward the floor beside the kept box, 16 below, which it could not see from there; the nearest it could get was the foot of its own climb. In one scene it did so 25 times. The campaign takes the ground's height ahead only where it sees it, and otherwise keeps its own. Step 5.
+- **It stopped three blocks short.** It left off climbing as soon as it saw sky, in a slot with walls all round. The campaign goes on, once begun, while the ground beside it is two or more over its feet. Step 6.
+
+None of the eight is left.
 
 ## The obsidian: tried, and taken out again
 
@@ -42,5 +51,5 @@ The simulator has no full pack, no fishing and no such hunger for the work's sak
 
 ## Left
 
-- Deaths: 57 of 205 by the 28 December labels are wrong: 43 native passes die, 14 native deaths live. See [the join shield's page](join-shield.md).
+- Deaths: 53 of 205 by the 28 December labels are wrong: 40 native passes die, 13 native deaths live. See [the join shield's page](join-shield.md).
 - With ten failures in the newer labels, no mend for spells can be told from chance. What would help most is more native failures: more old scenes, or labels by the share of runs passed and not only where all six agree.

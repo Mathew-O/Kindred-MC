@@ -74,4 +74,19 @@ class SimRunTest {
         assertEquals(0, SimCorpus.joinShield("none"));
         assertThrows(IllegalArgumentException.class, () -> SimCorpus.joinShield("off"));
     }
+
+    /** A hole's rim counts from two blocks over its feet: what the climb for water or logs goes on up to. */
+    @Test
+    void aRimIsGroundTwoOrMoreOverItsFeet() {
+        assertEquals(0, rimAt(61), "on the flat");
+        assertEquals(0, rimAt(60), "one down, a step it walks up");
+        assertEquals(4, rimAt(59), "two down, open to the sky");
+    }
+
+    private static int rimAt(int y) {
+        var world = SimWorld.staged(1);
+        for (int x = 0; x < SimWorld.SIZE; x++) for (int z = 0; z < SimWorld.SIZE; z++) for (int h = 50; h <= 60; h++) world.set(x, h, z, SimWorld.Block.STONE);
+        for (int h = y; h <= 60; h++) world.set(40, h, 40, SimWorld.Block.AIR);
+        return new SimRun(new SimRun.Config("rim", 1, 100, SimRun.Start.FRESH, "Kindred"), Priors.standard(), world, new int[] {40, y, 40}, java.util.Map.of()).rimSides();
+    }
 }
