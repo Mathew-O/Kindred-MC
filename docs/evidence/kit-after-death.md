@@ -146,6 +146,24 @@ STAGED, a player that dies with an iron chestplate on, the Dragon goal, by day u
 
 **What would count against it,** ten full games: a player that dies twice or more going back for one kit, 1 or more; deaths on the walk, 2 or more in ten walks; kits reached in fewer than half of the walks; a place found empty walked to again, 1 or more.
 
+### The first count, stopped by me for the hole
+
+Run [53300596143](https://github.com/Mathew-O/Kindred-MC/actions/runs/53300596143), `c99c2210a`, the rule without the climb out. Told, and added to nothing.
+
+| Scene | Main, 16 starts | With it, 20 starts |
+|---|---|---|
+| FAR, MINE | 0 and 0 | 20 and 20 |
+| BLOCKED, EMPTY | never let go, 0 and 0 | 20 and 20 |
+| AGAIN, NIGHT | 16 and 16 | 20 and 20 |
+
+The neighbors passed in all three rounds, 16 cases each.
+
+**Cut off by my cancelling, five plays,** neither failed nor left out for what they showed:
+- With the rule: start 59 and start 69, no scene ended; start 77 after EMPTY, MINE and FAR, all three held, so BLOCKED, NIGHT and AGAIN were cut.
+- Main: start 43, no scene ended; start 50 after all but AGAIN, which was cut. EMPTY, MINE, FAR and BLOCKED had failed there and NIGHT held.
+
+**The new count plays starts 40 to 79 again.** With the rule the stopped one had no red among them, and the mend came from a play of another case, so nothing was shaped on these starts. If a scene or a start is changed after this for any reason, fresh ones from 80 up.
+
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.
