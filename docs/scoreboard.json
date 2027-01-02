@@ -167,5 +167,18 @@
     "skillPercent": 1.99
    }
   ]
+ },
+ "handOvers": {
+  "builds": 19,
+  "date": "2027-01-02",
+  "games": 42,
+  "interval": [
+   43,
+   67
+  ],
+  "recorded": 87,
+  "refuted": 33,
+  "unknown": 6,
+  "verified": 48
  }
 }

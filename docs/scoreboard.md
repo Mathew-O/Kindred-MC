@@ -31,6 +31,18 @@ Build `110e5c7b3`, [run 53249737292](https://github.com/Mathew-O/Kindred-MC/acti
 | Different steps finished | 3.2 | 3 | 2 to 4 (93%) | 5 | none set |
 | Deaths | 93 | 46 | 4 to 266 (93%) | 5 | none set |
 
+## Hand-overs: did the piece arrive?
+
+From the archive's earned games, all builds together (42 games with a hand-over, 19 builds), read 2027-01-02. Staged starts are left out.
+
+| Measure | Count | Share | Interval |
+| --- | --- | --- | --- |
+| **Seen to reach the teammate** | 48 of 87 | 55% | 43% to 67% (95%, by whole games) |
+| Seen not to | 33 of 87 | 38% | |
+| Not known | 6 of 87 | 7% | |
+
+In these builds "handed over" meant tossed. This is the number the repair of F-25c4ij has to move; games after it are counted apart.
+
 ## Targets
 
 None is set. Retired ones stay as history.

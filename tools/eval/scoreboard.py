@@ -9,6 +9,9 @@
 kept: no console line, place, name or message. A folder is found by its eval-result.json, so artifacts can be unpacked as
 they come. A batch with an unfinished, staged or repeated seed is refused, not averaged.
 
+"handOvers" in docs/scoreboard.json is typed in from the archive's own read, as its rows are private; the interval draws whole games
+again, since one game can hold several hand-overs.
+
 Stuck minutes are unclocked_stays.py's four columns, which need each seed's console.txt. Projects are counted by the runtime's
 own notes (open_play.py "said"): none means no note of one, not proof that nothing was attempted.
 """
@@ -174,6 +177,14 @@ def page(data):
               measured("Time with a skill running", get("skillPercent"), "%", "none set"),
               measured("Different steps finished", get("distinctSteps"), "", "none set"),
               measured("Deaths", get("deaths"), "", "none set")]
+    h = data["handOvers"]
+    lines += ["", "## Hand-overs: did the piece arrive?", "",
+              "From the archive's earned games, all builds together (%d games with a hand-over, %d builds), read %s. Staged starts are left out." % (h["games"], h["builds"], h["date"]), "",
+              "| Measure | Count | Share | Interval |", "| --- | --- | --- | --- |",
+              "| **Seen to reach the teammate** | %d of %d | %.0f%% | %d%% to %d%% (95%%, by whole games) |" % (h["verified"], h["recorded"], 100 * h["verified"] / h["recorded"], *h["interval"]),
+              "| Seen not to | %d of %d | %.0f%% | |" % (h["refuted"], h["recorded"], 100 * h["refuted"] / h["recorded"]),
+              "| Not known | %d of %d | %.0f%% | |" % (h["unknown"], h["recorded"], 100 * h["unknown"] / h["recorded"]), "",
+              "In these builds \"handed over\" meant tossed. This is the number the repair of F-25c4ij has to move; games after it are counted apart."]
     lines += ["", "## Targets", "", "None is set. Retired ones stay as history.", "", "| Target | Proposed 2027-01-02 | Now |", "| --- | --- | --- |"]
     lines += ["| %s | %s | %s |" % row for row in TARGETS]
     lines += ["", "## Not measurable yet", "", "| Measure | Value |", "| --- | --- |"]
@@ -208,7 +219,7 @@ def main(args):
             raise SystemExit("the worlds differ in players or length: not one batch")
         data[args[1]] = {"run": args[2], "commit": args[3], "date": args[4], "seeds": seeds}
         DATA.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    if {"e40", "e73"} - set(data):
+    if {"e40", "e73", "handOvers"} - set(data):
         raise SystemExit("one panel has no numbers yet: read it too")
     PAGE.write_text(page(data), encoding="utf-8")
 
