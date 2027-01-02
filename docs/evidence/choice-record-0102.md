@@ -66,3 +66,7 @@ Engineering, 2027-01-02: overhead is not needed until someone wants the recorder
 Recorder on, `goal=dragon`, Kindred, Sol and Echo, 72,000 ticks, five fresh seeds (neither E-40's reserved seeds nor E-73's held-out ones). Read: the share of starts with two or more kinds on offer; and for each pair of kinds, how often each was chosen. A pair that only ever goes one way is counted apart, as a fixed order that both happened to reach.
 
 **Guess:** between 30% and 50% of starts will have two kinds; nearly all of those will be the goal's step against armour to put on, won by the armour every time; no pair will go both ways.
+
+## The reading, fixed before the plays are read
+
+2027-01-02, with Research Data. Per seed: each pair of kinds both on offer, and how often each was chosen. Apart: starts where a third kind was chosen over both; starts with one kind on offer; starts labelled `unknown`; and resumed work, so that one interrupted project is not counted as many choices. The figure is "pairs that went both ways, of pairs seen"; a pair met fewer than five times is listed apart. A pair going both ways shows that the order is not fixed, not that the player weighed them: a rule on health or daylight would do the same.
