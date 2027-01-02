@@ -24,10 +24,10 @@ def words(text):
     return re.sub(r'-?\d+(, ?-?\d+)*', 'N', text).strip()
 
 
-def lines(folder):
+def lines(folder, name='console.txt'):
     """Every console line as (seconds since the first day's midnight, text)."""
     day, last = 0, 0
-    with open(folder / 'console.txt', encoding='utf-8', errors='replace') as console:
+    with open(folder / name, encoding='utf-8', errors='replace') as console:
         for line in console:
             m = LINE.match(line)
             if not m:

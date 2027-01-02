@@ -1,5 +1,6 @@
 package dev.kindred.fabric;
 
+import dev.kindred.core.survival.StuckOptions.Refused;
 import dev.kindred.core.EditPolicy;
 import dev.kindred.core.guide.TaskQueue;
 import dev.kindred.core.route.FrameWater;
@@ -1258,6 +1259,7 @@ final class PortalRunCampaign {
         if (task != null && "native_place".equals(task.skill()) && position(task.args()) != null && atlasWorld != null) {
             seenFaces.ended(cell(position(task.args())), completed, standsIn(atlasWorld, position(task.args())).orElse(true), atlasWorld.getServer().getTicks()); // F-22c242, log only.
         }
+        if (task != null && !completed) options.failed(task.label(), why, tick); // F-22c281, log only.
         stronghold.taskEnded(task, completed); // No longer running onward (F-25c6p1); its way to the portal judged (F-35c2).
         if (task != null && completed && ("native_break".equals(task.skill()) || "native_mine".equals(task.skill()))) { // Log only (F-25c6k35).
             dugAt = tick;
@@ -1864,6 +1866,7 @@ final class PortalRunCampaign {
         if (deathsSeen.size() >= 8) deathsSeen.removeFirst();
         deathsSeen.addLast(new Death(pos.toImmutable(), cause, stage, facts));
         stronghold.died();
+        optionsOver(null, tick, "death");
         event("died at " + pos.toShortString().replace(",", "") + ": " + cause + " (stage " + stageLabel(stage) + ")");
         // Counters start again from an empty inventory: progress is measured afresh.
         best.clear();
@@ -2627,6 +2630,7 @@ final class PortalRunCampaign {
             noStepMoveEnds();
             noStep.progress();
             progressMade(tick);
+            optionsOver(body.entity(), tick, "gain");
         } else if (newGround) {
             // Ground stood on in the leg's own move elsewhere is the rescue's, not headway (F-25c6k3, slice f): walled in,
             // the move's steps onto the hall's other cells re-armed the empty plan's clock, and its stall earned a second spell.
@@ -2636,6 +2640,7 @@ final class PortalRunCampaign {
                 stuckClock = 0;
                 noStep.progress();
                 progressMade(tick);
+                optionsOver(body.entity(), tick, "new_ground");
             }
         }
         // A plan carried out to its end whose twenty seconds passed with no progress: the next round (F-29c).
@@ -2722,12 +2727,18 @@ final class PortalRunCampaign {
             // it, e40c17's 606 Sol dug five blocks off, could not close the opening from there, and was out of the game for its last 216,000 ticks with nothing lost.
             boolean openAbove = overhead != null;
             if (openAbove && (relocate != null || stuckClock > stuckTicks)) moveWaits(body.entity());
-            if (relocate != null && relocateEarly && stuckClock > stuckTicks) countSpell();
+            if (relocate != null && relocateEarly && stuckClock > stuckTicks) {
+                long since = tick - stuckClock;
+                countSpell();
+                sayOptions(body.entity(), since, tick);
+            }
             else if (relocate == null && stuckClock > stuckTicks && !openAbove) {
                 // On the End leg its move elsewhere is along where it is, never home, as the leg's own is (F-25c6t1): home is
                 // in another world there, every third spell (relocateFor's level % 3).
                 boolean endLeg = endGoal() && stronghold.active(body.entity());
+                long since = tick - stuckClock;
                 startRelocating(groundBelow(body.entity()), !endLeg);
+                sayOptions(body.entity(), since, tick);
                 // On the End leg its move elsewhere is the leg's to carry on (legHeadway clears any other), in this world.
                 if (endLeg && relocate != null) {
                     legRelocate = true;
@@ -2976,6 +2987,8 @@ final class PortalRunCampaign {
         String at = h.target() == null ? "-" : h.target().toShortString();
         String key = h.stage() + " " + at + " " + world.getValue().getPath();
         boolean waiting = h.waiting() != null || nightIn || passiveStep;
+        if (!key.equals(leg.key())) optionsOver(player, tick, "new_step");
+        else if (!waiting && h.off() <= leg.best() - LegHeadwayClock.HEADWAY) optionsOver(player, tick, "headway");
         leg.pass(key, h.off(), waiting);
         legKey = waiting ? null : key;
         legWaiting = !waiting ? null : h.waiting() != null ? h.waiting() : nightIn ? "dug in for the night" : planned.get().label();
@@ -3015,6 +3028,7 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} leg made no headway: {}, {}, {} ticks, {} (F-25c6k3)", player.getName().getString(), h.stage(),
                     at, leg.worked(), LegHeadwayClock.bestText(StrongholdLeg.fightStage(h.stage()), leg.best()));
             stuckSpells++;
+            sayOptions(player, tick - leg.worked(), tick);
             event("no progress for a while near " + lastFeet.toShortString().replace(",", "") + " (" + progress + ")");
             stuckLevel++;
             if (StrongholdLeg.oneSpellAStall(h.stage())) leg.spellCountedOnce(h.off());
@@ -3975,6 +3989,7 @@ final class PortalRunCampaign {
         learn();
         // Out: the watchdog's run of spells ends with it (F-29).
         if (outcome.equals("unstuck")) {
+            optionsOver(null, tick, "rescue");
             stuckClock = 0;
             stuckLevel = 0;
             relocate = null;
@@ -5088,6 +5103,7 @@ final class PortalRunCampaign {
                 progress = stronghold.progress();
                 return Optional.empty();
             }
+            if (leg.isPresent()) options.givenSetAside(leg.get().label()); // F-22c281, log only.
             steps.clear(); // Nothing from the portal's plan: on to the fallbacks below.
         }
         // The goal reached, its portal lit: nothing left to do for it, and nothing to climb or dig for. In the live pair on
@@ -5106,23 +5122,39 @@ final class PortalRunCampaign {
             }
         }
         StringBuilder refusedSteps = new StringBuilder(); // F-25c4do: the stage's steps and why each gave nothing, for "waiting".
+        if (!legActive) options.begin(); // F-22c281, log only, with each line of it below.
         for (PortalRunPlanner.Step step : steps) {
-            if (night && step.action() == PortalRunPlanner.Action.HUNT && snapshot.edibleFood() > 0) { refused(refusedSteps, step, "night, food in hand"); continue; }
-            if (night && step.action() == PortalRunPlanner.Action.SEEK_FOOD) { refused(refusedSteps, step, "night"); continue; } // Looking about for animals is daylight work.
+            if (night && step.action() == PortalRunPlanner.Action.HUNT && snapshot.edibleFood() > 0) {
+                refused(refusedSteps, step, "night, food in hand");
+                options.refused(step.action().name(), step.why(), Refused.NIGHT, "food in hand", tick);
+                continue;
+            }
+            if (night && step.action() == PortalRunPlanner.Action.SEEK_FOOD) {
+                refused(refusedSteps, step, "night");
+                options.refused(step.action().name(), step.why(), Refused.NIGHT, "", tick);
+                continue;
+            } // Looking about for animals is daylight work.
             digger.forgetLastEmpty();
             Optional<Task> task = realize(step, snapshot, body, policy);
-            if (task.isEmpty()) refused(refusedSteps, step, digger.lastEmpty().isEmpty() ? "no task" : "no task, " + digger.lastEmpty());
+            if (task.isEmpty()) {
+                refused(refusedSteps, step, digger.lastEmpty().isEmpty() ? "no task" : "no task, " + digger.lastEmpty());
+                options.noTask(step.action().name(), step.why(), digger.lastEmpty(), tick);
+            }
             if (task.isPresent() && setAside.getOrDefault(task.get(), Long.MIN_VALUE) > tick) {
                 refused(refusedSteps, step, "set aside until " + setAside.get(task.get()) + " [" + task.get().label() + "]");
+                options.refused(step.action().name(), step.why(), Refused.SET_ASIDE, task.get().label(), tick);
                 continue;
             }
             // A walk refused three times from this very cell is not asked for again from it for five minutes (F-25c4fp).
             if (task.isPresent() && refusedFrom.holds(task.get(), lastFeet, tick)) {
                 refused(refusedSteps, step, "refused from here [" + task.get().label() + "]");
+                options.refused(step.action().name(), step.why(), Refused.REFUSED_HERE, task.get().label(), tick);
                 continue;
             }
             if (task.isPresent()) {
                 progress = stageLabel(stage) + ": " + step.why() + " - " + task.get().label();
+                options.gave(step.action().name(), step.why(), tick);
+                for (var later : steps.subList(steps.indexOf(step) + 1, steps.size())) options.notAsked(later.action().name(), later.why(), tick);
                 return task;
             }
         }
@@ -5248,6 +5280,31 @@ final class PortalRunCampaign {
                             + (refusedSteps.length() == 0 ? "none" : bounded(refusedSteps)));
         }
         return Optional.empty();
+    }
+
+    /** What its plan had on offer and why each came to nothing, for the line at a stuck spell (F-22c281); nothing in play reads it. */
+    private final dev.kindred.core.survival.StuckOptions options = new dev.kindred.core.survival.StuckOptions();
+    private String optionsWho = "";
+
+    dev.kindred.core.survival.StuckOptions options() { return options; }
+
+    /** One line as a spell is counted (F-22c281), its clock run from {@code since}. No person's name: those online are taken out of its words. */
+    private void sayOptions(ServerPlayerEntity player, long since, long tick) {
+        optionsWho = player.getName().getString();
+        var world = player.getServerWorld();
+        var people = world.getServer().getPlayerManager().getPlayerList().stream().filter(other -> !(other instanceof PreparedNativePlayer))
+                .map(other -> other.getName().getString()).toList();
+        KindredMod.LOGGER.info(options.spell(new dev.kindred.core.survival.StuckOptions.Moment(optionsWho, stuckSpells, tick, since, player.getBlockX(), player.getBlockY(), player.getBlockZ(),
+                world.getRegistryKey().getValue().getPath(), stageLabel(stage), player.getHealth(), player.getHungerManager().getFoodLevel(), night(world), progress), words -> {
+            for (String name : people) words = words.replace(name, "a person");
+            return words;
+        }));
+    }
+
+    /** One line as that spell ends, {@code by} what; nothing with none open (F-22c281). */
+    private void optionsOver(ServerPlayerEntity player, long tick, String by) {
+        String line = options.over(player == null ? optionsWho : player.getName().getString(), tick, by);
+        if (line != null) KindredMod.LOGGER.info(line);
     }
 
     /** F-25c4do: the "waiting" line's steps, cut at 1,200 characters so no one line can flood a long console. */

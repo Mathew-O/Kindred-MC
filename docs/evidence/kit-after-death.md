@@ -75,7 +75,7 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 | 8675309 Echo, 225842 | 72 | It went down to the water. The kit lay under it, a drowned attacked, and its breath was too short for the way |
 | 505 Sol, 150273 | 71 | A zombie attacked it on the surface, at night, by where it woke. Dead 1,658 ticks after waking |
 
-- **The turns are real, and come from something only the server knows.** `recoverDrops` leaves the walk off while a hostile mob by the kit has a piece of it in its sight (`watched`), however far off the player is. STAGED, on main: a zombie by the kit in the open and behind a wall by turns. The player went off and on its walk at each turn, 62 blocks away. **But it still had its chestplate after 299 and 471 ticks,** two plays of two (a play before them broke the chestplate by its own staged blow and tells nothing). So the turns cost time and lost nothing there. That reading has to go in any case.
+- **The turns are real, and come from something only the server knows.** `recoverDrops` leaves the walk off while a hostile mob by the kit has a piece of it in its sight (`watched`), however far off the player is. STAGED, on main: a zombie by the kit in the open and behind a wall by turns. The player went off and on its walk at each turn, 62 blocks away. **But it still had its chestplate after 299 and 471 ticks,** two plays of two (a play before them broke the chestplate by its own staged blow and tells nothing). So the turns cost time and lost nothing there. **That is a third place where a player used what only the server knows.** It has to go in any case.
 - **Two of four ended for want of a walkable way down, and eight of the twelve far kits lie at Y 31 or lower.** So a walk from farther off may end over the kit as well. That is now the main doubt about F-25c4iq, and the consoles can't settle it: they don't say whether the mine's own way was still open.
 
 **So what first?** Not a walk that is finished. Before either is built, one thing has to be known: **from where it wakes, does the player know a way to where it died?** A line in the log at each waking would say it in real games: how far, by day or night, and whether its own walk planner finds a whole way, part of one, or none. It changes nothing a player does.
@@ -91,3 +91,11 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.
+
+## Engineering's choice
+
+2027-01-02: **A, in the two steps above and in that order.** F-25c4ip is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
+
+The walk gets an end, in the rule and in its bar: it looks before it goes in; a second death within sight of the kit ends it for good; a place it can't get to, or finds empty, is let go and never walked to again; by night and unarmed it shelters first. No rule reads whether ground is loaded or how old a drop is. The spare set is left for the open-play work, as a want and not a rule.
+
+*Written before the correction above, which takes away the reason for that order. A new choice is asked for; the rest of the section stands.*
