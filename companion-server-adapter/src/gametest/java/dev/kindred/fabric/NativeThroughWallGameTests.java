@@ -81,6 +81,50 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
         });
     }
 
+    /** A dig swings the arm and keeps the attack's charge down while it lasts; a placement swings it too. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void miningAndPlacingSwingTheArm(TestContext context) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        var min = context.getAbsolutePos(new BlockPos(0, 0, 0));
+        var max = context.getAbsolutePos(new BlockPos(7, 5, 7));
+        BlockPos stone = context.getAbsolutePos(new BlockPos(5, 2, 3));
+        BlockPos floor = context.getAbsolutePos(new BlockPos(3, 1, 5));
+        boolean[] swung = {false, false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Runtime ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, "Swinger"))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    context.getWorld().setBlockState(stone, Blocks.STONE.getDefaultState());
+                    f.player().getInventory().setStack(0, new ItemStack(Items.DIRT, 4));
+                    f.runtime.nativePatch(f.source, f.id, min, max, "minecraft:stone");
+                })
+                .createAndAdd(() -> context.assertTrue(!f.runtime.nativeSetupStatus(Actor.console(), f.id).pending(), "Patch acknowledged"))
+                .createAndAdd(() -> {
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    f.runtime.holdAutonomyForTest(f.id, 2000);
+                    context.assertTrue(f.runtime.nativeBreak(f.source, f.id, stone, false) == 1, "Break requested");
+                })
+                .createAndAdd(() -> {
+                    swung[0] |= f.player().handSwinging && f.player().getAttackCooldownProgress(0.5f) < 0.5f;
+                    context.assertTrue(context.getWorld().getBlockState(stone).isAir(), "Digging");
+                })
+                .createAndAdd(() -> context.assertTrue(swung[0], "Broke it with no swing of the arm"))
+                .createAndAdd(() -> context.assertTrue(!f.player().handSwinging
+                        && java.util.Set.of("IDLE", "UNLOADED").contains(f.runtime.nativeActivityStatus(Actor.console(), f.id).phase()), "The dig over"))
+                .createAndAdd(() -> context.assertTrue(f.runtime.nativeTaskForFixtures(f.source, f.id, "native_place",
+                        Map.of("x", String.valueOf(floor.getX()), "y", String.valueOf(floor.getY()), "z", String.valueOf(floor.getZ()),
+                                "side", "up", "slot", "0")) == 1, "Place requested / " + f.runtime.nativeLastResult(f.id)))
+                .createAndAdd(() -> {
+                    swung[1] |= f.player().handSwinging;
+                    context.assertTrue(context.getWorld().getBlockState(floor.up()).isOf(Blocks.DIRT), "Placing / " + f.runtime.nativeLastResult(f.id));
+                })
+                .createAndAdd(() -> context.assertTrue(swung[1], "Placed with no swing of the arm"))
+                .createAndAdd(() -> f.runtime.stop())
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private void atFurnace(TestContext context, String name, Runnable walls,
                            BiConsumer<NativePaidSkillsGameTests.Fixture, java.util.List<String>> check) {
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
