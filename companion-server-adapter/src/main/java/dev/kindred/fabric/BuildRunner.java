@@ -624,6 +624,14 @@ final class BuildRunner {
             // Built all it can, and nothing it can do gets the rest: it ends there and says what the build still wants,
             // rather than wait on blocks that will not come.
             if (wanting != null && step.kind() == ConstructionPlanner.Kind.BLOCKED) {
+                // Its storage only let be a while for want of a sight (E-75a) may well hold the rest: the build stays, and
+                // the storage is tried once more when its while is up, before it ends without.
+                if (supply.storage() != null && storageWalk.gaveUp() < 2
+                        && storageWalk.aside(supply.storage(), player.getServerWorld().getTime())) {
+                    var tally = ConstructionPlanner.progress(blocks, clear, site);
+                    progress = blueprint.name() + ": " + tally.placed() + "/" + tally.total() + " placed - waiting to see into its storage again";
+                    return Optional.empty();
+                }
                 done = true;
                 var tally = ConstructionPlanner.progress(blocks, clear, site);
                 progress = blueprint.name() + ": built but for " + wanting + ", " + tally.placed() + "/" + tally.total() + " blocks";

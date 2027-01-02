@@ -302,6 +302,61 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
                         : context.getWorld().getBlockState(cell).isOf(Blocks.COBBLESTONE), shut);
     }
 
+    /**
+     * Its storage walled in, then opened: what it holds is built meanwhile, the take is asked again once the chest has been
+     * let be its while, and the build is finished from it.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 4500)
+    public void aBuildResumesOnceItsStorageCanBeSeenAgain(TestContext context) {
+        keptOpen(context, "OwnResume", true);
+    }
+
+    /** Never opened: after its one more look the build ends saying what it wants, and does not wait for ever. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 4500)
+    public void aBuildWhoseStorageStaysWalledInEnds(TestContext context) {
+        keptOpen(context, "OwnShut", false);
+    }
+
+    private void keptOpen(TestContext context, String name, boolean opens) {
+        var pad = new dev.kindred.core.construction.Blueprint("sight pad", "E-75a fixture", "Kindred", "CC0-1.0",
+                java.util.List.of(new dev.kindred.core.construction.Blueprint.Block(new dev.kindred.core.construction.Pos(0, 0, 0),
+                                dev.kindred.core.construction.BlockSpec.of("minecraft:dirt")),
+                        new dev.kindred.core.construction.Blueprint.Block(new dev.kindred.core.construction.Pos(1, 0, 0),
+                                dev.kindred.core.construction.BlockSpec.of("minecraft:cobblestone"))));
+        BlockPos first = context.getAbsolutePos(new BlockPos(2, 2, 6));
+        long[] from = {-1};
+        boolean[] opened = {false};
+        String[] last = {""};
+        run(context, false, name, true, (world, at) -> {
+            stockedChest(world, at, new ItemStack(Items.COBBLESTONE, 4));
+            walledIn(world, at);
+        }, f -> {
+            f.player().getInventory().setStack(0, new ItemStack(Items.DIRT, 1));
+            context.assertTrue(f.runtime.startBuild(f.source, f.id, pad, first, 0) == 1, "Build started");
+        }, f -> {
+            var world = context.getWorld();
+            var at = context.getAbsolutePos(TARGET);
+            if (from[0] < 0) from[0] = context.getTick();
+            String status = f.runtime.buildStatus(f.id).orElse("no build");
+            if (!status.equals(last[0])) {
+                last[0] = status;
+                KindredMod.LOGGER.info("{} @{} opened={}: {}", name, context.getTick() - from[0], opened[0], status);
+            }
+            if (opens && !opened[0] && context.getTick() - from[0] >= 400) {
+                opened[0] = true;
+                for (var side : net.minecraft.util.math.Direction.values()) {
+                    if (side != net.minecraft.util.math.Direction.DOWN) world.setBlockState(at.offset(side), Blocks.AIR.getDefaultState());
+                }
+            }
+            // Ended: the build is gone from it. Walled in, only after the set-aside and one more look.
+            boolean ended = f.runtime.buildStatus(f.id).isEmpty() && world.getBlockState(first).isOf(Blocks.DIRT);
+            boolean whole = world.getBlockState(first.east()).isOf(Blocks.COBBLESTONE);
+            context.assertTrue(opens ? opened[0] && ended && whole
+                    : ended && !whole && context.getTick() - from[0] >= 2400 && chestAt(context).getStack(0).getCount() == 4,
+                    "Not over: " + status + " / " + f.runtime.lifeNote(f.id));
+        });
+    }
+
     // A step to a sight refused as it is sent out, every time: the block is set aside within the helper's six tries.
 
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 1300)
