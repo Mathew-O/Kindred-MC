@@ -1,23 +1,23 @@
 # Throwaway (Intelligence): F-25c4ij's and F-25c4ih's cases on the joined code they land with, 40 rounds, rule on. Never merged.
-# 'repeat': TEAM at start 0, thirty times in one server, twice.
+# First F-25c4ij1's check, TEAM at start 0 thirty times in one server, twice: before the mend and with it. Then the forty rounds. Then the same check with F-25c4ih's rule on and off.
 # Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
-name: Hand-over cases, forty rounds, third (F-25c4ij, F-25c4ih)
+name: Hand-over cases, the unbooked toss, then forty rounds (F-25c4ij, F-25c4ih)
 on:
   push:
     branches: [claude/intel-hand-over-count-0102]
 permissions:
   contents: read
 jobs:
-  reps:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, repeat]
+        part: [before, with]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.part == 'repeat' && 'e4b2cd40feeb0a3110ecfcde77cbc2b6764c3a7e' || '54d44657dd0b1f847148d02f2fb07d8e968a3364' }}"}
+        with: {ref: "${{ matrix.part == 'before' && '82835a3eaede25b562778fea99d250c82cc4679f' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'e4b2cd40feeb0a3110ecfcde77cbc2b6764c3a7e' || '3ae4d252111452a981be6c0c1111badf4a1593a3' }}"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
@@ -40,7 +40,99 @@ jobs:
             echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
             grep -a 'GIFT [A-Z]* (start\|No step hand-over' out/$t.log | cut -c1-420 | tee -a out/lines.txt; gzip -f out/$t.log
           }
-          if [ "$PART" = repeat ]; then for r in 1 2; do play repeat-$r GiftLeft; done; exit 0; fi
+          case $PART in before|with|on|off)
+            [ $PART = off ] && export KINDRED_TEST_STALE_HAND_OVER=off
+            for r in 1 2; do play $PART-$r GiftLeft; done; exit 0;; esac
+          for i in $(seq 0 9); do
+            s=$((PART * 10 + i)); export KINDRED_TEST_GIFT_START=$s KINDRED_TEST_NO_STEP_START=$s
+            play gift-$s GiftLeft; play nostep-$s NoStep
+            # The two neighbors, ten rounds in all: 3, 3, 2 and 2.
+            n=$((PART < 2 ? 3 : 2)); [ $i -lt $n ] && play near-$s HandOverCorner TeamShare
+          done; true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'ho-${{ matrix.part }}', path: out/, retention-days: 14}
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.part == 'before' && '82835a3eaede25b562778fea99d250c82cc4679f' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'e4b2cd40feeb0a3110ecfcde77cbc2b6764c3a7e' || '3ae4d252111452a981be6c0c1111badf4a1593a3' }}"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Ten rounds
+        run: |
+          set -u; PART=${{ matrix.part }}; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
+          cat > /tmp/only.py <<'P'
+          import json,sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p))
+          d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests'%n for n in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          P
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          play() { # tag, classes
+            t=$1; shift; python3 /tmp/only.py "$@"
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$t.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$t.xml 2>/dev/null || echo "$t NO RESULT"
+            echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
+            grep -a 'GIFT [A-Z]* (start\|No step hand-over' out/$t.log | cut -c1-420 | tee -a out/lines.txt; gzip -f out/$t.log
+          }
+          case $PART in before|with|on|off)
+            [ $PART = off ] && export KINDRED_TEST_STALE_HAND_OVER=off
+            for r in 1 2; do play $PART-$r GiftLeft; done; exit 0;; esac
+          for i in $(seq 0 9); do
+            s=$((PART * 10 + i)); export KINDRED_TEST_GIFT_START=$s KINDRED_TEST_NO_STEP_START=$s
+            play gift-$s GiftLeft; play nostep-$s NoStep
+            # The two neighbors, ten rounds in all: 3, 3, 2 and 2.
+            n=$((PART < 2 ? 3 : 2)); [ $i -lt $n ] && play near-$s HandOverCorner TeamShare
+          done; true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'ho-${{ matrix.part }}', path: out/, retention-days: 14}
+  rule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    needs: reps
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['on', 'off']
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ matrix.part == 'before' && '82835a3eaede25b562778fea99d250c82cc4679f' || (matrix.part == 'with' || matrix.part == 'on' || matrix.part == 'off') && 'e4b2cd40feeb0a3110ecfcde77cbc2b6764c3a7e' || '3ae4d252111452a981be6c0c1111badf4a1593a3' }}"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Ten rounds
+        run: |
+          set -u; PART=${{ matrix.part }}; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
+          cat > /tmp/only.py <<'P'
+          import json,sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p))
+          d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests'%n for n in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          P
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          play() { # tag, classes
+            t=$1; shift; python3 /tmp/only.py "$@"
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$t.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$t.xml 2>/dev/null || echo "$t NO RESULT"
+            echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
+            grep -a 'GIFT [A-Z]* (start\|No step hand-over' out/$t.log | cut -c1-420 | tee -a out/lines.txt; gzip -f out/$t.log
+          }
+          case $PART in before|with|on|off)
+            [ $PART = off ] && export KINDRED_TEST_STALE_HAND_OVER=off
+            for r in 1 2; do play $PART-$r GiftLeft; done; exit 0;; esac
           for i in $(seq 0 9); do
             s=$((PART * 10 + i)); export KINDRED_TEST_GIFT_START=$s KINDRED_TEST_NO_STEP_START=$s
             play gift-$s GiftLeft; play nostep-$s NoStep
