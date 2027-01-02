@@ -4247,10 +4247,10 @@ final class PortalRunCampaign {
         return Optional.empty();
     }
 
-    /** How far below the place where its climb ended it has to come before it may climb away again (F-25c4ip). */
+    /** How far below the place where its climb ended it has to come before it may climb away again (F-25c4ir). */
     static final int BELOW_THE_ROOF = 16;
 
-    /** Where its climb by hand ended under blocks it may not dig, in the Nether; null while none has (F-25c4ip). */
+    /** Where its climb by hand ended under blocks it may not dig, in the Nether; null while none has (F-25c4ir). */
     private BlockPos climbEnded;
 
     /** Whether its climb away is still over: till it has a pickaxe, is {@value #BELOW_THE_ROOF} below where it ended, or is out of the Nether. */
@@ -4258,13 +4258,13 @@ final class PortalRunCampaign {
         if (climbEnded == null) return false;
         var player = body.entity();
         if (player.getServerWorld().getRegistryKey() == net.minecraft.world.World.NETHER && !carriesPickaxe(player) && lastFeet.getY() > climbEnded.getY() - BELOW_THE_ROOF) return true;
-        KindredMod.LOGGER.info("F-25c4ip: {} may climb away again, from {}; its climb ended at {}", player.getName().getString(), lastFeet.toShortString(), climbEnded.toShortString());
+        KindredMod.LOGGER.info("F-25c4ir: {} may climb away again, from {}; its climb ended at {}", player.getName().getString(), lastFeet.toShortString(), climbEnded.toShortString());
         climbEnded = null;
         return false;
     }
 
     /**
-     * Its climb away has given no step: whether that is the end of it (F-25c4ip). With no pickaxe, in the Nether, and the
+     * Its climb away has given no step: whether that is the end of it (F-25c4ir). With no pickaxe, in the Nether, and the
      * first block over its head one it may not dig, by tool or hand: the roof. e40c21's and e40c22's three players stood there
      * 391 minutes, one move elsewhere after another ending in the same climb.
      */
@@ -4277,13 +4277,13 @@ final class PortalRunCampaign {
         float hardness = world.getBlockState(over).getHardness(world, over);
         if (hardness >= 0 && hardness <= HAND_HARDNESS) return false;
         climbEnded = lastFeet.toImmutable();
-        KindredMod.LOGGER.info("F-25c4ip: {} can climb no higher at {}, under {}: down and away by hand", player.getName().getString(), lastFeet.toShortString(),
+        KindredMod.LOGGER.info("F-25c4ir: {} can climb no higher at {}, under {}: down and away by hand", player.getName().getString(), lastFeet.toShortString(),
                 world.getBlockState(over).getBlock().getName().getString());
         event("no way up under what it may not dig; digs down and away by hand");
         return true;
     }
 
-    /** A step down and away by hand, the way the move goes asked first; with none, the move ends as any does (F-25c4ip). */
+    /** A step down and away by hand, the way the move goes asked first; with none, the move ends as any does (F-25c4ir). */
     private Optional<Task> downFromTheRoof(NativePlayerBody body, int dx, int dz) {
         var self = body.entity();
         if (!self.isOnGround() && !self.isTouchingWater()) return Optional.of(new Task("native_wait", Map.of("seconds", "1"), "dig down and away: land first"));
@@ -11847,7 +11847,7 @@ final class PortalRunCampaign {
                     && NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(at)) != -2;
         }
         // Not bedrock: it asks for no tool, so it was read as dug by any, and a climb by hand under the Nether's roof stepped aside from one cell into the next
-        // under it and back, without end (F-25c4ip).
+        // under it and back, without end (F-25c4ir).
         @Override public boolean harvestable(Cell cell) {
             BlockPos at = pos(cell);
             return player.getServerWorld().getBlockState(at).getHardness(player.getServerWorld(), at) >= 0 && PortalRunCampaign.this.harvestable(body, at);

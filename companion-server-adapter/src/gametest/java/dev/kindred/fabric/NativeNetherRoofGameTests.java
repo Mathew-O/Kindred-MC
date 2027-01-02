@@ -24,7 +24,7 @@ import net.minecraft.world.World;
 /**
  * In plain terms: in the Nether with no pickaxe, a player whose climb has come up under the roof climbs no more: it digs down and away by hand.
  *
- * Technical: F-25c4ip, after e40c21's and e40c22's three players who stood under the roof for 391 minutes.
+ * Technical: F-25c4ir, after e40c21's and e40c22's three players who stood under the roof for 391 minutes.
  * <ul>
  * <li>ROOF: the moment 202 Echo was kept in at tick 206,740, played again by the replay harness, its mobs as kept. The kept box ends eight blocks under its feet; STAGED under it,
  * {@value #UNDER_IT} more of netherrack, walled. {@value #DOWN} or more below where it began, alive, within {@value #WITHIN} ticks of its climb's end,
@@ -46,12 +46,12 @@ public final class NativeNetherRoofGameTests implements FabricGameTest {
     public void overALakeOfLavaItDigsIntoNone(TestContext context) { run(context, "Laked", true); }
 
     /** e40c22, seed 202, {@code replays/world/Echo-206740}: as kept, with its ground. */
-    @GameTest(templateName = "kindred_gametest:f25c4ip/echo-206740", batchId = "netherRoofEcho", tickLimit = 11000)
+    @GameTest(templateName = "kindred_gametest:f25c4ir/echo-206740", batchId = "netherRoofEcho", tickLimit = 11000)
     public void whereEchoStoodUnderTheRoofItDigsDown(TestContext context) {
         com.google.gson.JsonObject replay;
         try {
             var file = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("kindred_gametest")
-                    .flatMap(mod -> mod.findPath("data/kindred_gametest/gametest/f25c4ip/echo-206740.json")).orElseThrow();
+                    .flatMap(mod -> mod.findPath("data/kindred_gametest/gametest/f25c4ir/echo-206740.json")).orElseThrow();
             replay = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (java.io.IOException unreadable) {
             throw new IllegalStateException("The kept moment could not be read", unreadable);
@@ -59,7 +59,7 @@ public final class NativeNetherRoofGameTests implements FabricGameTest {
         int[] t = {0}, from = {0}, low = {999}, high = {0}, ended = {-1};
         String[] verdict = {null};
         List<String> lines = watch(context);
-        ReplayGameTests.play(context, replay, "f25c4ip-echo-206740", 1, WAITS + WITHIN + 200, body -> {
+        ReplayGameTests.play(context, replay, "f25c4ir-echo-206740", 1, WAITS + WITHIN + 200, body -> {
             from[0] = body.getBlockY();
             BlockPos corner = body.getBlockPos().add(-16, -8, -16);
             var world = body.getServerWorld();
@@ -91,7 +91,7 @@ public final class NativeNetherRoofGameTests implements FabricGameTest {
         var appender = new org.apache.logging.log4j.core.appender.AbstractAppender("netherRoof", null, null, true, org.apache.logging.log4j.core.config.Property.EMPTY_ARRAY) {
             @Override public void append(org.apache.logging.log4j.core.LogEvent event) {
                 String line = event.getMessage().getFormattedMessage();
-                if (line.startsWith("F-25c4ip") || line.contains(" goal at ") && line.contains(" - climb away from here")) lines.add(line);
+                if (line.startsWith("F-25c4ir") || line.contains(" goal at ") && line.contains(" - climb away from here")) lines.add(line);
             }
         };
         var logContext = (org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false);
@@ -103,13 +103,13 @@ public final class NativeNetherRoofGameTests implements FabricGameTest {
         return lines;
     }
 
-    private static String ours(List<String> lines) { return String.join("; ", lines.stream().filter(l -> l.startsWith("F-25c4ip")).limit(6).toList()); }
+    private static String ours(List<String> lines) { return String.join("; ", lines.stream().filter(l -> l.startsWith("F-25c4ir")).limit(6).toList()); }
 
     /** A climb away taken up after the climb's end was said and before it was said that it may climb again. */
     private static boolean climbedAgain(List<String> lines) {
         boolean over = false;
         for (String line : List.copyOf(lines)) {
-            if (line.startsWith("F-25c4ip")) over = line.contains("can climb no higher");
+            if (line.startsWith("F-25c4ir")) over = line.contains("can climb no higher");
             else if (over && line.contains("climb away from here")) return true;
         }
         return false;
