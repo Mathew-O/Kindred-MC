@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: suite-1, ref: cd38b05a0bde7a67a60cf2669b75df0e37e717c8, cls: NativeBuildBelowFloorGameTests, runs: 10}
-          - {name: suite-2, ref: cd38b05a0bde7a67a60cf2669b75df0e37e717c8, cls: NativeBuildBelowFloorGameTests, runs: 10}
+          - {name: suite-1, ref: bd1da83f52b06e12f64d301bbe8945e974086c65, cls: NativeBuildBelowFloorGameTests, runs: 10}
+          - {name: suite-2, ref: bd1da83f52b06e12f64d301bbe8945e974086c65, cls: NativeBuildBelowFloorGameTests, runs: 10}
     steps:
       - uses: actions/checkout@v4
         with:
