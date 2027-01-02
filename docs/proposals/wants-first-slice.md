@@ -19,7 +19,8 @@ A **want** is named by its reason, not by a thing to fetch. It is a pure offer: 
 | Something to defend itself with | 0 with a sword or axe; else 0.3, and 0.7 for a day after a mob has hurt it | A wooden or stone sword; logs and stone are fetched for it |
 | What lies past what it has seen | 0.1, rising to 0.3 over a day in which nothing new was seen | Walk past the edge of what it knows |
 
-- **Score** = 100 x `need` x `reach`, where `reach` = 1 / (1 + d / 32) and d is the blocks to the nearest way it knows. No way known: the want is not offered. There is no constant per kind.
+- **Score** = 100 x `need` x `reach`, where `reach` = 1 / (1 + d / 32) and d is the blocks to the nearest way it knows. There is no constant per kind. The worked cases assume a known way for each want named.
+- **Nothing known to meet it:** the want is not dropped. Its way is to look: it is offered at its own `need`, with d the distance to the edge of what it has seen, and the record says what it looks for.
 - **Keeping to it.** A want begun is kept until it is met, dropped for a recorded reason, or another scores at least **15 higher**. A threat breaks in as today; afterwards the want is taken up again, or the record says why not.
 - **All at once.** Every want is offered to `TaskDirector` together.
 - **When asked.** Only for a player with no goal and no open project, where today's chain ends with nothing. The two orders never mix in this slice.
@@ -45,10 +46,16 @@ A **want** is named by its reason, not by a thing to fetch. It is a pure offer: 
 | **State pairs**, distances the same on both sides: health 10 against 20 with a cow and sheep; dusk near against morning with sheep and oaks | each goes both ways on the state: 16 of 20 each way |
 | The same state pairs played by the two controls, fixed order and nearest first | both fail them. A pair that either control passes is thrown out |
 | Staying: two wants within 5 of each other, 2,000 ticks | at most 1 change of mind, and none without a recorded reason |
+| **Commitment pair:** same state and distances, two wants within the margin, one begun, a staged threat breaks in | the one begun is taken up after, 16 of 20 each way round; a control with what was begun hidden fails it |
+| Deaths in earned play, on against off | not more than off by more than the off side's spread |
 | Every start | has an ending, or `unknown`, at least 9 in 10 |
 | Against it | the choice follows distance alone; one want always wins; or the player starves beside food it has seen |
 
 A pair that differs only in distance is not used: nearest first would pass it.
+
+**One read in earned play, told and not a bar:** the five development worlds of the E-73 baseline, the setting on and off, on the build with #1319, with a prediction written first: time with a skill running, wants begun and met, deaths. Held-out worlds stay unrun.
+
+Every page and report calls these **authored choices**, never goals of the player's own.
 
 ## What I doubt
 
