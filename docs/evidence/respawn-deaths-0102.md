@@ -330,4 +330,4 @@ Later deaths within 600 ticks, of all later deaths:
 - Five worlds of one build. Samples are 20 ticks apart.
 - **Against the [E-73 page](E-73.md):** its "every death record has task `nothing`" is true of `eval-result.json`, whose field names a goal's task. The consoles say what ran: `native_wait` 210, `native_retreat` 136, `native_goto` 28 of the 374. Its counts otherwise agree.
 
-Next: the lead's review and the merge. Manifest changes: none.
+Next: main `a495cdc0` (#1331) is merged in; on that head the full suite, and the landing count of the one new gametest class, its bar written before any play: forty servers, each of the three cases 40 of 40, plays judged equal to plays started, one build. A miss is not mended here. The results go in the pull request (#1319), so that the head counted is the head merged. Then the lead's review. Manifest changes: none.
