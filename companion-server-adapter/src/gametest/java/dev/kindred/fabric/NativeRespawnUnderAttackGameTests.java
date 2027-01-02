@@ -64,8 +64,9 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
          * beside the door); a zombie in a helmet outside, its side and distance by play. Passes alive, never out of the room. HOUSE_OPEN: the same with no glass
          * in the windows, so that it sees and is seen. HIDEOUT: shut in one cell two high, one gap at eye height toward the zombie.
          * HOUSE_BREAKER: HOUSE_OPEN with a zombie of the kind that can break doors. It can't on Easy, yet its own paths lead through them shut.
+         * HOUSE_STROLL: HOUSE_OPEN with a zombie that only walks to and fro outside the window, the player its target all the while.
          */
-        HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER,
+        HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER, HOUSE_STROLL,
         /**
          * NORTH, the husk taken away {@value #GONE} ticks on, health and food made full again; UNTOUCHED: no mob at all, the same done at the
          * same tick. In odd plays it is made hungry then, with raw beef, a furnace and coal in its hotbar. Passes if, its walk under way then
@@ -75,7 +76,7 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
         /** AFTER, hungry in every play; the husk taken away in half, put out of range for good in the others. Passes if it begins to eat within {@value #BACK_TO_IT} ticks. */
         RETURN;
 
-        boolean house() { return this == HOUSE || this == HOUSE_OPEN || this == HOUSE_BREAKER; }
+        boolean house() { return this == HOUSE || this == HOUSE_OPEN || this == HOUSE_BREAKER || this == HOUSE_STROLL; }
         boolean shut() { return house() || this == HIDEOUT; }
         boolean later() { return this == AFTER || this == UNTOUCHED || this == RETURN; }
     }
@@ -169,13 +170,14 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                     var at = context.getRelative(player.getPos());
                     switch (scene) {
                         case QUIET, UNTOUCHED -> { }
-                        case HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER -> {
+                        case HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER, HOUSE_STROLL -> {
                             var side = SIDES[play % 4];
                             double far = (scene.house() ? 5 : 3) + play / 4 % 5 * 0.8 + round * 0.3, aside = round % 2;
                             var zombie = after(context, player, EntityType.ZOMBIE, new Vec3d(MID + 0.5 + side.getOffsetX() * far + side.getOffsetZ() * aside, 2,
                                     MID + 0.5 + side.getOffsetZ() * far + side.getOffsetX() * aside));
                             zombie.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
                             if (scene == Scene.HOUSE_BREAKER) zombie.setCanBreakDoors(true);
+                            if (scene == Scene.HOUSE_STROLL) zombie.clearGoals(goal -> true);
                             mobs.add(zombie);
                         }
                         case SOUTH -> mobs.add(after(context, player, EntityType.HUSK, at.add(0, 0, off)));
@@ -207,6 +209,13 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                             hitAt[0] = ticks;
                             var by = player.getRecentDamageSource();
                             hits.add(String.format(Locale.ROOT, "%d %s %.1f", ticks, by == null ? "unknown" : by.getName(), health[0] - player.getHealth()));
+                        }
+                        if (scene == Scene.HOUSE_STROLL && ticks % 60 == 0) {
+                            var side = SIDES[play % 4];
+                            double along = ticks % 120 == 0 ? 3 : -3, out = 5.5;
+                            Vec3d to = context.getAbsolute(new Vec3d(MID + 0.5 + side.getOffsetX() * out + side.getOffsetZ() * along, 2, MID + 0.5 + side.getOffsetZ() * out + side.getOffsetX() * along));
+                            mobs.getFirst().setTarget(player);
+                            mobs.getFirst().getNavigation().startMovingTo(to.x, to.y, to.z, 1);
                         }
                         if (!mobs.isEmpty() && mobs.getFirst().isAlive()) {
                             if (player.canSee(mobs.getFirst())) seen[0]++;
@@ -272,7 +281,7 @@ public final class NativeRespawnUnderAttackGameTests implements FabricGameTest {
                         case SKELETON -> blows[0] == 0;
                         case QUIET -> !dead && skills.isEmpty() && player.getPos().distanceTo(stood[0]) < 0.5;
                         case LEDGE -> true;
-                        case HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER -> !dead;
+                        case HOUSE, HOUSE_OPEN, HIDEOUT, HOUSE_BREAKER, HOUSE_STROLL -> !dead;
                         case RETURN -> !dead && eats[0] >= 0 && eats[0] <= BACK_TO_IT;
                         case AFTER, UNTOUCHED -> !dead && settled[0] && (play % 2 == 0 ? stepsAfter.isEmpty()
                                 : !stepsAfter.isEmpty() && stepsAfter.stream().allMatch("native_eat"::equals) && player.getInventory().count(Items.FURNACE) == 1);
