@@ -46,6 +46,14 @@ Limits:
 
 Not checked: whether a shield raised and a hit in the same tick, or a hotbar change and a use in the same tick, differ from what a client can send.
 
+## Against the E-33b and E-55 design
+
+Both are open and unbuilt; [the proposal](../proposals/organic.md) is a design, so no row above settles an item.
+
+- **E-33b** plans an eased turn before a break or placement, with the head arriving "a few ticks before the hand swings". On those two paths there is no swing today (item 1), so its acceptance check needs the swing added first. Its head-apart and glance work covers item 8. It does not name hits, other uses or fight movement (item 2).
+- **E-55** plans a typing pace of about 60–80 ms a character, up to about six seconds. Today's is 32 ms, up to two (`SpeechTiming`). That would change when replies land (item 9), not whether two players say the same thing. It also says a hotbar swap can land in the same tick as the use, which this page did not check.
+- Neither covers the arm swing, the throw-away turn, or furnace, chest and crafting use (items 1, 4–7).
+
 ## Who would take these
 
 | Items | Owner |
