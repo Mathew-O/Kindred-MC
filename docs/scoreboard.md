@@ -12,11 +12,13 @@ Build `4f8f7c9a2`, [run 52355177573](https://github.com/Mathew-O/Kindred-MC/acti
 | --- | --- | --- | --- | --- | --- |
 | Deaths, the team | 6.8 | 6.5 | 5 to 9 (97%) | 10 |  |
 | Deaths a game hour, the team | 1.7 | 1.6 | 1.2 to 2.2 (97%) | 10 | median 0.5 or less |
-| Minutes stuck, the team | 77.2 min | 60.1 min | 31.2 min to 131.2 min (97%) | 10 | see next row |
+| Minutes stuck, the team (all four columns) | 77.2 min | 60.1 min | 31.2 min to 131.2 min (97%) | 10 | see next row |
 | Worlds under 24 minutes stuck | 0 of 10 | | 0% to 28% (95%) | 10 | 7 of 10 |
 | First iron pickaxe | 21.9 min | 20.9 min | 18.2 min to 27.9 min (97%) | 10 | median under 30 min |
 | Worlds with a portal lit | 10 of 10 | | 72% to 100% (95%) | 10 | 7 of 10 |
 | Worlds with the dragon killed | 0 of 10 | | 0% to 28% (95%) | 10 |  |
+
+**Two stuck figures, never mixed.** *All four columns*, the one in this table: 772 minutes in the 10 games, 10.7% of 7,200 player-minutes. *The official clock alone*, used by pages that read a batch step by step: 740. The other 32 are minutes that clock does not count.
 
 ## Open play (E-73): one player, no goal given
 
@@ -31,12 +33,14 @@ Build `110e5c7b3`, [run 53249737292](https://github.com/Mathew-O/Kindred-MC/acti
 
 ## Targets
 
+None is set. Retired ones stay as history.
+
 | Target | Proposed 2027-01-02 | Now |
 | --- | --- | --- |
-| Goal play, by 9 January: deaths a game, the team | 5.5 | inside the measure's own spread, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 by Engineering: e40c22 gives a median of 6.5, interval 5 to 9, with no change at all) |
-| Goal play, by 9 January: minutes stuck a game, the team | 60 | inside the measure's own spread, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 for the same reason: e40c22 gives a median of 60, interval 31 to 131, with no change at all) |
-| Goal play, by 16 January: deaths a game, the team | 4.5 | too close for one batch of ten worlds to show, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 by Engineering) |
-| Goal play, by 16 January: minutes stuck a game, the team | 45 | too close for one batch of ten worlds to show, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 for the same reason) |
+| Goal play, by 9 January: deaths a game, the team | 5.5 | retired as a pass mark 2027-01-02 (Engineering and ChatGPT): one batch of ten worlds cannot show it ([why](evidence/F-26f-same-build.md)). e40c22: median 6.5, interval 5 to 9 |
+| Goal play, by 9 January: minutes stuck a game, the team | 60 | retired as a pass mark 2027-01-02 (the same): one batch of ten worlds cannot show it ([why](evidence/F-26f-same-build.md)). e40c22: median 60, interval 31 to 131 |
+| Goal play, by 16 January: deaths a game, the team | 4.5 | retired as a pass mark 2027-01-02 (the same): one batch of ten worlds cannot show it ([why](evidence/F-26f-same-build.md)). e40c22: median 6.5, interval 5 to 9 |
+| Goal play, by 16 January: minutes stuck a game, the team | 45 | retired as a pass mark 2027-01-02 (the same): one batch of ten worlds cannot show it ([why](evidence/F-26f-same-build.md)). e40c22: median 60, interval 31 to 131 |
 
 ## Not measurable yet
 

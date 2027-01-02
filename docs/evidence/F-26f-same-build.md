@@ -37,6 +37,26 @@ For each measure, over the ten worlds' differences (second batch minus first):
 
 The two batches' 20 games together become the new reference.
 
+## Fixed before the first of the twenty games
+
+Asked for by ChatGPT and Engineering, 2027-01-02. The repeat compares nothing, so its own size is fixed at 20 games and is never extended. What follows binds every later comparison with its reference.
+
+| | Fixed at |
+| --- | --- |
+| **Statistic** | The mean, over the ten worlds, of the new build's deaths a game minus the reference's in the same world. Each world's plays are averaged first |
+| **Smallest change that matters** | **2 deaths a game**, about 3 in 10 of today's 6.8 |
+| **Games with each build** | **30:** three batches of the ten worlds. By the estimate that shows a change of 1.9 to 2.5; exactly 2 would take 27 to 49 |
+| **If the repeat measures another spread** | (3.15 × the measured typical difference ÷ 2)², rounded up to a full batch: never under 20, never over 40. Worked out once, from the repeat alone, before any new build is played |
+| **Claim** | Fewer deaths only if the 95% interval of the statistic lies wholly below zero. Otherwise "not shown", and never "no change" |
+| **Looks** | One, when every game is in. No stopping early, no batch added after looking |
+
+- 3.15 and not the 2.8 of the table below: the interval rests on ten worlds' means, so it is a *t* interval on 9 degrees of freedom. The table below is that much too hopeful.
+- The reference has 20 games, so a first comparison at 30 also plays its build once more, in the same days as the new one.
+- Over 40 games needed means that deaths a game can't judge a change of 2, and that is then what is reported.
+- **Minutes stuck carry no claim.** A fall of 3 in 10 would take about 90 games with each build. They are shown, as *all four columns* or *the official clock alone*, always named.
+- Why 2: one death costs too many games (84 to 154), and a change of 3 or more would leave most repairs that add up unseen. It is a choice, not a finding.
+- The same ten worlds are played three times, so 30 games are not 30 worlds. The interval is taken over the ten worlds' means, and says nothing of other worlds.
+
 ## How many games show one death a game
 
 Estimated from the variance of one play over its mean: 1.4 in the twelve pairs, 0.8 between e40c22's own worlds, both applied to 6.8 deaths.
@@ -77,6 +97,8 @@ Asked by Engineering, 2027-01-02; answered from the same twelve pairs, no new ru
 The four-hour column comes from e40c22's ten worlds, and for deaths from the pairs too; the repeat replaces it.
 
 ## What follows for targets
+
+The January targets for deaths and minutes stuck were retired as pass marks on 2027-01-02. The scoreboard keeps them as history.
 
 - By the estimate, a mean of about 3 deaths a game is the first target one ten-world batch could show. That stays an estimate until the repeat is in.
 
