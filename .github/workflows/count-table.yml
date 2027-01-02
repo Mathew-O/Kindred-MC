@@ -22,7 +22,7 @@ jobs:
           - {side: with, part: 4}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: 0dcf26ed6b97eba791b6a77374c3136ea018d9d0}
+        with: {ref: 10d652b465e163ea984b19099c3db872a6148851}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
