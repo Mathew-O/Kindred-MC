@@ -72,3 +72,7 @@ A guard is a case where the change must do no harm. From 2027-01-02, on Intellig
 4. It holds for counts begun after this rule. A bar already fixed isn't changed while its count runs.
 
 A clean guard still isn't proof. The games after the merge are read for the harm it guarded against.
+
+## A scene with a threat waits out the join
+
+The game lets nothing hurt a player for 60 ticks after it joins. **A scene with a threat waits 80 ticks after the join before the threat can act, unless it stages a join or a respawn.** Assert it (`age > 80`, or a replay's `dryTicks`), so that a pass can't rest on those three seconds. Why, and which older cases may: [the join shield](../simulation-fidelity/join-shield.md).
