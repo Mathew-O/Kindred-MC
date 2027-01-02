@@ -179,6 +179,19 @@ export function Research({
         </Panel>
       </div>
       <Panel
+        title="Kindred-50"
+        description="A planned test of how population affects server speed and individual behavior."
+        action={<Link path="blob/main/docs/research.md#kindred-50">Protocol</Link>}
+      >
+        <small>Research goal · E-74</small>
+        <h3>Can 50 independent players share one server for 24 hours?</h3>
+        <p>
+          We’ll compare players living together with players exploring separate
+          regions. The target is 20 ticks per second without sacrificing each
+          player’s ability to notice danger, make decisions and recover.
+        </p>
+      </Panel>
+      <Panel
         title="Experiment notebook"
         description="A documented trial showing both improvements and trade-offs — including experiments we chose to revert."
         cls="research-case"
