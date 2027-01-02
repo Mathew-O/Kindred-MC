@@ -65,7 +65,7 @@ public final class NativeStairLandsFirstGameTests implements FabricGameTest {
         int[] ticks = {0}, jumped = {-1}, landed = {-1}, cut = {-1};
         double[] from = {0}, ground = {0}, cutAt = {0}, low = {0};
         String[] told = {null};
-        boolean[] alive = {false};
+        boolean[] alive = {false}, struck = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
@@ -86,6 +86,8 @@ public final class NativeStairLandsFirstGameTests implements FabricGameTest {
                     NativeSealedPortalGameTests.stage(context, f, o, new PortalRunCampaign.PortalSite(frame, Direction.SOUTH, Direction.EAST, frame.south(1).west(1)));
                 })
                 .createAndAdd(() -> context.assertTrue(f.player().isOnGround() && f.player().getBlockPos().equals(at[0]), "On its ledge"))
+                // Nothing hurts a player for 60 ticks after it joins: the blow of this case was lost to that (docs/simulation-fidelity/join-shield.md).
+                .createAndAdd(() -> context.assertTrue(kind != Kind.HIT || f.player().age > 80, "Past the ticks after joining in which nothing hurts it"))
                 .createAndAdd(() -> context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted"))
                 .createAndAdd(() -> {
                     ticks[0]++;
@@ -100,7 +102,7 @@ public final class NativeStairLandsFirstGameTests implements FabricGameTest {
                             jumped[0] = ticks[0];
                             low[0] = player.getY();
                             mob[0] = put(context, at[0], player, kind);
-                            if (kind == Kind.HIT) player.damage(context.getWorld().getDamageSources().generic(), 2);
+                            if (kind == Kind.HIT) struck[0] = player.damage(context.getWorld().getDamageSources().generic(), 2);
                             if (kind == Kind.FALLING) {
                                 // STAGED: off to the side of its stair and on its way down.
                                 player.refreshPositionAndAngles(player.getX(), from[0], player.getZ() + 2.5, -90, 0);
@@ -119,11 +121,13 @@ public final class NativeStairLandsFirstGameTests implements FabricGameTest {
                     if (told[0] == null) {
                         told[0] = String.format(java.util.Locale.ROOT, "jumped at %d, on the ground %d ticks on at %+.2f, its stair over %d ticks on at %+.2f, lowest %+.2f from where it jumped", jumped[0],
                                 landed[0] - jumped[0], ground[0] - from[0], cut[0] - jumped[0], cutAt[0] - from[0], low[0] - from[0]);
+                        if (kind == Kind.HIT) told[0] += struck[0] ? ", the blow landed" : ", the blow never landed";
                         KindredMod.LOGGER.info("Stair lands first fixture {}: {}", name, told[0]);
                         alive[0] = f.player() != null && f.player().isAlive();
                         if (mob[0] != null) mob[0].discard();
                         f.runtime.stop();
                     }
+                    if (kind == Kind.HIT) context.assertTrue(struck[0], "STAGING, it is struck: " + told[0]);
                     if (kind == Kind.SKELETON || kind == Kind.HIT || kind == Kind.REACH || kind == Kind.FUSE) {
                         context.assertTrue(low[0] > from[0] - 0.5, "It does not fall past its stair: " + told[0]);
                         context.assertTrue(landed[0] >= 0 && landed[0] - jumped[0] <= SOON && ground[0] >= from[0] - 0.01, "It lands its step: " + told[0]);

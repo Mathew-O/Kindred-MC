@@ -12,6 +12,17 @@ Verified 2026-12-30 against [merge access](https://github.com/Mathew-O/Kindred-M
 - GitHub requires a PR and **zero separate approving reviews**. No self-approval or second reviewer is needed for authorized owner work. Outside contributions still go to Mathew-O for a decision. Green checks alone give no permission to merge someone else's work.
 - Keep main protected. Never push directly, delete or force-push main, use an admin override, relax rules or skip CI to get a merge through.
 
+## One suite for several pieces of work
+
+Every push to a pull request starts the full native suite, six shards and about 40 minutes, **draft or not**. On 2027-01-02 four of our own pull requests held every runner while the one that carried them waited in the queue. So, for work the lead combines:
+
+- **No pull request of its own.** Push the branch; without a PR that starts nothing. Run the nearest cases and the counts it needs, then send the lead the SHA and a few lines for the description.
+- **The lead opens one combined PR,** carrying each branch unchanged by merge. Its suite judges them together. Tracker rows are kept from both sides.
+- **If a PR is open already,** push to it once, when all is ready. Cancel your own run when another carries the same code, after reading any shard that is already red. If your session's safety check refuses the cancel, let the run finish: nobody else cancels it for you.
+- A change worth its own PR still gets one: an urgent repair, outside work, or one the lead asks for.
+
+A change that is only documentation skips the native shards and may go by itself. But merging it puts any combined PR behind main and starts that suite again, so it waits for it.
+
 ## Before pressing merge
 
 1. Check that the PR is ready, targets main, matches the authorized scope and has no unresolved blockers. Review its latest diff, including any changes since handoff.
