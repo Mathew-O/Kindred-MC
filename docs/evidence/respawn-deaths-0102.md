@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: temporary worker for the Engineering lead, `claude/respawn-deaths-0102` (diagnosis), then `claude/respawn-repair-0102`; both from main `f5673670`, and the counts of both rounds on that base. Main `c8967efe` was merged in after them
-Status: in progress. A diagnosis, a STAGED case that fails on main, a repair counted in STAGED scenes, and the five E-73 baseline worlds run once with it ([result](#the-five-worlds-with-the-repair)).
+Status: in progress. A diagnosis, a STAGED case that fails on main, a repair counted in STAGED scenes, and the five E-73 baseline worlds run once with it ([result](#the-five-worlds-with-the-repair)) and once on main without it ([control](#the-control-main-without-the-repair)).
 
 **First: this is the fault of a player with no goal and nothing to fight with.** 0 of e40c22's 41 later lives ended within 600 ticks of the last death, against 374 of 460 in E-73. A player with a goal is not helped by any of this.
 
@@ -284,7 +284,7 @@ These worlds have been looked at, so this tests the repair and not general play.
 - **Falls did not go down with the rest:** 2, as in the baseline (one "hit the ground too hard" on a walk off by day, one "doomed to fall by Phantom"). The bar was more than 2. Two in 24 deaths is a larger share than two in 465, and one came on this repair's own walk. None by lava or drowning.
 - **What is left to kill it:** zombie 6, skeleton 6, spider 3, phantom, drowned and husk 2 each, creeper, pillager and fall 1 each.
 - **Measured otherwise than written:** the share is from the view's sample each 20 ticks, not from step starts, which the console doesn't print. The samples don't say who proposed a step, so it is every `native_goto`, and the walk off is at most that. 1,112 of the 1,180 `native_goto` steps that ended were the walk off's.
-- **What this can't say:** how much is this repair's. The build holds everything merged since `110e5c7b`, and main without the repair was not run on these worlds. The staged scenes are what set the repair apart. One run a world, on worlds already looked at.
+- **What this can't say:** how much is this repair's. The build holds everything merged since `110e5c7b`, and main without the repair had not been run on these worlds when this was written; [the control](#the-control-main-without-the-repair) now has. One run a world, on worlds already looked at.
 
 ## The control: main without the repair
 
@@ -294,6 +294,30 @@ These worlds have been looked at, so this tests the repair and not general play.
 - **The drop is not the repair's** if main shows fewer than 20 such deaths, or if under a quarter of its later deaths are such. At a quarter, 1 or fewer of 19 would come by chance about 3 times in 100, if the deaths were independent, which they are not quite.
 - **Mostly the repair's:** 188 or more, half the baseline's. **Between 20 and 187:** part came with main, and the page says how much.
 - Falls are compared as well: the repair's 2 against main's.
+
+**Result.** [Run 53314607727](https://github.com/Mathew-O/Kindred-MC/actions/runs/53314607727), batch `e73-control-62726c7`, all five worlds to tick 288,000, none left out or run again. Same reader (`respawn-deaths-scripts/control.txt.gz`). One run a world in every column.
+
+Later deaths within 600 ticks, of all later deaths:
+
+| World | Baseline `110e5c7b` | Main `62726c76` | Main and the repair `ad8e1a03` |
+| --- | --- | --- | --- |
+| 454770730 | 244 of 265 | 289 of 304 | 0 of 6 |
+| 1499433365 | 8 of 20 | 0 of 4 | 0 of 1 |
+| 191539772 | 17 of 45 | 8 of 24 | 0 of 4 |
+| 1227042752 | 2 of 3 | 2 of 9 | 0 of 1 |
+| 1276493056 | 103 of 127 | 58 of 81 | 1 of 7 |
+| **All** | **374 of 460** | **357 of 422** | **1 of 19** |
+
+| All five worlds | Baseline `110e5c7b` | Main `62726c76` | Main and the repair `ad8e1a03` |
+| --- | --- | --- | --- |
+| Deaths | 465 | 427 | 24 |
+| Falls | 2 | 1 | 2 |
+| Samples in any `native_goto` | 0.4% | 0.3% | 3.2% |
+| Idle samples | 94.4% | 94.6% | 96.6% |
+
+- **Of the 373 quick later deaths gone since the baseline, 356 went with the repair and 17 with everything merged since,** and 17 is well inside what one run a world can vary by. By the rule above the drop is mostly the repair's.
+- **Most of the count is one world:** 289 of main's 357 are in 454770730. In the other four it is 68 of 118 on main against 1 of 13 with the repair. In 1499433365 main had none either, so that world shows nothing of the repair.
+- **Against it:** one more fall than main, 2 against 1. Too few to call a rise, and the walk off near a drop is still not shown to be safe.
 
 ## Limits
 
