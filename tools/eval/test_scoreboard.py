@@ -25,7 +25,7 @@ class ScoreboardTests(unittest.TestCase):
 
     def test_what_is_not_measured_is_never_a_number(self):
         rows = [l for l in S.PAGE.read_text(encoding="utf-8").splitlines() if "not measurable yet: needs" in l]
-        self.assertEqual(len(rows), 6)
+        self.assertEqual(len(rows), 7)
         self.assertFalse(any(c.isdigit() for l in rows for c in l))
 
     def test_intervals(self):
