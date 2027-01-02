@@ -10,7 +10,7 @@
 | Research direction and first unassigned run | [Open-ended play · Codex → Claude](research.md) |
 | Training data archive, universal experience recorder and learning research | [Experiential learning · Codex → Claude](experiential-learning.md) |
 | Simulation accuracy, native comparisons and Rust tooling | [Rust · Antigravity and Cursor → Claude](rust.md) |
-| Java and Rust runtime design | [Optional compute worker · design prompt](compute.md) |
+| Kindred-50 · E-74 | [Claude · start live runtime optimization](compute.md) |
 | Dedicated dashboard and training-data maintainer | [Dashboard · Codex → Claude](dashboard.md) |
 
 ### Claude Max usage guide
