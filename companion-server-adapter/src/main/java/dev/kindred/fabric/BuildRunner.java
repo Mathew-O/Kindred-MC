@@ -432,6 +432,10 @@ final class BuildRunner {
 
     private static final int OFF_SITE = 8;
 
+    private static final String OFF_TO_DIG = "Off its site to dig for stone";
+    /** Where the last walk off its site began, and that cell again if the walk did not get there (E-08c1). */
+    private Pos offWalkFrom, offWalkFailedFrom;
+
     /** The label of a pillar step up the build's own scaffold. */
     private static final String UP_THE_SCAFFOLD = "Up the scaffold";
 
@@ -890,16 +894,20 @@ final class BuildRunner {
                 // Stone as the goal gets it: close by, else a staircase down, begun off the build's site.
                 if (kind == WorldKnowledge.Kind.STONE) {
                     Pos feet = pos(player.getBlockPos());
-                    // Below the floor, out first: the walk off its site digs and pillars nothing, and from the foot of a
-                    // shaft it never began, asked 39,031 times in one game (E-08c1).
-                    if (nearSite(feet) && feet.y() < siteFloor()) {
+                    // The walk off its site digs and pillars nothing, and from the foot of a shaft it never began, asked 39,031
+                    // times in one game. Only where it has just failed, from this very cell below the floor, out first by
+                    // a way that may dig (E-08c1); climbed for every hollow, a builder went back to its build between blocks.
+                    if (nearSite(feet) && feet.y() < siteFloor() && feet.equals(offWalkFailedFrom)) {
                         var out = backUp(body, supply);
                         if (out.isPresent()) {
                             needsNote = "Out of the ground for " + what;
                             return out;
                         }
                     }
-                    if (nearSite(feet)) return Optional.of(near(offSite(feet), "Off its site to dig for stone"));
+                    if (nearSite(feet)) {
+                        offWalkFrom = feet;
+                        return Optional.of(near(offSite(feet), OFF_TO_DIG));
+                    }
                     // Down to a fixed depth under the floor, then along it: not deeper each time it runs out in sight.
                     // Never the steps it stood on going down: they are its way back up.
                     if (feet.y() < siteFloor()) stood.add(feet.down());
@@ -1112,6 +1120,7 @@ final class BuildRunner {
         if (needsTask(task)) {
             needsTask = null;
             if ("native_goto".equals(task.skill()) && task.label().startsWith("Explore")) looks++;
+            if (OFF_TO_DIG.equals(task.label())) offWalkFailedFrom = completed ? null : offWalkFrom;
             if (completed) failures = 0;
             return;
         }

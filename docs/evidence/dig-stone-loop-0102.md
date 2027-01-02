@@ -31,7 +31,7 @@ The rule would also cover Echo's refused pillar in the same game. It would not c
 
 ## Not shown
 
-Why no first step existed (the blocks round Sol were not read), and how often either fault happens outside this game.
+The blocks round Sol were not read, so a staged shaft is a guess at the place, and only a full game will show whether the 39,031 are gone. Also not shown: how often either fault happens outside this game.
 
 ## The repair's bar (E-08c1), written before any repair
 
@@ -47,3 +47,21 @@ Why no first step existed (the blocks round Sol were not read), and how often ei
 | 4 | In the staged case: blocks gone under the three wall cells | none |
 
 **Against it:** the climb out breaks or digs under the build; or a builder working from a hollow beside its build (a crater, which line 546 leaves alone on purpose) now walks off and finishes later or not at all.
+
+## The count, changed before any counted play
+
+2027-01-02, after Engineering's read. No play had been counted.
+
+**Repair, narrowed.** As first written it climbed out before every walk from below the floor. In a hollow with a step out, each stone mined left the builder a block down, and it went back to its build between blocks. It now climbs out only where the walk off the site has just failed from that very cell.
+
+**Cases** (`NativeBuildBelowFloorGameTests`, 14): twelve shafts, two, three and four deep on each side of the build, two or three out; and hollows one and two deep with a step out. One local run of each on `c8967efe3`: all twelve shafts fail, both hollows pass. With the repair all fourteen pass.
+
+| # | Measure | Bar |
+| --- | --- | --- |
+| 1 | Each shaft on main, 20 plays | fails at least 14; any that does not is named |
+| 2 | The twelve shafts with the repair, 40 plays each | all pass |
+| 3 | Both hollows, main and repair, 20 each | built 20 of 20; middle ticks no more than 1.25 times main's; no cell dug or placed that main does not dig or place |
+| 4 | `NativeBuildGameTests` and `NativeBaseGameTests`, main and repair | no case fails more with the repair |
+| 5 | Under the three wall cells, every case | nothing taken |
+
+These replace the table above. Which block is mined off the site varies from run to run, so bar 3's cells are compared as the union over each side's plays, and a cell outside main's union is reported with what it was.
