@@ -66,6 +66,7 @@ loom {
         gametest {
             server()
             name 'Kindred native contract tests'
+            vmArg "-DkindredTestFast=${!project.hasProperty('baselinePacing')}"
             source sourceSets.gametest
             vmArg '-Dfabric-api.gametest'
             vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('gametest-results.xml').get().asFile}"

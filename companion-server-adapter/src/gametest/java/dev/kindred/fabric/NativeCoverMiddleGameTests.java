@@ -55,6 +55,8 @@ public final class NativeCoverMiddleGameTests implements FabricGameTest {
     }
 
     private static void run(TestContext context, String name, double east) {
+        // Preserve the original timing of both cover fixtures after divergent survival in #1283.
+        GameTestPacing.baseline(context);
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
         var server = context.getWorld().getServer();
         var difficulty = server.getSaveProperties().getDifficulty();

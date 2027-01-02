@@ -17,7 +17,7 @@ import java.util.concurrent.locks.LockSupport;
  * until the saving it is waiting on is done, up to a live server's tick.
  *
  * Technical: Gives asynchronous fixture IO time to run on the otherwise unpaced GameTest server. A tick lasts at least
- * 5 ms, and on until every metadata store's queued work is done ({@link SqliteCompanionStore#workInFlight()}), up to a
+ * 2 ms in accelerated tests or 5 ms for ordinary wall-clock dependencies and corpus replay, and on until every metadata store's queued work is done ({@link SqliteCompanionStore#workInFlight()}), up to a
  * live server's 50 ms. A player's skill acts only once its paid slice and action record are durably written. On a live
  * server a write shorter than a tick costs the player at most that tick; on the test server's bare 5 ms, one slow write on
  * CI (about 0.2 s) was forty ticks. A clutch began after the landing (run 388), a stair stood still 32 ticks on its step
@@ -25,8 +25,16 @@ import java.util.concurrent.locks.LockSupport;
  * Each tick now gives a write the time a live server's would (F-22c5).
  */
 public final class GameTestPacing implements ModInitializer {
-    // Ten times faster than normal 20 TPS, while avoiding hundreds of ticks in a few milliseconds.
-    private static final long MIN_TICK_NANOS = 5_000_000L;
+    private static final long BASELINE_NANOS = 5_000_000L;
+    // Only the contract suite opts in. Corpus replays keep their historical floor.
+    private static final long MIN_TICK_NANOS = Boolean.getBoolean("kindredTestFast") ? 2_000_000L : BASELINE_NANOS;
+    private static final Set<TestContext> BASELINE = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
+
+    /** A batch sharing one server must honor its slowest active clock requirement. */
+    static void baseline(TestContext context) {
+        if (BASELINE.add(context)) FixtureGround.whenDone(context, () -> BASELINE.remove(context));
+    }
+
     /** A live server's tick: the longest a tick waits for the stores' work. */
     private static final long LIVE_TICK_NANOS = 50_000_000L;
     /** How often a tick held for the stores looks again. */
@@ -70,7 +78,8 @@ public final class GameTestPacing implements ModInitializer {
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (!(server instanceof TestServer)) return;
-            long remaining, least = LIVE.isEmpty() ? MIN_TICK_NANOS : LIVE_TICK_NANOS;
+            long remaining, least = !LIVE.isEmpty() ? LIVE_TICK_NANOS
+                    : BASELINE.isEmpty() ? MIN_TICK_NANOS : BASELINE_NANOS;
             if (!LIVE.isEmpty()) server.runTasks(() -> System.nanoTime() - started >= LIVE_TICK_NANOS || Thread.currentThread().isInterrupted());
             while ((remaining = started + least - System.nanoTime()) > 0 && !Thread.currentThread().isInterrupted()) {
                 LockSupport.parkNanos(remaining);
