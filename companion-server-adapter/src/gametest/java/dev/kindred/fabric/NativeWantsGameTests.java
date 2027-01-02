@@ -71,17 +71,31 @@ public final class NativeWantsGameTests implements FabricGameTest {
                         context.assertTrue(context.getWorld().getTime() - from[0] >= 1200, "Watching");
                     }
                 })
+                .createAndAdd(() -> context.assertTrue(!on || !f.runtime.wantBegunForTest(f.id).equals("defence"), "Armed, it holds that want no longer"))
                 .createAndAdd(() -> {
                     KindredMod.LOGGER.info("E-73 wants {}: {}; {}", on ? "on" : "off", f.player().getInventory().main.stream().filter(s -> !s.isEmpty()).toList(),
                             f.runtime.nativeLastResult(f.id));
                     if (on) {
                         f.runtime.recordExperience(null);
-                        var started = NativeExperienceGameTests.readBack(context, f, tap[0], "Wanter").stream()
+                        var events = NativeExperienceGameTests.readBack(context, f, tap[0], "Wanter");
+                        // Every want begun has an ending or says it is unknown, but the last, still open as the record closes.
+                        var begins = events.stream().filter(e -> e.get("kind").getAsString().equals("decision") && e.get("intention").getAsString().startsWith("want:")).toList();
+                        var ends = events.stream().filter(e -> e.get("kind").getAsString().equals("outcome") && !e.get("outcomeOf").isJsonNull()).toList();
+                        long silent = begins.stream().filter(b -> ends.stream().noneMatch(e -> e.get("outcomeOf").getAsLong() == b.get("sequence").getAsLong())).count();
+                        context.assertTrue(silent <= 1, "At most the last left open: " + silent + " of " + begins.size());
+                        context.assertTrue(ends.stream().anyMatch(e -> e.get("intention").getAsString().equals("want:defence") && !e.get("result").isJsonNull()
+                                && e.get("result").getAsString().equals("completed")), "The sword's want ends met: " + ends);
+                        KindredMod.LOGGER.info("E-73 wants endings: {} begun, {} silent; {}", begins.size(), silent,
+                                ends.stream().filter(e -> e.get("intention").getAsString().startsWith("want:")).map(e -> e.get("intention").getAsString() + " " + e.get("result")).toList());
+                        var started = events.stream()
                                 .filter(e -> e.has("privileged") && e.getAsJsonObject("privileged").has("choice"))
                                 .map(e -> e.getAsJsonObject("privileged").getAsJsonObject("choice"))
                                 .filter(c -> c.get("kind").getAsString().equals("want:defence")).findFirst().orElse(null);
                         context.assertTrue(started != null && started.getAsJsonArray("wants").asList().stream()
-                                .allMatch(w -> w.getAsJsonObject().get("source").getAsString().equals("own_state")), "The want written down, with every offer: " + started);
+                                .allMatch(w -> w.getAsJsonObject().get("source").getAsString().equals("own_state"))
+                                && started.getAsJsonArray("wants").asList().stream().map(w -> w.getAsJsonObject())
+                                .anyMatch(w -> w.get("outcome").getAsString().equals("taken") && w.get("want").getAsString().equals("defence")),
+                                "The want written down, with every offer and what became of it: " + started);
                         KindredMod.LOGGER.info("E-73 wants recorded: {}", started);
                     }
                     f.runtime.stop();

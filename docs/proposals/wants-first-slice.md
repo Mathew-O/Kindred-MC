@@ -118,13 +118,19 @@ Four hand-written wants with hand-written weights may go both ways in a staged p
 
 The setting is `KINDRED_WANTS=on`, off by default. The code is `core/wants/Wants` (needs, reach, keep-unless-15-higher) and `PlayerRuntime.wantCandidates`, reached only where the routine chain ends empty for a player with no goal and no open project. The bars above are not counted yet, and the predictions are unchanged.
 
-Where the build differs from the design:
+Where the build differs from the design, and what each costs a reader:
 
-- **The director is given the winner only.** Asking a skill for its step has effects, so the wants are scored among themselves and only the first with a step is asked and handed on. The record still lists every want offered, with its need, distance and score.
-- **No separate claim or reserved-stock check was added.** Every way goes through the goal's own hunting, gathering and crafting, and none takes from a store.
-- **Night has one way:** a bed (3 wool and 3 planks). Digging in is not built.
-- **"Nothing new" in the past want** is the time since wants began, not since something new was last seen.
-- **A threat** for the defence want is a current attacker.
+| Departure | What it costs |
+| --- | --- |
+| The director is given only the winning want. Asking a skill for its step has effects, so wants are scored among themselves. | The record's `candidates` shows no rivalry (`offered` is 1). What lost is in `choice.wants` only: each want with its need, distance, score, `begun`, the tick it was scored (`at`, which can be before the tick the step was sent) and `outcome`: `taken`, `no_step` (ranked above, asked, had none to give) or `not_asked` (ranked below). It is written when a want is begun or taken up again, not at every rescoring. |
+| No separate claim or reserved-stock check. | Not tested, and one way is known to fall short: a want's hunt spares no penned animal, so it can take the stock of a finished pen, its own or another's. Nothing is taken from a store. |
+| Night has one way, a bed (3 wool and 3 planks). Digging in is not built. | Where there are no sheep the night want can only walk out to look, so a run says nothing about shelter. |
+| "Nothing new" in the past want is the time since wants began. | It rises whether or not the player is seeing new ground, so a past want taken is no sign of curiosity. |
+| A threat is the current attacker. | See below. |
+
+**Threat, and what is seen before the first hit.** The want reads the player's current attacker, which is set by being hit and lapses a few seconds after. A client is told what hurt it. Before a first hit a player sees the mob itself (where it is, what it is, how it moves), and this want reads none of that: defence stays 0.3 unarmed, 0 armed. No part of the want code reads a mob's target. The routine chain that runs ahead of the wants, and decides when they are asked at all, does (combat and shelter, on E-75's map); slice 2 leaves that as it is. The record's `needs.defence` for goal players reads the player's own past fights and retreats, not a mob.
+
+**Endings.** A want ends `completed` when what it was for is there to read (fed, a bed held, a sword or an axe), `cancelled` when a chore or a fight cuts in (its next step then `resumes` it), and `unknown` when another want takes over. `begun` means the want last chosen for a step.
 
 Staged pair (`NativeWantsGameTests`, local, 5 runs of each): switched on, an unarmed player by a tree made a wooden sword 5 of 5; switched off, it made nothing 5 of 5. With the recorder on, the want is written as `want:defence` (`default_routine`), with every want offered, each `for` self and from its own state. The recorder's own `offered` count is 1, as the director is given one.
 

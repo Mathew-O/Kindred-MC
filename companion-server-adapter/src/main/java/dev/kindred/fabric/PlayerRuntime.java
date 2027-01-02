@@ -20013,6 +20013,13 @@ final class PlayerRuntime {
         seeHerd(entry, player);
         var offers = new ArrayList<Want>();
         double food = dev.kindred.core.experience.WantNeeds.food(player.getHealth(), player.getMaxHealth(), player.getHungerManager().getFoodLevel());
+        // The want held is met where what it was for is there to read: fed, a bed held, a sword or an axe. Morning is not a bed.
+        var holding = entry.wantBegun;
+        if (holding == dev.kindred.core.wants.Wants.Kind.FOOD && food == 0 || holding == dev.kindred.core.wants.Wants.Kind.NIGHT && bed
+                || holding == dev.kindred.core.wants.Wants.Kind.DEFENCE && armed) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "want:" + holding.name().toLowerCase(java.util.Locale.ROOT), "done", true, server.getTicks());
+            entry.wantBegun = null;
+        }
         Double game = nearestSeen(entry, player.getBlockPos(), null);
         if (food > 0) offers.add(new Want(dev.kindred.core.wants.Wants.Kind.FOOD, food, game == null ? dev.kindred.core.wants.Wants.EDGE : game, game != null,
                 () -> campaign.huntFood(body, animal -> false).or(() -> campaign.lookFor(body, "food"))));
@@ -20036,14 +20043,11 @@ final class PlayerRuntime {
                 : wantControl.equals("nearest") ? java.util.Comparator.comparingDouble(Want::blocks)
                 : java.util.Comparator.comparingDouble((Want w) -> dev.kindred.core.wants.Wants.ranked(w.kind(), w.need(), w.blocks(),
                         wantControl.equals("forgetful") ? null : entry.wantBegun)).reversed());
-        entry.wantFacts = offers.stream().map(w -> dev.kindred.core.experience.Facts.builder()
-                .token("want", w.kind().name().toLowerCase(java.util.Locale.ROOT)).put("need", w.need()).put("blocks", w.blocks()).put("way_known", w.known())
-                .put("score", dev.kindred.core.wants.Wants.score(w.need(), w.blocks())).put("begun", w.kind() == entry.wantBegun)
-                .token("for", "self").token("source", "own_state").build()).toList();
         for (var want : offers) {
             var step = want.begin().get();
             if (step.isEmpty()) continue; // No step for it now: the next in order.
             var task = step.get();
+            entry.wantFacts = wantFacts(offers, want, entry.wantBegun);
             if (want.kind() != entry.wantBegun) {
                 KindredMod.LOGGER.info("{} wants {} (need {}, {} blocks), was {}", entry.data.displayName(), want.kind().name().toLowerCase(java.util.Locale.ROOT),
                         String.format(java.util.Locale.ROOT, "%.2f", want.need()), Math.round(want.blocks()), entry.wantBegun == null ? "nothing" : entry.wantBegun.name().toLowerCase(java.util.Locale.ROOT));
@@ -20073,6 +20077,25 @@ final class PlayerRuntime {
         if (stickShort) return campaign.craft(body, "stick");
         if (table > 0) return campaign.craft(body, "crafting_table");
         return campaign.craftOrPlaceTable(body, item);
+    }
+
+    /**
+     * Every want offered, in the order ranked, with what became of it: its step taken, asked for one and none to give, or
+     * ranked below the winner and not asked. {@code begun} is the want held before this one, which ranks with the margin
+     * added; {@code at}, the tick they were scored.
+     */
+    private List<dev.kindred.core.experience.Facts> wantFacts(List<Want> offers, Want taken, dev.kindred.core.wants.Wants.Kind begun) {
+        var facts = new ArrayList<dev.kindred.core.experience.Facts>();
+        String outcome = "no_step";
+        for (var w : offers) {
+            boolean won = w == taken;
+            facts.add(dev.kindred.core.experience.Facts.builder()
+                    .token("want", w.kind().name().toLowerCase(java.util.Locale.ROOT)).put("need", w.need()).put("blocks", w.blocks()).put("way_known", w.known())
+                    .put("score", dev.kindred.core.wants.Wants.score(w.need(), w.blocks())).put("begun", w.kind() == begun)
+                    .token("outcome", won ? "taken" : outcome).put("at", server.getTicks()).token("for", "self").token("source", "own_state").build());
+            if (won) outcome = "not_asked";
+        }
+        return List.copyOf(facts);
     }
 
     /** The grown animals in sight added to those it has seen, and those not seen for long forgotten. */
@@ -20110,6 +20133,8 @@ final class PlayerRuntime {
         if (entry.growing != null) open.add("project:plot");
         if (entry.field != null) open.add("project:field");
         if (goal != dev.kindred.core.survival.SurvivalGoal.NONE) open.add("goal:step");
+        // A want held stays open through a chore or a fight, so its next step is taken up again and not begun afresh.
+        if (entry.wantBegun != null) open.add("want:" + entry.wantBegun.name().toLowerCase(java.util.Locale.ROOT));
         String kind = ExperienceTap.startKind(chosen);
         // A build of its own base or hall is its own; any other was asked for. Whether a ranch or a field was is not held.
         Boolean asked = kind == null ? null : switch (kind) {
