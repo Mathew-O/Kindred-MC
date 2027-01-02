@@ -1,6 +1,6 @@
 # F-25c4il: the walk to food that fell never ends for a player with no goal
 
-2027-01-02, Intelligence. Found by Simulation (E-74): 8,837 of the 14,706 player-seconds lost to instant repeats in four eight-player games. In ten dragon games, none. A read, a STAGED case, a repair. **The case is not played yet, and nothing is counted.** The row is on main's tracker by Simulation's branch.
+2027-01-02, Intelligence. Found by Simulation (E-74): 8,837 of the 14,706 player-seconds lost to instant repeats in four eight-player games. In ten dragon games, none. A read, a STAGED case, a repair. **The case is red on main's rule; nothing is counted yet.** The row is on main's tracker by Simulation's branch.
 
 ## What holds it
 
@@ -26,8 +26,25 @@ So with no goal it moves only if something else of these is asked in between. `l
 
 ## The case, STAGED
 
-`NativeFallenFoodClockGameTests`: no goal, food 8, a level field by day, no animal. A beef falls from four blocks up, its walk is refused in the air, and it is taken away as it lands. Good: no such walk later than 200 ticks after it is gone, in 800 watched. The guard: the beef stays, and is eaten.
+`NativeFallenFoodClockGameTests`, two plays: no goal, food 8, a level field by day, no animal. The player has its base for work of its own: **that is the way in.** Life first is asked for a player with a build, a field, a ranch or a base, or in a faction world. One with nothing at all to do never looks for food, and its first plays here tested nothing.
 
-## Bar, set before the count (Simulation's row)
+- **GONE:** a beef falls from three blocks up, the walk to it is refused in the air, and it is taken away as it lands. Good: it went to where it fell, no such walk later than 200 ticks after the beef is gone, in 800 watched, and it lives. A play in which it never went there is no pass.
+- **THERE,** the guard: the beef stays, and is eaten.
 
-40 of 40 with it, 2 or fewer of 20 without. Play with a goal, life-first play, building and ranch classes as on main. Forty starts: ten sides by four distances.
+First plays, start 0: with main's rule 272 walks to the spot, the last at tick 797 of 800; with the repair 33, the last at tick 100. The beef that stays is eaten both ways. Starts 13, 27 and 39 with the repair: given up by tick 101, eaten. These trials count for nothing. From four blocks up the refused cell was too high over the ground, and it was set aside at once, by either rule.
+
+## Bar, set before the count, the scenes frozen
+
+Both arms from one commit, `KINDRED_TEST_FOOD_CLOCK=off` for main's rule. Forty starts (`KINDRED_TEST_FOOD_START`): ten sides by four distances, 3 to 6 blocks. Main's twenty are every second one.
+
+| | Rule off, 20 | Rule on, 40 |
+|---|---|---|
+| GONE: the walk given up | 2 or fewer | 40 |
+| THERE: eaten, and alive | told | 40 |
+
+- Every failure is read before anything is merged.
+- With the rule, three times each: `NativeLifeFirst`, `NativeRanch`, `NativeOwnRanch`, `NativeBuildNeeds`, and for play with a goal `NativeHuntDrop` and `NativeHuntCorner`. All pass, or what fails is played with main's rule too and told.
+
+**What only the server knows:** nothing new. The repair moves a clock.
+
+**What would count against it,** ten full games: food seen to fall, set aside, and picked up later by the same player at that spot, 3 or more.

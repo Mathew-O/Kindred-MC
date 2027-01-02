@@ -17,8 +17,8 @@ import org.apache.logging.log4j.core.config.Property;
  * In plain terms: a hungry player with no goal that saw food fall and finds none there looks about for five seconds and then goes on; it doesn't walk to the same
  * spot for the rest of the game.
  *
- * STAGED (F-25c4il): a level field of grass by day, no animal. The player has food 8, a stone sword and nothing to eat, and no goal. One raw beef is let fall from
- * four blocks up; a walk to it is refused, as its cell is air; it is taken away as it comes to rest, as if another had it.
+ * STAGED (F-25c4il): a level field of grass by day, no animal. The player has food 8, a stone sword and nothing to eat, and no goal; its base is its own work. One raw beef is let fall from
+ * three blocks up; a walk to it is refused, as its cell is air; it is taken away as it comes to rest, as if another had it.
  * Good: no walk "To where it saw food fall" begins later than {@value #OVER} ticks after the beef is gone, and it lives.
  */
 public final class NativeFallenFoodClockGameTests implements FabricGameTest {
@@ -74,10 +74,13 @@ public final class NativeFallenFoodClockGameTests implements FabricGameTest {
                     player.getHungerManager().setFoodLevel(8);
                     player.getHungerManager().setSaturationLevel(0);
                     context.getWorld().setTimeOfDay(1000);
-                    beef[0] = new ItemEntity(context.getWorld(), o.getX() + 0.5 + Math.cos(angle) * off, o.getY() + 4, o.getZ() + 0.5 + Math.sin(angle) * off, new ItemStack(Items.BEEF, 1), 0, 0, 0);
+                    beef[0] = new ItemEntity(context.getWorld(), o.getX() + 0.5 + Math.cos(angle) * off, o.getY() + 3, o.getZ() + 0.5 + Math.sin(angle) * off, new ItemStack(Items.BEEF, 1), 0, 0, 0);
                     beef[0].setPickupDelay(40);
                     context.getWorld().spawnEntity(beef[0]);
                     FixtureGround.whenDone(context, beef[0]::discard);
+                    // Work of its own (its base): food comes ahead of it, and no goal plans, which is the way into the look this asks about.
+                    context.assertTrue(f.runtime.setPlaystyleMode(f.source, f.id, dev.kindred.core.progression.PlaystyleProfile.OPTIMAL_SURVIVAL) == 1, "Playing");
+                    context.assertTrue(f.runtime.setBases(f.source, true) == 1, "Bases on");
                     if (f.runtime.nativeLifecycle(f.source, "resume", f.id) != 1) throw new GameTestException("Not resumed");
                 })
                 .createAndAdd(() -> {
