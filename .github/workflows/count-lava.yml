@@ -1,0 +1,60 @@
+# Throwaway (Simulation): F-25c6n34's kept moment with the join waited out. Never merged. Rule: docs/evidence/F-25c6n34.md.
+name: Lava scene recount (F-25c6n34)
+on:
+  push:
+    branches: [claude/f25c6n34-recount-run-0102]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {side: main, part: 1}
+          - {side: undone, part: 1}
+          - {side: main, part: 2}
+          - {side: undone-kept, part: 1}
+          - {side: main, part: 3}
+          - {side: undone, part: 2}
+          - {side: main, part: 4}
+          - {side: undone-kept, part: 2}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 8e8ddb9c42e851eca0f3f96e151afd2f7459c26d}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Ten plays
+        run: |
+          set -u; mkdir -p out; A=companion-server-adapter; G=$A/src/gametest
+          python3 - "${{ matrix.side }}" <<'P'
+          import json,re,sys
+          side=sys.argv[1]; A='companion-server-adapter/src/'
+          def sub(f,a,b):
+              s=open(f).read(); assert s.count(a)==1,(f,a,s.count(a)); open(f,'w').write(s.replace(a,b))
+          p=A+'gametest/resources/fabric.mod.json'; d=json.load(open(p)); d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.NativeLavaFirstGameTests']; json.dump(d,open(p,'w'),indent=2)
+          t=A+'gametest/java/dev/kindred/fabric/NativeLavaFirstGameTests.java'
+          for b in ('lavaFirstRim','lavaFirstNoWay'): sub(t,'    @GameTest(templateName = FixtureGround.WIDE, batchId = "%s", tickLimit = 1500)\n'%b,'')
+          if side!='main': sub(A+'main/java/dev/kindred/fabric/PlayerRuntime.java','        if (player == null) return null;\n        BlockPos feet = player.getBlockPos();\n        boolean in = player.isInLava()','        if (player != null) return null;\n        BlockPos feet = player.getBlockPos();\n        boolean in = player.isInLava()')
+          if side=='undone-kept': sub(A+'gametest/resources/data/kindred_gametest/gametest/f25c6n34/echo-77521.json',',\n  "dryTicks": 80\n','\n')
+          P
+          git diff | head -60 | tee out/side.diff
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$i.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$i.xml 2>/dev/null || echo "$i NO RESULT"
+            echo "$i $(grep -a -m1 -o 'Lava first (echo.*' out/$i.log)" | tee -a out/plays.txt; gzip -f out/$i.log
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lv-${{ matrix.side }}-${{ matrix.part }}
+          path: out/
+          retention-days: 14
