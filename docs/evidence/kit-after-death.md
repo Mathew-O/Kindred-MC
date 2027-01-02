@@ -108,6 +108,8 @@ I had written that the walk back takes turns with "a weapon first", and that fin
 
 **Mended, staging only:** a walk has ended only if it was seen running and is running no more; an ask refused is no walk; one not seen running within 60 ticks fails in its own words, "its walk never began", which I saw in all four cases with a task that doesn't exist. No other class of ours has this shape: `NativeKitFar` alone reads the running skill as empty. Counted again from zero beside the other five classes of the build; the 39 of 40 stays as it is.
 
+A first and looser mend, `69420ea3c`, was dropped the same hour. Its count, run [53313782620](https://github.com/Mathew-O/Kindred-MC/actions/runs/53313782620), was cancelled by me: 28 servers ended, all four cases held in each, 4 were cut off. It decides nothing.
+
 ## F-25c4iq: back the way it came
 
 Engineering, 2027-01-02, after the four scenes. **The planner searching loaded ground the player has never seen is a server-only reading, in all walking and not only here. This repair doesn't change it.** It leans on it as little as it can.

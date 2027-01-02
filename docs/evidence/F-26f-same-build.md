@@ -95,6 +95,12 @@ All six ran their 288,000 ticks. None was run again.
 
 **Whether a build that stood back from its storage is finished later** (`claude/body-build-resume-0102`). A player with the dragon goal starts no build: not one build line in the 16 such games read, e40c22's ten and the pilot's six. That is known beforehand. The 120 are searched for those lines all the same.
 
+### The armor walk and a mob by the kit: four numbers, and their limits
+
+Read by [`walks.py`](kit-after-death-scripts/walks.py), written before any of the 120 games was read (F-25c4iq, F-25c4ir). Each number stands with what it is out of: deaths that could have had the walk, those that set out, armor had, and deaths again on it or within 600 ticks of getting there. What would make each rule a loss is on [their page](kit-after-death.md). Two limits:
+- **"Could have had a walk" takes in near kits too,** which the old rule fetched as well. So armor had isn't all gained by the new one.
+- **It takes in things that burned with the player,** which the rule rightly doesn't go back for. So "set out" can be under "could have" with nothing wrong.
+
 ### The players' record is off
 
 - **What happened, 2027-01-02.** Engineering decided to play the reference with the record on. Before any game, it was found to hold what the public console doesn't: a player's options and their scores, its health and food at each choice, and what the server knew of a mob. This repository's run files are public, and only sanitized aggregates may be published. So it is off until the owner decides.
