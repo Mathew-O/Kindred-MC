@@ -1,0 +1,673 @@
+base 21473520b1d82e4fa89cd2c1a0994728f701b98d
+diff --git a/companion-core/src/main/java/dev/kindred/core/survival/StrongholdRunPlanner.java b/companion-core/src/main/java/dev/kindred/core/survival/StrongholdRunPlanner.java
+index 42a40dc91..f993a85c3 100644
+--- a/companion-core/src/main/java/dev/kindred/core/survival/StrongholdRunPlanner.java
++++ b/companion-core/src/main/java/dev/kindred/core/survival/StrongholdRunPlanner.java
+@@ -224,8 +224,7 @@ public final class StrongholdRunPlanner {
+         boolean nether = s.dimension() == StrongholdRunSnapshot.Dimension.NETHER;
+         // In a hurt spell with nothing to eat and too little food to heal by itself (natural healing wants 18), the spell
+         // never ends where it is (F-25c6i3a): in the Overworld, food before anything; in the Nether, home for it below.
+-        // Nor does a player too worn for a blaze heal so (F-25c4fh): the same way home, and only when it can't heal.
+-        boolean starving = (s.hurt() || s.worn()) && s.edibleFood() == 0 && s.foodLevel() < STARVING_BELOW;
++        boolean starving = s.hurt() && s.edibleFood() == 0 && s.foodLevel() < STARVING_BELOW;
+         if (s.edibleFood() == 0 && (s.foodLevel() <= 14 || starving) && !nether) {
+             steps.add(new Step(Action.HUNT, "", 1, stage, "Out of food; hunt an animal in sight"));
+             // Not back through to the Nether hurt and unfed (F-25c6i3a): that was where it could not heal. With no animal in
+@@ -244,7 +243,7 @@ public final class StrongholdRunPlanner {
+         }
+         // Not in a hurt spell (F-25c6i3): given there, the fight was broken off "Badly hurt" at once and given again, about
+         // twenty times a second until a fireball killed it (e40c8 606 Echo, 108 times, no food left).
+-        if (nether && s.blazeSeen() && rodsShort(s) && armed(s) && !s.hurt() && !s.worn()) {
++        if (nether && s.blazeSeen() && rodsShort(s) && armed(s) && !s.hurt()) {
+             steps.add(Step.of(Action.FIGHT_BLAZE, stage, "A blaze in sight: its rod"));
+         }
+         // In the Nether, hurt and unfed (F-25c6i3a): back through its own portal for food, by the way it knows, before its
+@@ -270,7 +269,7 @@ public final class StrongholdRunPlanner {
+             case FORTRESS -> steps.add(Step.of(Action.FIND_FORTRESS, stage, "Find a Nether fortress for blazes"));
+             // Not in a hurt spell (F-25c6i3a), as the blaze fight is not: the search walked it straight back into the fire.
+             case BLAZE_RODS -> {
+-                if (!s.hurt() && !s.worn()) steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
++                if (!s.hurt()) steps.add(new Step(Action.SEEK_BLAZE, "", RODS_TARGET - s.blazeRods(), stage, "Look for blazes about the fortress"));
+             }
+             case PEARLS -> steps.add(new Step(Action.SEEK_ENDERMAN, "", PEARLS_TARGET - s.enderPearls() - s.eyes(), stage, "Look for endermen for pearls"));
+             case RETURN -> steps.add(Step.of(Action.ENTER_PORTAL, stage, "Back through the portal with rods and pearls"));
+diff --git a/companion-core/src/main/java/dev/kindred/core/survival/StrongholdRunSnapshot.java b/companion-core/src/main/java/dev/kindred/core/survival/StrongholdRunSnapshot.java
+index 7f1f39c59..dc8112bf6 100644
+--- a/companion-core/src/main/java/dev/kindred/core/survival/StrongholdRunSnapshot.java
++++ b/companion-core/src/main/java/dev/kindred/core/survival/StrongholdRunSnapshot.java
+@@ -47,7 +47,6 @@ package dev.kindred.core.survival;
+  *                          pickaxe (F-25c6j6)
+  * @param sticks            sticks carried (F-25c6j5)
+  * @param foodPoints        the points the food gives, as it is (F-25c4ej)
+- * @param worn              not badly hurt, but too worn to begin on a blaze, the fire on it counted; till it is well (F-25c4fh)
+  */
+ public record StrongholdRunSnapshot(
+         Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
+@@ -56,21 +55,7 @@ public record StrongholdRunSnapshot(
+         boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
+         int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
+         boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks, int weaponTier,
+-        int foodPoints, boolean worn) {
+-
+-    /** As before F-25c4fh: never too worn for a blaze. */
+-    public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
+-                                 int swordTier, int pickaxeTier, int pickaxes, int armorPieces, int shields, int blocks, int ironIngots,
+-                                 int blazeRods, int blazePowder, int enderPearls, int eyes,
+-                                 boolean fortressSeen, boolean blazeSeen, boolean endermanSeen, boolean pearlHuntStalled,
+-                                 int throwsRecorded, boolean strongholdEstimate, boolean nearEstimate, boolean strongholdSeen,
+-                                 boolean portalRoomSeen, int framesFilled, int boats, int planks, int logs, boolean hurt, int pickaxeStone, int sticks,
+-                                 int weaponTier, int foodPoints) {
+-        this(dimension, portalKnown, edibleFood, foodLevel, swordTier, pickaxeTier, pickaxes, armorPieces, shields, blocks, ironIngots,
+-                blazeRods, blazePowder, enderPearls, eyes, fortressSeen, blazeSeen, endermanSeen, pearlHuntStalled, throwsRecorded,
+-                strongholdEstimate, nearEstimate, strongholdSeen, portalRoomSeen, framesFilled, boats, planks, logs, hurt, pickaxeStone, sticks,
+-                weaponTier, foodPoints, false);
+-    }
++        int foodPoints) {
+ 
+     /** As before F-25c6j6 and F-25c4ej: its weapon is its sword, its food counted by items only. */
+     public StrongholdRunSnapshot(Dimension dimension, boolean portalKnown, int edibleFood, int foodLevel,
+diff --git a/companion-core/src/test/java/dev/kindred/core/survival/StrongholdRunPlannerTest.java b/companion-core/src/test/java/dev/kindred/core/survival/StrongholdRunPlannerTest.java
+index 1cb0a315a..7b2a620f0 100644
+--- a/companion-core/src/test/java/dev/kindred/core/survival/StrongholdRunPlannerTest.java
++++ b/companion-core/src/test/java/dev/kindred/core/survival/StrongholdRunPlannerTest.java
+@@ -28,7 +28,7 @@ class StrongholdRunPlannerTest {
+ 
+     private static final class Builder {
+         Dimension dimension = Dimension.OVERWORLD;
+-        boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt, worn;
++        boolean portalKnown = true, fortressSeen, blazeSeen, endermanSeen, stalled, estimate, near, strongholdSeen, roomSeen, hurt;
+         int food = 3, foodLevel = 20, sword = 2, pickaxe = 2, pickaxes = 1, armor = 1, shields = 0, blocks = 10, iron = 0, pickaxeStone = 10;
+         int weapon = -1;
+         int rods, powder, pearls, eyes, throwsRecorded, filled, boats, planks, logs, sticks;
+@@ -44,7 +44,6 @@ class StrongholdRunPlannerTest {
+         Builder fortress() { fortressSeen = true; return this; }
+         Builder blaze() { blazeSeen = true; return this; }
+         Builder hurt() { hurt = true; return this; }
+-        Builder worn() { worn = true; return this; }
+         Builder enderman() { endermanSeen = true; return this; }
+         Builder stalled() { stalled = true; return this; }
+         Builder estimate() { estimate = true; return this; }
+@@ -62,7 +61,7 @@ class StrongholdRunPlannerTest {
+             return new StrongholdRunSnapshot(dimension, portalKnown, food, foodLevel, sword, pickaxe, pickaxes, armor, shields, blocks, iron,
+                     rods, powder, pearls, eyes, fortressSeen, blazeSeen, endermanSeen, stalled, throwsRecorded, estimate, near,
+                     strongholdSeen, roomSeen, filled, boats, planks, logs, hurt, pickaxeStone, sticks, weapon < 0 ? sword : weapon,
+-                    food * PortalRunSnapshot.POINTS_AN_ITEM, worn);
++                    food * PortalRunSnapshot.POINTS_AN_ITEM);
+         }
+     }
+ 
+@@ -320,17 +319,6 @@ class StrongholdRunPlannerTest {
+         assertTrue(unhurt.stream().anyMatch(step -> step.why().equals(StrongholdRunPlanner.FLOOR_THROUGH_HUNT)), "the floor's: " + unhurt);
+     }
+ 
+-    /** F-25c4fh: too worn for a blaze, it goes for none and looks for none; an enderman is another matter, and home is for one that can't heal. */
+-    @Test
+-    void tooWornForABlazeItLeavesOnlyBlazesAlone() {
+-        var fed = justLit().ready().in(Dimension.NETHER).fortress().blaze().enderman().rods(2).worn().build();
+-        assertEquals(List.of(Action.FIGHT_ENDERMAN), actions(fed));
+-        var unfed = justLit().in(Dimension.NETHER).fortress().blaze().rods(2).worn().food(0, 16).build();
+-        assertEquals(List.of(Action.ENTER_PORTAL), actions(unfed));
+-        var heals = justLit().in(Dimension.NETHER).fortress().blaze().rods(2).worn().food(0, 18).build();
+-        assertFalse(actions(heals).contains(Action.ENTER_PORTAL), "enough food in it to heal: not home");
+-    }
+-
+     @Test
+     void inAHurtSpellTheEndermanFightIsNotGivenAndUnfedInTheNetherItGoesHome() {
+         // F-25c6k3i: e40c10 606 Echo, badly hurt in the Nether at food 15 with nothing to eat, was given the enderman fight
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeHealFirstGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeHealFirstGameTests.java
+index e2ab753db..38139227d 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeHealFirstGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeHealFirstGameTests.java
+@@ -35,10 +35,13 @@ import java.util.List;
+  * IT: as WORN, the blaze one and a half blocks off; the same bound. NOTHING TO HIDE BEHIND: as WORN with no block to put up,
+  * the hall bare; the same. CORNER: {@value #CORNER} health and no fire, no block to put up, the blaze {@value #NEAR} off and held still, a wall beside
+  * a cell five off that hides it: passes when it stands out of the blaze's sight within {@value #HIDDEN_IN}, its walk there never
+- * stopped and no fight begun.
++ * stopped and no fight begun. ALIGHT: as CORNER, burning for {@value #ALIGHT} ticks more. OVER: a fight just broken off, as in runs 31 and 35 of the first count: {@value #WORN} health and {@value #SPENT} ticks
++ * of fire, one cobblestone up at its feet and the blaze 4.7 off, two up, seeing over it; passes as WORN does. In every case the longest spell of
++ * ticks is told in which, too worn and seen by the blaze with no fight begun, it was neither placing a block nor moving,
++ * a meal counted as neither; over {@value #IDLE} fails the case. CORNER also asks for its first bite within {@value #BITE_IN} ticks of hiding.
+  */
+ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
+-    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200;
++    static final int WORN = 10, FAIR = 16, FIRE = 60, OFF = 14, WATCH = 2400, SOON = 100, HIGH = 4, CORNER = 9, NEAR = 8, HIDDEN_IN = 200, SPENT = 99, ALIGHT = 80, IDLE = 10, BITE_IN = 60;
+ 
+     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealWorn", tickLimit = 5200)
+     public void wornAndBurningItHealsBeforeItFightsTheBlaze(TestContext context) {
+@@ -65,6 +68,16 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
+         run(context, "Blazecorner", CORNER, 0, NEAR, false, false);
+     }
+ 
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealAlight", tickLimit = 3400)
++    public void burningItWalksOutOfTheBlazesSightAllTheSame(TestContext context) {
++        run(context, "Blazealight", CORNER, ALIGHT, NEAR, false, false);
++    }
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeHealOver", tickLimit = 5200)
++    public void brokenOffWithTheBlazeSeeingOverItsBlockItHealsFirst(TestContext context) {
++        run(context, "Blazeover", WORN, SPENT, 4, true, true);
++    }
++
+     /** A roof of nether brick over {@value #HIGH} of air, laid once the player is through and its portal taken away. */
+     private static void lid(ServerWorld world, BlockPos p) {
+         for (BlockPos at : BlockPos.iterate(p.add(-NativeBlazeHurtGameTests.WEST, HIGH, -NativeBlazeHurtGameTests.SIDE),
+@@ -79,7 +92,10 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
+         long[] set = {-1}, begun = {-1};
+         float[] least = {20}, atBegin = {-1};
+         String[] verdict = {null};
+-        boolean corner = health == CORNER;
++        boolean corner = health == CORNER, over = fire == SPENT;
++        int[] idle = {0}, idlest = {0};
++        net.minecraft.util.math.Vec3d[] was = {net.minecraft.util.math.Vec3d.ZERO};
++        long[] hiddenAt = {-1}, biteAt = {-1}, stopped = {0};
+         context.createTimedTaskRunner()
+                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                 .createAndAdd(() -> f.runtime.createNative(f.source, name))
+@@ -114,6 +130,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
+                     // that is staged on purpose in NativeCoverStaleGameTests. Cleared only with F-25c6i3g's fix, never alone.
+                     NativeBlazeHurtGameTests.clearDrops(nether, p[0]);
+                     lid(nether, p[0]);
++                    if (over) nether.setBlockState(p[0].east(), net.minecraft.block.Blocks.COBBLESTONE.getDefaultState());
+                     if (corner) for (BlockPos at : BlockPos.iterate(p[0].add(1, 0, 4), p[0].add(1, HIGH - 1, 8))) nether.setBlockState(at, net.minecraft.block.Blocks.NETHER_BRICKS.getDefaultState());
+                     player.refreshPositionAndAngles(p[0].getX() + 0.5, p[0].getY(), p[0].getZ() + 0.5, -90, 0);
+                     player.fallDistance = 0;
+@@ -123,7 +140,7 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
+                     player.getHungerManager().setSaturationLevel(0);
+                     if (!blocks) player.getInventory().setStack(4, ItemStack.EMPTY);
+                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
+-                    mob.refreshPositionAndAngles(p[0].getX() + 0.5 + off, p[0].getY() + (off < 3 ? 0 : 1), p[0].getZ() + 0.5, 90, 0);
++                    mob.refreshPositionAndAngles(p[0].getX() + 0.5 + off, p[0].getY() + (off < 3 ? 0 : over ? 2 : 1), p[0].getZ() + (over ? 2 : 0.5), 90, 0);
+                     mob.setPersistent();
+                     mob.setAiDisabled(corner);
+                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
+@@ -138,19 +155,30 @@ public final class NativeBlazeHealFirstGameTests implements FabricGameTest {
+                     boolean died = player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
+                     if (verdict[0] == null) {
+                         least[0] = Math.min(least[0], player.getHealth());
++                        String doing = f.runtime.goalTaskForTest(f.id);
++                        boolean worn = player.getHealth() - (Math.max(0, player.getFireTicks()) + 19) / 20 < 12;
++                        boolean moved = player.getPos().subtract(was[0]).horizontalLength() > 0.03;
++                        was[0] = player.getPos();
++                        idle[0] = !died && worn && blaze[0].isAlive() && blaze[0].canSee(player) && !doing.startsWith("native_fight") && !doing.startsWith("native_place")
++                                && !moved ? idle[0] + 1 : 0;
++                        idlest[0] = Math.max(idlest[0], idle[0]);
+                         if (begun[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " fight starts with blaze"))) {
+                             begun[0] = t;
+                             atBegin[0] = player.getHealth();
+                         }
+-                        boolean hidden = corner && t > 5 && player.isOnGround() && !player.canSee(blaze[0]);
+-                        long stops = lines.stream().filter(l -> l.startsWith(name + " native_goto CANCELLED")).count();
+-                        boolean over = died || (corner ? hidden || begun[0] >= 0 || t >= HIDDEN_IN : toTheEnd ? !blaze[0].isAlive() || t >= WATCH : begun[0] >= 0 || t >= SOON);
+-                        if (!over) throw new net.minecraft.test.GameTestException("Watching: " + t);
++                        if (hiddenAt[0] < 0 && t > 5 && player.isOnGround() && !player.canSee(blaze[0])) hiddenAt[0] = t;
++                        if (hiddenAt[0] >= 0 && biteAt[0] < 0 && player.isUsingItem() && player.getActiveItem().contains(net.minecraft.component.DataComponentTypes.FOOD)) biteAt[0] = t;
++                        boolean hidden = corner && hiddenAt[0] >= 0;
++                        // Its walk there: once it is hidden, a burning player's walk is called off as on main (F-25c4fh's word).
++                        if (hiddenAt[0] < 0) stopped[0] = lines.stream().filter(l -> l.startsWith(name + " native_goto CANCELLED")).count();
++                        long stops = stopped[0];
++                        boolean ended = died || (corner ? hidden && (biteAt[0] >= 0 || t - hiddenAt[0] >= BITE_IN) || begun[0] >= 0 || t >= HIDDEN_IN : toTheEnd ? !blaze[0].isAlive() || t >= WATCH : begun[0] >= 0 || t >= SOON);
++                        if (!ended) throw new net.minecraft.test.GameTestException("Watching: " + t);
+                         long starts = lines.stream().filter(l -> l.startsWith(name + " fight starts with blaze")).count();
+-                        String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f, least %.1f; first on the blaze at tick %d with %.1f; fights %d; bread %d; the blaze %s; hidden %s, walks stopped %d",
+-                                name, t, died, player.getHealth(), least[0], begun[0], atBegin[0], starts, player.getInventory().count(Items.BREAD), blaze[0].isAlive() ? "alive" : "dead", hidden, stops);
++                        String counts = String.format(java.util.Locale.ROOT, "%s, %d ticks in: died %s; health %.1f, least %.1f; first on the blaze at tick %d with %.1f; fights %d; bread %d; the blaze %s; hidden %s, walks stopped %d; idle in its sight %d at most; first hidden at %d, first bite after at %d",
++                                name, t, died, player.getHealth(), least[0], begun[0], atBegin[0], starts, player.getInventory().count(Items.BREAD), blaze[0].isAlive() ? "alive" : "dead", hidden, stops, idlest[0], hiddenAt[0], biteAt[0]);
+                         KindredMod.LOGGER.info("Blaze-heal fixture: {}", counts);
+-                        boolean good = !died && (corner ? hidden && stops == 0 && begun[0] < 0 : toTheEnd ? !blaze[0].isAlive() : begun[0] >= 0);
++                        boolean good = !died && idlest[0] <= IDLE && (corner ? hidden && biteAt[0] >= 0 && stops == 0 && begun[0] < 0 : toTheEnd ? !blaze[0].isAlive() : begun[0] >= 0);
+                         verdict[0] = good ? "" : GameTestMessages.cap(counts);
+                     }
+                     context.assertTrue(verdict[0].isEmpty(), verdict[0]);
+diff --git a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+index a5f70796e..ae1428d0c 100644
+--- a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
++++ b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+@@ -28,6 +28,14 @@
+  ],
+  "elsewhere_enforced": true,
+  "nether": {
++  "nativeblazehealfirstgametests.brokenoffwiththeblazeseeingoveritsblockithealsfirst": [
++   32,
++   32
++  ],
++  "nativeblazehealfirstgametests.burningitwalksoutoftheblazessightallthesame": [
++   32,
++   32
++  ],
+   "nativeblazehealfirstgametests.infairhealthitfightstheblazeatonce": [
+    32,
+    32
+@@ -60,14 +68,6 @@
+    32,
+    32
+   ],
+-  "nativeblazeinreachgametests.seenbehinditscoveritstepsbackatonce": [
+-   32,
+-   32
+-  ],
+-  "nativeblazeinreachgametests.withnowheretohidefromablazeinreachitdefendsitselfasbefore": [
+-   32,
+-   32
+-  ],
+   "nativeblazelavarimgametests.ablazeovergroundisclosedonandfoughtasbefore": [
+    69,
+    70
+@@ -96,13 +96,21 @@
+    70,
+    70
+   ],
++  "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": [
++   20,
++   26
++  ],
+   "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives": [
+    32,
+    32
+   ],
+-  "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": [
+-   20,
+-   26
++  "nativeblazeinreachgametests.seenbehinditscoveritstepsbackatonce": [
++   32,
++   32
++  ],
++  "nativeblazeinreachgametests.withnowheretohidefromablazeinreachitdefendsitselfasbefore": [
++   32,
++   32
+   ],
+   "nativeblazewalkstopgametests.walkingthehallwhenhurtbyablazeaheaditstopsthewalkandwithdrawsatonce": [
+    32,
+@@ -2315,6 +2323,8 @@
+  "reasons": {
+   "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",
+   "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10821282, -59, 12881345 to 10821289, -52, 12881352; kept 10821280, -3, 12881342 to 10821292, 50, 12881354\"; refused there at east 3, north 3 (recorded 0); not padded.",
++  "nativeblazehealfirstgametests.brokenoffwiththeblazeseeingoveritsblockithealsfirst": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
++  "nativeblazehealfirstgametests.burningitwalksoutoftheblazessightallthesame": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+   "nativeblazehealfirstgametests.infairhealthitfightstheblazeatonce": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+   "nativeblazehealfirstgametests.wornandburningithealsbeforeitfightstheblaze": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+   "nativeblazehealfirstgametests.wornitwalksoutoftheblazessightwithoutastop": "Nether hall round its plot's image, the same as nativeblazehurtgametests' (F-25c4fh)",
+@@ -2323,8 +2333,6 @@
+   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+   "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+-  "nativeblazeinreachgametests.seenbehinditscoveritstepsbackatonce": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+-  "nativeblazeinreachgametests.withnowheretohidefromablazeinreachitdefendsitselfasbefore": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+   "nativeblazelavarimgametests.ablazeovergroundisclosedonandfoughtasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativeblazelavarimgametests.ablazeoveropenlavawithnogroundnearitisnotfoughtfromtherim": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativeblazepointblankgametests.withdrawingbadlyhurtazombiebesideitstillstopsthewalk": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
+@@ -2332,8 +2340,10 @@
+   "nativeblazereachgametests.ablazeseenbeyondthefightsreachisclosedonthenfought": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativeblazereachgametests.ablazewithinreachisfoughtwhereitcameoutlowerthanbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+-  "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+   "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
++  "nativeblazeroundwallgametests.hiddenbehindawallwiththeblazecomeroundittowithinreachithidesagainandlives": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
++  "nativeblazeinreachgametests.seenbehinditscoveritstepsbackatonce": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
++  "nativeblazeinreachgametests.withnowheretohidefromablazeinreachitdefendsitselfasbefore": "Nether hall round its plot's image, as Blazewall's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+   "nativeblazewalkstopgametests.walkingthehallwhenhurtbyablazeaheaditstopsthewalkandwithdrawsatonce": "Nether hall round its plot's image (F-22c151a), its span the most seen in run 51160961675's three runs; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away",
+   "nativeblazewithdrawgametests.badlyhurtwithnothingtoeatitgetsoutoftheblazessightandgoeson": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
+   "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/BlazeWorn.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/BlazeWorn.java
+deleted file mode 100644
+index c481484bb..000000000
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/BlazeWorn.java
++++ /dev/null
+@@ -1,51 +0,0 @@
+-package dev.kindred.fabric;
+-
+-/**
+- * In plain terms: whether a player is too worn down to go for a blaze, counting what the fire still on it will take, and
+- * when it is well enough again.
+- *
+- * Technical: F-25c4fh. A fire takes a health each {@value #TICKS_A_HEALTH} ticks, whatever the armour, so one fireball that
+- * shows as three costs seven or eight. Of the third fortress batch's 11 blaze fights begun with under {@value #BEGIN}, one
+- * was won and eight broken off hurt or died in; of the nine begun with 12 to 16, six were won. Pure: the campaign reads the
+- * player and passes the facts.
+- */
+-final class BlazeWorn {
+-    /** Counted health a blaze fight is begun with, at the least. */
+-    static final float BEGIN = 12;
+-    /** Counted health under which a blaze fight is broken off. */
+-    static final float BREAK = 6;
+-    /** Counted health at which it goes for a blaze again; {@link PortalRunCampaign#HURT_SPELL_END}, with the fire counted. */
+-    static final float WELL = PortalRunCampaign.HURT_SPELL_END;
+-    static final int TICKS_A_HEALTH = 20;
+-    /** This long healing with no gain, in ticks, it goes on as it did before the rule. */
+-    static final int NO_GAIN = 600;
+-    /** With nothing to get behind it fights, and is not asked again for this long. */
+-    static final int NEITHER_FOR = 200;
+-    /** A blow's reach, feet to feet: a blaze this near is struck, not hidden from. */
+-    static final double REACH = 2.8;
+-
+-    private BlazeWorn() { }
+-
+-    /** Its health less what the fire on it will take, rounded up as the meal while alight rounds it (F-25c6n5a); nothing with fire resistance. */
+-    static float counted(float health, int fireTicks, boolean fireproof) {
+-        return fireproof ? health : health - (Math.max(0, fireTicks) + TICKS_A_HEALTH - 1) / TICKS_A_HEALTH;
+-    }
+-
+-    /**
+-     * Whether it hides and heals rather than begin on a blaze it sees: under {@link #BEGIN}. One in reach is struck instead
+-     * ({@link #strikes}).
+-     */
+-    static boolean begins(float counted, boolean blazeSeen, boolean blazeInReach, boolean canHeal, boolean fireproof) {
+-        return !fireproof && blazeSeen && counted < BEGIN && !strikes(counted, blazeInReach, canHeal);
+-    }
+-
+-    /** Whether a blaze fight under way is broken off for the fire to come, where its health as it stands would not end it. */
+-    static boolean breaksOff(float counted, boolean blazeInReach) {
+-        return counted < BREAK && !blazeInReach;
+-    }
+-
+-    /** Whether the blaze in reach is struck now, the healing left for it. Not by a player that can't heal: that one hides first (F-25c6i3f4). */
+-    static boolean strikes(float counted, boolean blazeInReach, boolean canHeal) {
+-        return blazeInReach && canHeal && counted >= BREAK;
+-    }
+-}
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
+index d69836a01..44597a61b 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PlayerRuntime.java
+@@ -2000,6 +2000,14 @@ final class PlayerRuntime {
+         return new String[] {entry.nativeTask == null ? "" : Integer.toHexString(System.identityHashCode(entry.nativeTask)), entry.runner.state().name()};
+     }
+ 
++    /** The goal task running now, its skill and label, or "" with none, for fixtures. */
++    String goalTaskForTest(UUID id) {
++        requireThread();
++        Entry entry = entries.get(id);
++        var task = entry == null ? null : entry.activeCampaignTask;
++        return task == null ? "" : task.skill() + " " + task.label();
++    }
++
+     /** The world identity a native player's claims are keyed by, for fixtures. */
+     UUID nativeWorldIdForTest(UUID id) {
+         requireThread();
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+index 4e046c7a1..3795c80ff 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/PortalRunCampaign.java
+@@ -3464,7 +3464,6 @@ final class PortalRunCampaign {
+         }
+         noteHappenings(player);
+         foodFloorHeld(player, snapshot.edibleFood());
+-        canHeal = snapshot.edibleFood() > 0 || player.getHungerManager().getFoodLevel() >= dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW;
+         foodHeldSaid(player, snapshot.edibleFood());
+         var steps = new java.util.ArrayList<>(PortalRunPlanner.plan(snapshot, facts, preferences(), team));
+         boundReserve(player, snapshot, facts, steps);
+@@ -11342,21 +11341,17 @@ final class PortalRunCampaign {
+      * about twenty a second, until a fireball killed it. One line as a spell begins and one as it ends.
+      */
+     boolean hurtSpell(ServerPlayerEntity player) {
+-        if (!hurtSpell && !tooHurtToFight(player) && wornBegins(player)) {
+-            beginHurtSpell();
+-            worn = true;
+-            wornTold = false;
+-            wornBest = player.getHealth();
+-            wornGainAt = lastTick;
+-        } else if (hurtSpell && worn && tooHurtToFight(player)) {
+-            worn = false; // Under six as it stands: the hurt spell as it was, to its own end.
+-            KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
+-                    player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
+-        } else if (hurtSpell && worn) {
+-            if (counted(player) >= BlazeWorn.WELL || !player.isAlive()) endWorn(player, "well again", Long.MIN_VALUE);
+-            else if (BlazeWorn.strikes(counted(player), blazeInReach(player), canHeal)) return false; // Struck where it is; the spell goes on after.
+-        } else if (!hurtSpell && tooHurtToFight(player)) {
+-            beginHurtSpell();
++        if (!hurtSpell && tooHurtToFight(player)) {
++            hurtSpell = true;
++            coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
++            hurtBlazeSeenAt = Long.MIN_VALUE;
++            withdrawTo = null;
++            withdrawSeenFrom.clear();
++            noneFoundAt = Long.MIN_VALUE;
++            withdrawnAt = Long.MIN_VALUE;
++            handBackTold.clear();
++            hurtBlazeEye = null;
++            hurtBlazeWorld = null;
+             KindredMod.LOGGER.info("F-25c6i3: {} badly hurt ({} health): no blaze fight until {}; out of its fire first",
+                     player.getName().getString(), String.format("%.1f", player.getHealth()), HURT_SPELL_END);
+         } else if (hurtSpell && (player.getHealth() >= HURT_SPELL_END || !player.isAlive())) {
+@@ -11367,127 +11362,6 @@ final class PortalRunCampaign {
+         return hurtSpell;
+     }
+ 
+-    private void beginHurtSpell() {
+-        hurtSpell = true;
+-        coverRefused.clear(); // A new spell: cells refused for cover before it are not passed over (F-25c4eb).
+-        hurtBlazeSeenAt = Long.MIN_VALUE;
+-        withdrawTo = null;
+-        withdrawSeenFrom.clear();
+-        noneFoundAt = Long.MIN_VALUE;
+-        withdrawnAt = Long.MIN_VALUE;
+-        handBackTold.clear();
+-        hurtBlazeEye = null;
+-        hurtBlazeWorld = null;
+-    }
+-
+-    /** The hurt spell under way was begun at six health or more, too worn to begin on a blaze (F-25c4fh, {@link BlazeWorn}); whether its line is said. */
+-    private boolean worn, wornTold;
+-    /** Food held, or enough in it to heal by itself, as the last decision found it (F-25c4fh). */
+-    private boolean canHeal = true;
+-
+-    /** Whether the hurt spell under way is one of the worn (F-25c4fh): not badly hurt, so only blazes are kept off for it. */
+-    boolean worn() {
+-        return hurtSpell && worn;
+-    }
+-
+-    /** Its best health this worn spell, and when it was last bettered; until when, or until well, none is begun. */
+-    private float wornBest;
+-    private long wornGainAt = Long.MIN_VALUE, wornNotBefore = Long.MIN_VALUE;
+-    private boolean wornNotTillWell;
+-
+-    /** Its health less what the fire on it will still take (F-25c4fh). */
+-    private static float counted(ServerPlayerEntity player) {
+-        return BlazeWorn.counted(player.getHealth(), player.getFireTicks(), fireproof(player));
+-    }
+-
+-    private static boolean fireproof(ServerPlayerEntity player) {
+-        return player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.FIRE_RESISTANCE);
+-    }
+-
+-    /** A blaze it sees within a blow of it (F-25c4fh). */
+-    private static boolean blazeInReach(ServerPlayerEntity player) {
+-        return !player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class, player.getBoundingBox().expand(BlazeWorn.REACH + 1),
+-                mob -> mob.isAlive() && player.distanceTo(mob) <= BlazeWorn.REACH && player.canSee(mob)).isEmpty();
+-    }
+-
+-    private boolean wornBegins(ServerPlayerEntity player) {
+-        float counted = counted(player);
+-        if (counted >= BlazeWorn.BEGIN) {
+-            wornNotTillWell = false;
+-            return false;
+-        }
+-        return !wornNotTillWell && lastTick >= wornNotBefore && player.isAlive()
+-                && BlazeWorn.begins(counted, blazeInSight(player), blazeInReach(player), canHeal, fireproof(player));
+-    }
+-
+-    private void endWorn(ServerPlayerEntity player, String why, long notBefore) {
+-        hurtSpell = false;
+-        worn = false;
+-        wornNotBefore = notBefore;
+-        KindredMod.LOGGER.info("F-25c4fh: {} done healing: {} ({} health, {} counted)", player.getName().getString(), why,
+-                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), String.format(java.util.Locale.ROOT, "%.1f", counted(player)));
+-    }
+-
+-    /**
+-     * Too worn to begin on the blaze (F-25c4fh): the hurt spell's own steps, and where those would only wait in its sight, a
+-     * cell out of it. With neither it fights, as before; and so it does after {@value BlazeWorn#NO_GAIN} ticks with no gain,
+-     * unless it is on its way out of the blaze's sight or home for food.
+-     */
+-    private Optional<Task> healFirst(NativePlayerBody body, PortalRunSnapshot snapshot) {
+-        var player = body.entity();
+-        double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+-        var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
+-                        player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
+-                .min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+-        boolean unfed = player.getHungerManager().getFoodLevel() < dev.kindred.core.survival.StrongholdRunPlanner.STARVING_BELOW && snapshot.edibleFood() == 0;
+-        Optional<Task> step = outOfBlazeFire(body, snapshot);
+-        if (blaze != null && step.isPresent() && "native_wait".equals(step.get().skill())) {
+-            // Unfed, that step has looked for a cell already.
+-            BlockPos cell = unfed ? null : hiddenFrom(player, blaze.getEyePos());
+-            if (cell == null) {
+-                tellWorn(player, snapshot, "nothing to put between them and no ground out of its sight, so it fights");
+-                endWorn(player, "nothing to get behind", lastTick + BlazeWorn.NEITHER_FOR);
+-                return Optional.empty();
+-            }
+-            step = Optional.of(goWary(cell, 0.5, true, BlazeWalkStop.WITHDRAW, ""));
+-        }
+-        if (player.getHealth() > wornBest) {
+-            wornBest = player.getHealth();
+-            wornGainAt = lastTick;
+-        }
+-        if (unfed && step.filter(s -> "native_wait".equals(s.skill())).isEmpty()) wornGainAt = lastTick;
+-        if (lastTick - Math.max(wornGainAt, blazeFoughtAt) >= BlazeWorn.NO_GAIN) {
+-            endWorn(player, "no gain in " + BlazeWorn.NO_GAIN + " ticks, food " + player.getHungerManager().getFoodLevel() + ", " + snapshot.edibleFood() + " held", Long.MIN_VALUE);
+-            wornNotTillWell = true;
+-            return Optional.empty();
+-        }
+-        step.ifPresent(s -> tellWorn(player, snapshot, s.label()));
+-        return step;
+-    }
+-
+-    /** The last decision at which a blaze fight ran: healing is not looked for while it fights (F-25c4fh). */
+-    private long blazeFoughtAt = Long.MIN_VALUE;
+-
+-    /** The cell out of the blaze's sight it goes to, kept while hidden from it, as {@link #withdraw} keeps its own. */
+-    private BlockPos hiddenFrom(ServerPlayerEntity player, Vec3d eye) {
+-        if (withdrawTo != null && player.getBlockPos().equals(withdrawTo)) {
+-            withdrawSeenFrom.add(withdrawTo.asLong());
+-            withdrawTo = null;
+-        }
+-        if (withdrawTo == null || !hidden(player, eye, withdrawTo)) withdrawTo = lookForCover(player, eye);
+-        return withdrawTo;
+-    }
+-
+-    /** The rule's line, once a spell (F-25c4fh). */
+-    private void tellWorn(ServerPlayerEntity player, PortalRunSnapshot snapshot, String instead) {
+-        if (wornTold) return;
+-        wornTold = true;
+-        KindredMod.LOGGER.info("F-25c4fh: {} does not begin on the blaze: {} health, {} of it the fire's to take, armour {}, food {} and {} held; instead: {}",
+-                player.getName().getString(), String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()),
+-                String.format(java.util.Locale.ROOT, "%.1f", player.getHealth() - counted(player)), player.getArmor(), player.getHungerManager().getFoodLevel(),
+-                snapshot.edibleFood(), instead);
+-    }
+-
+     /**
+      * The health at which a hurt spell ends (F-25c6i3): well clear of the six it began under, so it does not flap, and more
+      * than a blaze takes in one exchange. Ended at ten, it came out from behind its cover and was given the blaze fight at
+@@ -11509,12 +11383,8 @@ final class PortalRunCampaign {
+      * back out into the fire (with n5a, 2 of 10 with nothing to eat).
+      */
+     private Optional<Task> coverFromBlaze(NativePlayerBody body, PortalRunSnapshot snapshot) {
+-        if (!hurtSpell(body.entity())) return Optional.empty();
+-        return worn ? healFirst(body, snapshot) : outOfBlazeFire(body, snapshot);
+-    }
+-
+-    private Optional<Task> outOfBlazeFire(NativePlayerBody body, PortalRunSnapshot snapshot) {
+         var player = body.entity();
++        if (!hurtSpell(player)) return Optional.empty();
+         double range = dev.kindred.core.route.Sight.HORIZONTAL_RADIUS;
+         var blaze = player.getServerWorld().getEntitiesByClass(net.minecraft.entity.mob.BlazeEntity.class,
+                         player.getBoundingBox().expand(range, range / 2, range), mob -> mob.isAlive() && player.canSee(mob)).stream()
+@@ -14406,13 +14276,7 @@ final class PortalRunCampaign {
+             // there is no way off from the mob in reach (F-27's first replay): in F-27's capture run Sol, its way off blocked,
+             // had the fight it was given broken off at once three times running while three zombies struck it.
+             // Nor one the goal gave as held from backing off (F-25c4dh7): broken off, it was only given again the next turn.
+-            if (!shielded && tooHurtToFight(player) && !heldToFight(player, true)) return "Badly hurt; break off the fight";
+-            // A blaze's fire still to come counted as taken (F-25c4fh): broken off a fireball sooner.
+-            if (!running.label().startsWith("Fight blaze")) return null;
+-            blazeFoughtAt = lastTick;
+-            // Not where healing first is ruled out: with nothing to get behind the fight was given again each tick and broken off.
+-            return !wornNotTillWell && lastTick >= wornNotBefore && BlazeWorn.breaksOff(counted(player), blazeInReach(player)) && finishable(player, 5.0) == null && !cornered(player)
+-                    && !heldToFight(player, true) ? "Badly hurt with the fire to come; break off the fight" : null;
++            return !shielded && tooHurtToFight(player) && !heldToFight(player, true) ? "Badly hurt; break off the fight" : null;
+         }
+         var hoglin = hoglinAfter(player);
+         if (hoglin != null && !outOfReach(player, hoglin) && !running.label().startsWith("Fight hoglin") && !running.label().startsWith("Fight zoglin")) {
+@@ -14437,10 +14301,6 @@ final class PortalRunCampaign {
+                     String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(inReach)));
+             return null;
+         }
+-        // Healing before it begins on a blaze (F-25c4fh), no other mob in reach: the step goes on, as it does under six health,
+-        // where threats() is empty. The walk out of the blaze's sight goes on whatever its distance; a rest only till it is struck.
+-        if (worn() && !creeper && inReach == null && BlazeWalkStop.blazeAway(running.label())
+-                && (running.label().startsWith(BlazeWalkStop.WITHDRAW) || !BlazeWorn.strikes(counted(player), blazeInReach(player), canHeal))) return null;
+         return FIGHT_BACK_FIRST;
+     }
+ 
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+index b69dd42d4..031c05069 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+@@ -581,13 +581,12 @@ final class StrongholdLeg {
+         // Stone bricks count as the stronghold only near where the eyes pointed, below ground.
+         boolean strongholdSeen = overworld(player) && estimate != null && campaign.knowledge().nearest(world, WorldKnowledge.Kind.STONE_BRICK, feet,
+                 b -> Math.hypot(b.getX() - estimate[0], b.getZ() - estimate[1]) < 160 && b.getY() < world.getSeaLevel()).isPresent();
+-        boolean hurt = campaign.hurtSpell(player);
+         return new StrongholdRunSnapshot(dim, inNether ? netherPortal != null : overworldPortal != null,
+                 p.edibleFood(), p.foodLevel(), p.swordTier(), p.pickaxeTier(), p.pickaxes(), armor, p.shields(), blocks, p.ironIngots(),
+                 rods, powder, pearls, eyes, inNether && fortress != null, inNether && inSight(player, BlazeEntity.class, 32) != null,
+                 inSight(player, EndermanEntity.class, 24) != null, stalled, flights.size(), estimate != null, near, strongholdSeen,
+-                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, hurt && !campaign.worn(), pickaxeStone, sticks,
+-                Math.max(weapon, p.swordTier()), p.foodPoints(), hurt && campaign.worn());
++                endPortal != null, 0, boats + (inBoat(player) ? 1 : 0), planks, logs, campaign.hurtSpell(player), pickaxeStone, sticks,
++                Math.max(weapon, p.swordTier()), p.foodPoints());
+     }
+ 
+     /** In a boat now: it has one, on the water. */
+diff --git a/companion-server-adapter/src/test/java/dev/kindred/fabric/BlazeWornTest.java b/companion-server-adapter/src/test/java/dev/kindred/fabric/BlazeWornTest.java
+deleted file mode 100644
+index af1124b4f..000000000
+--- a/companion-server-adapter/src/test/java/dev/kindred/fabric/BlazeWornTest.java
++++ /dev/null
+@@ -1,49 +0,0 @@
+-package dev.kindred.fabric;
+-
+-import org.junit.jupiter.api.Test;
+-
+-import static org.junit.jupiter.api.Assertions.assertEquals;
+-import static org.junit.jupiter.api.Assertions.assertFalse;
+-import static org.junit.jupiter.api.Assertions.assertTrue;
+-
+-/**
+- * In plain terms: checks when an AI player is too worn down to go for a blaze, with the fire still on it counted.
+- *
+- * Technical: {@link BlazeWorn} (F-25c4fh), by the fights it was drawn from.
+- */
+-class BlazeWornTest {
+-    @Test
+-    void theFireToComeCountsAsTaken() {
+-        assertEquals(6.9f, BlazeWorn.counted(9.9f, 60, false), 0.001f);
+-        assertEquals(6.9f, BlazeWorn.counted(9.9f, 41, false), 0.001f); // Rounded up.
+-        assertEquals(20f, BlazeWorn.counted(20f, -20, false), 0.001f); // Vanilla's fire ticks are below nought when not alight.
+-        assertEquals(9.9f, BlazeWorn.counted(9.9f, 60, true), 0.001f);
+-    }
+-
+-    @Test
+-    void underTwelveCountedItHealsFirst() {
+-        assertTrue(BlazeWorn.begins(6.9f, true, false, true, false));
+-        assertTrue(BlazeWorn.begins(11.9f, true, false, true, false));
+-        assertFalse(BlazeWorn.begins(12f, true, false, true, false));
+-        assertFalse(BlazeWorn.begins(6.9f, false, false, true, false), "no blaze in sight");
+-        assertFalse(BlazeWorn.begins(6.9f, true, false, true, true), "its fire takes nothing");
+-    }
+-
+-    @Test
+-    void oneInReachIsStruckUnlessItsFightWouldBeBrokenOff() {
+-        assertFalse(BlazeWorn.begins(6.9f, true, true, true, false));
+-        assertTrue(BlazeWorn.strikes(6.9f, true, true));
+-        assertTrue(BlazeWorn.begins(5.9f, true, true, true, false));
+-        assertFalse(BlazeWorn.strikes(5.9f, true, true));
+-        assertFalse(BlazeWorn.strikes(11f, false, true));
+-        assertFalse(BlazeWorn.strikes(11f, true, false), "it can't heal: out of its sight first");
+-        assertTrue(BlazeWorn.begins(11f, true, true, false, false));
+-    }
+-
+-    @Test
+-    void aFightIsBrokenOffUnderSixCountedWithNoneInReach() {
+-        assertTrue(BlazeWorn.breaksOff(5.9f, false));
+-        assertFalse(BlazeWorn.breaksOff(6f, false));
+-        assertFalse(BlazeWorn.breaksOff(5.9f, true));
+-    }
+-}

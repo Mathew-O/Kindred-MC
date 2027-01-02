@@ -1,0 +1,2 @@
+until grep -q "^exit" /tmp/claude-0/s/972100221791/scratchpad/runs/mgc.log 2>/dev/null; do sleep 5; done; grep -q "^exit 0" /tmp/claude-0/s/972100221791/scratchpad/runs/mgc.log || exit 1
+/tmp/claude-0/s/972100221791/scratchpad/wrun.sh /home/user/pn34d NativeLavaFirstGameTests,NativeAlightGoesOnGameTests,NativeBridgeGameTests,NativeFlameBetweenGameTests,NativeHazardEdgeGameTests,NativeLavafallEscapeGameTests n34mg 10

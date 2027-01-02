@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/972100221791/scratchpad; for t in "$@"; do echo "== $t $(tr '\n' ';' < $S/$t.txt)"; for f in $(ls $S/runs/$t[0-9]*.log | sort -V); do grep -a 'Lava footing (' $f | sed 's/.*Lava footing //' | cut -c1-${W:-330}; done; done

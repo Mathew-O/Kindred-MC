@@ -1,0 +1,2 @@
+/tmp/claude-0/s/972100221791/scratchpad/wrun.sh /home/user/pn42 NativeLavaFootingGameTests n42a 20 & /tmp/claude-0/s/972100221791/scratchpad/wrun.sh /home/user/pn42b NativeLavaFootingGameTests n42b 20 & wait
+/tmp/claude-0/s/972100221791/scratchpad/wrun.sh /home/user/pn42 NativeFightHopGameTests,NativeTossLengthGameTests,NativeKnockbackLavaGameTests,NativeLavaFirstGameTests,NativeLavaBlockGameTests,NativeMagmaCubeGameTests n42k 1

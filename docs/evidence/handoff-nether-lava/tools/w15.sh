@@ -1,0 +1,1 @@
+until grep -q DONE /tmp/claude-0/s/972100221791/scratchpad/c214k2r.txt 2>/dev/null && grep -q DONE /tmp/claude-0/s/972100221791/scratchpad/c214k3r.txt 2>/dev/null; do sleep 30; done; cat /tmp/claude-0/s/972100221791/scratchpad/c214k2r.txt /tmp/claude-0/s/972100221791/scratchpad/c214k3r.txt

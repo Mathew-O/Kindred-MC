@@ -1,0 +1,202 @@
+base 6927f5d808e9068a0aec32febfef0a2b727e7051
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeCrossingFloorGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeCrossingFloorGameTests.java
+new file mode 100644
+index 000000000..cf17a3e55
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeCrossingFloorGameTests.java
+@@ -0,0 +1,195 @@
++package dev.kindred.fabric;
++
++import dev.kindred.core.Actor;
++import dev.kindred.core.survival.SurvivalGoal;
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.block.Blocks;
++import net.minecraft.entity.EntityType;
++import net.minecraft.item.ItemStack;
++import net.minecraft.item.Items;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.TestContext;
++import net.minecraft.util.math.BlockPos;
++import net.minecraft.world.World;
++import org.apache.logging.log4j.LogManager;
++import org.apache.logging.log4j.core.LogEvent;
++import org.apache.logging.log4j.core.appender.AbstractAppender;
++import org.apache.logging.log4j.core.config.Property;
++
++import java.util.List;
++import java.util.Locale;
++import java.util.concurrent.CopyOnWriteArrayList;
++
++/**
++ * In plain terms: an AI player hurt and with nothing to eat does not step through its portal into the Nether; it climbs
++ * out by day and looks for food first. With food in its pack it goes through as before; and where it has looked by day and
++ * found nothing, it goes on through, as it always has.
++ *
++ * Technical: F-25c4ea1, from e40c11 404 Echo (main 97a9e8f7): at 6 to 12 health (hurt for the food floor, under its 12;
++ * not in a hurt spell), food 0, nothing held, by its portal at Y -52, at night, the floor was "not offered (hurt)" (659
++ * lines) and F-25c6j1's hold, with no step at night below ground, gave up on its idle clock ("no step toward food in 600
++ * ticks"); it went through at food 0 and died in the Fortress stage 2.5 minutes after.
++ *
++ * STAGED as {@code NativeHungryCrossingGameTests}' Forager: a lit portal in a chamber in stone under a grass surface at Y 12,
++ * the player's own stair up to the surface, a cow loose up top within 16 of the stair's top, the surface fenced round its
++ * edge only; the stronghold goal, the kit stocked for the Nether but for its food; the trip's own gathering given up before
++ * it begins (as Echo's: "nothing more for the Nether trip to be had here"). The cases:
++ * <ul>
++ * <li>Echo (the case): 8 health, food 0, saturation 0, nothing to eat; the clock at {@value #BEFORE_DAY} (night, about 2,000
++ * ticks before it ends: more than F-25c6j1's 600-tick idle clock, on which Echo's hold gave up at night; STAGED, so the
++ * night's branch runs without a whole night watched), then left to run. Fails if it
++ * goes through holding fewer than {@value #FLOOR} edible items, or dies; and fails if, by {@value #WATCH} ticks, it has not
++ * stood on the surface by day, or no step of a look for food (a hunt, or a walk "for animals") has been given.</li>
++ * <li>Control A, fed: 20 health, food 6, three bread held, by day ({@value #DAY}, held). Fails unless it goes through
++ * within {@value #WATCH} ticks.</li>
++ * <li>Control B, nothing to be had: 20 health, food 0, nothing held, by day (held), the same chamber and stair with no
++ * animal anywhere. Fails unless it goes through within {@value #WATCH} ticks: by day, with its look made and nothing found,
++ * it goes on, the exit F-25c4ea kept. Reported: whether the floor's line "its one look for animals ended" was said.</li>
++ * </ul>
++ * Reported, not asserted: the tick it crossed and its food and edible items then, the hold and floor lines, its steps.
++ */
++public final class NativeCrossingFloorGameTests implements FabricGameTest {
++    private static final int WATCH = 4800;
++    /** The food floor, as F-25c4ea sets it (three edible items); fixed here so main runs the same case. */
++    private static final int FLOOR = 3;
++    /**
++     * Night, with more of it left than F-25c6j1's idle clock (600 ticks; Echo's hold gave up on it at night): about 2,000
++     * ticks before it ends. Day.
++     */
++    private static final int BEFORE_DAY = 21400, DAY = 1000;
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingFloorEcho", tickLimit = WATCH + 600)
++    public void hurtAndUnfedByItsPortalAtNightItDoesNotGoThroughButLooksForFoodByDay(TestContext context) {
++        run(context, "Echofloor", Case.ECHO);
++    }
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingFloorFed", tickLimit = WATCH + 600)
++    public void withFoodInItsPackItGoesThroughAsBefore(TestContext context) {
++        run(context, "Fedfloor", Case.FED);
++    }
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "crossingFloorNone", tickLimit = WATCH + 600)
++    public void withNoFoodToBeHadAfterItsLookItGoesThrough(TestContext context) {
++        run(context, "Nonefloor", Case.NONE);
++    }
++
++    enum Case { ECHO, FED, NONE }
++
++    private static void run(TestContext context, String name, Case c) {
++        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
++        List<String> lines = new CopyOnWriteArrayList<>();
++        var appender = new AbstractAppender("crossingFloor" + name, null, null, true, Property.EMPTY_ARRAY) {
++            @Override public void append(LogEvent event) {
++                String line = event.getMessage().getFormattedMessage();
++                if (line.startsWith(name + " crossing held") || line.startsWith(name + " food floor") || line.startsWith(name + " steps through the portal")) {
++                    if (lines.size() < 400) lines.add(line);
++                }
++            }
++        };
++        var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
++        var root = logContext.getConfiguration().getRootLogger();
++        appender.start();
++        root.addAppender(appender, null, null);
++        logContext.updateLoggers();
++        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
++        int[] ticks = {0}, crossed = {-1}, atFood = {-1}, atEdible = {-1}, upByDay = {-1}, looked = {-1};
++        boolean[] logged = {false}, died = {false};
++        StringBuilder trail = new StringBuilder();
++        String[] last = {""};
++        boolean underground = true;
++        context.createTimedTaskRunner()
++                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
++                .createAndAdd(() -> f.runtime.createNative(f.source, name))
++                .createAndAdd(() -> f.established(context))
++                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
++                .createAndAdd(() -> {
++                    var world = context.getWorld();
++                    if (underground) {
++                        // The rock round its chamber: stone under a grass surface at Y 12 (as Forager's).
++                        int far = 21;
++                        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(-3, 0, -3)), context.getAbsolutePos(new BlockPos(far, 16, 14)));
++                        for (int x = -2; x <= far - 1; x++) for (int z = -2; z <= 13; z++) {
++                            for (int y = 1; y <= 11; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.STONE.getDefaultState());
++                            world.setBlockState(context.getAbsolutePos(new BlockPos(x, 12, z)), Blocks.GRASS_BLOCK.getDefaultState());
++                            for (int y = 13; y <= 16; y++) world.setBlockState(context.getAbsolutePos(new BlockPos(x, y, z)), Blocks.AIR.getDefaultState());
++                        }
++                    }
++                    NativeStrongholdGameTests.litPortal(context);
++                    world.setTimeOfDay(c == Case.ECHO ? BEFORE_DAY : DAY);
++                    if (underground) {
++                        // Its own stair from the chamber up to the surface, along z 7 eastward, three high, its top at (19, 13, 7).
++                        for (int k = 0; k <= 11; k++) for (int y = 2 + k; y <= 4 + k; y++) {
++                            world.setBlockState(context.getAbsolutePos(new BlockPos(8 + k, y, 7)), Blocks.AIR.getDefaultState());
++                        }
++                        for (int x = -2; x <= 20; x++) for (int z = -2; z <= 13; z++) {
++                            if (x == -2 || x == 20 || z == -2 || z == 13) {
++                                world.setBlockState(context.getAbsolutePos(new BlockPos(x, 13, z)), Blocks.OAK_FENCE.getDefaultState());
++                            }
++                        }
++                        if (c != Case.NONE) context.spawnEntity(EntityType.COW, new BlockPos(8, 13, 2)).setPersistent();
++                    }
++                    var player = f.player();
++                    BlockPos stand = context.getAbsolutePos(new BlockPos(3, 2, 7));
++                    player.refreshPositionAndAngles(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, 180, 0);
++                    player.getInventory().clear();
++                    NativeStrongholdGameTests.stockedForTheNether(player);
++                    player.getInventory().setStack(3, c == Case.FED ? new ItemStack(Items.BREAD, 3) : ItemStack.EMPTY);
++                    player.setHealth(c == Case.ECHO ? 8 : 20);
++                    player.getHungerManager().setFoodLevel(c == Case.FED ? 6 : 0);
++                    player.getHungerManager().setSaturationLevel(0);
++                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
++                    // STAGED: the trip's own gathering given up before it began, as e40c11 404 Echo's was.
++                    f.runtime.campaignForTest(f.id).followUps().end(dev.kindred.core.guide.Objective.NETHER_TRIP, player,
++                            "STAGED: the trip's gathering given up");
++                })
++                .createAndAdd(() -> {
++                    var player = f.player();
++                    var world = context.getWorld();
++                    if (c != Case.ECHO) world.setTimeOfDay(DAY);
++                    ticks[0]++;
++                    died[0] |= !player.isAlive();
++                    boolean overworld = player.getServerWorld().getRegistryKey() == World.OVERWORLD;
++                    String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
++                    if (!progress.equals(last[0]) && trail.length() < 1500) {
++                        last[0] = progress;
++                        trail.append(String.format(Locale.ROOT, " @%d %s (food %d, %.1f hp, Y %d, %s);", ticks[0], progress,
++                                player.getHungerManager().getFoodLevel(), player.getHealth(),
++                                player.getBlockY() - context.getAbsolutePos(BlockPos.ORIGIN).getY(), world.isNight() ? "night" : "day"));
++                    }
++                    if (looked[0] < 0 && (progress.contains("for animals") || progress.contains("Hunt") || progress.contains("hunt"))) looked[0] = ticks[0];
++                    if (upByDay[0] < 0 && overworld && !world.isNight()
++                            && player.getBlockY() - context.getAbsolutePos(BlockPos.ORIGIN).getY() >= 13) upByDay[0] = ticks[0];
++                    if (crossed[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) {
++                        crossed[0] = ticks[0];
++                        atFood[0] = player.getHungerManager().getFoodLevel();
++                        atEdible[0] = NativeFoodFloorGameTests.edible(player);
++                    }
++                    boolean done = c == Case.ECHO ? ticks[0] >= WATCH || died[0] || crossed[0] >= 0 && atEdible[0] < FLOOR
++                            : crossed[0] >= 0 || ticks[0] >= WATCH || died[0];
++                    context.assertTrue(done, "Watching: " + ticks[0]);
++                })
++                .createAndAdd(() -> {
++                    String report = String.format(Locale.ROOT, "crossed at %d (food %d, %d edible), died %s, up by day at %d, first look at %d; lines %d: %s; its steps:%s",
++                            crossed[0], atFood[0], atEdible[0], died[0], upByDay[0], looked[0], lines.size(),
++                            lines.stream().limit(6).toList(), trail);
++                    if (!logged[0]) {
++                        logged[0] = true;
++                        KindredMod.LOGGER.info("Crossing floor ({}): {}", name, report);
++                    }
++                    context.assertTrue(!died[0], "Alive: " + report);
++                    switch (c) {
++                        case ECHO -> {
++                            context.assertTrue(crossed[0] < 0 || atEdible[0] >= FLOOR, "Not through holding fewer than " + FLOOR + " edible: " + report);
++                            context.assertTrue(upByDay[0] >= 0, "On the surface by day within " + WATCH + ": " + report);
++                            context.assertTrue(looked[0] >= 0, "A look for food given: " + report);
++                        }
++                        case FED -> context.assertTrue(crossed[0] >= 0, "Through within " + WATCH + ": " + report);
++                        case NONE -> context.assertTrue(crossed[0] >= 0, "Through within " + WATCH + ": " + report
++                                + "; its one look ended: " + lines.stream().anyMatch(l -> l.contains("its one look for animals ended")));
++                    }
++                    f.runtime.stop();
++                })
++                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
++                .completeIfSuccessful();
++    }
++}

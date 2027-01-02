@@ -1,0 +1,1 @@
+until grep -q DONE /tmp/claude-0/s/972100221791/scratchpad/n27up27.txt 2>/dev/null && grep -q DONE /tmp/claude-0/s/972100221791/scratchpad/n27up27m.txt 2>/dev/null; do sleep 15; done; for d in p27 p27m; do echo == $d; grep -ah 'Magma corner (' /tmp/claude-0/s/972100221791/scratchpad/runs/n27u$d[1-3].log | cut -c40-330 | sort; done

@@ -1,0 +1,19 @@
+base e511f40218015d17eac4b30e2cd45cff99524bae
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeGoToSkill.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeGoToSkill.java
+index f67358dd1..6d7d8effa 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeGoToSkill.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeGoToSkill.java
+@@ -415,6 +415,13 @@ final class NativeGoToSkill implements SkillBody {
+             return Step.blocked("Route to " + target.toShortString() + " is under water, further than its breath", true);
+         }
+         Vec3d pos = player.getPos();
++        if (ticks <= 60) {
++            var tmp = new StringBuilder();
++            for (int k = Math.max(0, index - 1); k < Math.min(path.size(), index + 6); k++) tmp.append(k).append(':').append(path.get(k).toShortString()).append(" | ");
++            KindredMod.LOGGER.info("TMPW {} t{} at {} v {} ground {} hc {} lava {} yaw {} sneak {} sprint {} i{} {}", player.getName().getString(), ticks, String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f", pos.x, pos.y, pos.z),
++                    String.format(java.util.Locale.ROOT, "%.3f %.3f %.3f", player.getVelocity().x, player.getVelocity().y, player.getVelocity().z), player.isOnGround(), player.horizontalCollision, player.isInLava(), Math.round(player.getYaw()),
++                    player.isSneaking(), player.isSprinting(), index, tmp);
++        }
+         // With corners rounded, the nearest of the next few waypoints on this level is where the route has got to.
+         int nearest = index;
+         double nearestDistance = flat(pos, path.get(index));

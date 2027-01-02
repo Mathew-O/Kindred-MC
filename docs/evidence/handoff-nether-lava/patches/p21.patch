@@ -1,0 +1,40 @@
+base 39d90ee220c966162736dd68a7af3bd1f012017f
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLastColumnGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLastColumnGameTests.java
+new file mode 100644
+index 000000000..cf68958c4
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLastColumnGameTests.java
+@@ -0,0 +1,33 @@
++package dev.kindred.fabric;
++
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.TestContext;
++import net.minecraft.util.math.BlockPos;
++import net.minecraft.util.math.Vec3d;
++
++/**
++ * In plain terms: a walk that ends with a step up onto a column one block wide, a shaft right behind it, ends on the column.
++ *
++ * Technical: F-25c6n21. The walk pushed on at full through the hop and was over the column's far edge before it could stop. STAGED: the walk
++ * alone, {@link NativeLavaSideWalkGameTests#run}, on the recorded ground of e40's (run 51928218500) 606 Kindred, who fell so twice at -4, 79, -35,
++ * and 101 Echo, at -93, 74, -74: natural blocks only, what players had set and mushrooms taken out, bedrock round it. The last step is one down
++ * and one up, as theirs. Passes when the walk has ended and the player stands in its last cell.
++ */
++public final class NativeLastColumnGameTests implements FabricGameTest {
++    private static final int LIMIT = 1500;
++
++    @GameTest(templateName = "kindred_gametest:lastcolumn-606", batchId = "lastColumnShaft", tickLimit = LIMIT)
++    public void upOntoAColumnByAShaftItStops(TestContext context) { onto(context, "Shaftcolumn", new BlockPos(12, 18, 6), new BlockPos(8, 18, 7)); }
++
++    @GameTest(templateName = "kindred_gametest:lastcolumn-101", batchId = "lastColumnLava", tickLimit = LIMIT)
++    public void upOntoAColumnByALavaPitItStops(TestContext context) { onto(context, "Lavacolumn", new BlockPos(14, 14, 8), new BlockPos(11, 14, 9)); }
++
++    private static void onto(TestContext context, String name, BlockPos from, BlockPos to) {
++        BlockPos cell = context.getAbsolutePos(to);
++        NativeLavaSideWalkGameTests.run(context, name, from, to, "0.4", false, walked -> {
++            Vec3d at = walked.at();
++            return walked.ended() && Math.abs(at.y - cell.getY()) < 0.1 && Math.abs(at.x - cell.getX() - 0.5) < 0.8 && Math.abs(at.z - cell.getZ() - 0.5) < 0.8;
++        });
++    }
++}

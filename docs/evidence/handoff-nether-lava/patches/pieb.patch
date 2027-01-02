@@ -1,0 +1,512 @@
+base 3e5bfac107a55a3358e403c8889cc16328cf7f84
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeAlightGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeAlightGameTests.java
+new file mode 100644
+index 000000000..a19cec770
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeAlightGameTests.java
+@@ -0,0 +1,197 @@
++package dev.kindred.fabric;
++
++import dev.kindred.core.Actor;
++import dev.kindred.core.survival.SurvivalGoal;
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.block.Blocks;
++import net.minecraft.entity.EntityType;
++import net.minecraft.entity.EquipmentSlot;
++import net.minecraft.entity.mob.BlazeEntity;
++import net.minecraft.item.ItemStack;
++import net.minecraft.item.Items;
++import net.minecraft.registry.tag.BlockTags;
++import net.minecraft.server.world.ServerWorld;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.GameTestException;
++import net.minecraft.test.TestContext;
++import net.minecraft.util.math.BlockPos;
++import net.minecraft.world.World;
++import org.apache.logging.log4j.LogManager;
++import org.apache.logging.log4j.core.LogEvent;
++import org.apache.logging.log4j.core.appender.AbstractAppender;
++import org.apache.logging.log4j.core.config.Property;
++
++import java.util.List;
++import java.util.Locale;
++import java.util.concurrent.CopyOnWriteArrayList;
++
++/**
++ * In plain terms: an AI player set alight and badly hurt by a blaze goes on getting itself out of the blaze's fire, behind a block or
++ * round a corner, rather than have each step called off because it burns. With real fire at its feet it still gets out of that first.
++ *
++ * Technical: F-25c6i3e. The hazard interrupt calls a step off each tick the player is alight; a step aside puts out nothing, so it was
++ * given the same step again, and stood in the open meanwhile. In seven of the thirteen blaze deaths of the third fortress batch that
++ * was 3 to 54 times in the last eight seconds: its rest or hold behind cover in four, its walk out of the blaze's sight in three.
++ * The cover case is MODES's (claude/movement-1221-alight-cover), judged now by what becomes of the player.
++ *
++ * STAGED: the crossing on its own End goal; the hall built before it set out, where it comes out, sealed in bedrock, kept and put back;
++ * as it comes out, nothing to eat, alight for {@value #FIRE} ticks (what a blaze's fireball sets), a blaze three up with its AI on, set
++ * on it with {@code setTarget}. What calls its steps off is the runtime's own interrupt.
++ * <ul>
++ * <li>Alightcover: {@link NativeBlazeHurtGameTests}'s hall, no ground out of the blaze's sight; 8.5 health, the blaze 10 east.</li>
++ * <li>Alightleave: {@link NativeBlazeWithdrawGameTests}'s hall, 6 health, the corner of its passage 8 steps off, the blaze 18 east of it.</li>
++ * <li>Alightfeet, the guard: as Alightleave, 20 health, a fire that lasts in the cell it stands in.</li>
++ * </ul>
++ * Asserted (the criteria, committed before any counted run):
++ * <ul>
++ * <li>Alightcover, Alightleave: alive at {@value #WATCH} ticks, out of the blaze's sight then, and none of those steps called off for
++ * the hazard on a tick it was alight and nothing worse. Main fails at least 7 of 10, the change passes 40 of 40.</li>
++ * <li>Alightfeet: its body out of that fire within {@value #OUT_BY} ticks, and alive at {@value #WATCH}. Main passes at least 9 of 10,
++ * the change 40 of 40.</li>
++ * </ul>
++ * Reported: the steps called off so, the health it was at when the first was, when it was first out of the blaze's sight, its health at the end.
++ */
++public final class NativeBlazeAlightGameTests implements FabricGameTest {
++    static final int FIRE = 100, WATCH = 200, OUT_BY = 20, SETTLE = 10;
++    /** From the withdraw hall's middle to where its own portal stands, and to where the player is set. */
++    private static final int PORTAL_X = -16, PORTAL_Z = -7, START_X = -8;
++
++    private enum Kind { COVER, LEAVE, FEET }
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeAlightCover", tickLimit = 3400)
++    public void alightAndBadlyHurtItStaysBehindItsCover(TestContext context) { run(context, "Alightcover", Kind.COVER); }
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeAlightLeave", tickLimit = 3400)
++    public void alightAndBadlyHurtItWalksOutOfTheBlazesSight(TestContext context) { run(context, "Alightleave", Kind.LEAVE); }
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeAlightFeet", tickLimit = 3400)
++    public void withFireAtItsFeetItGetsOutOfThatFirst(TestContext context) { run(context, "Alightfeet", Kind.FEET); }
++
++    private static void run(TestContext context, String name, Kind kind) {
++        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
++        List<String> lines = new CopyOnWriteArrayList<>();
++        // Its steps against the blaze called off by the hazard while it was alight and nothing worse, and its health at the first.
++        int[] cancelled = {0};
++        float[] healthAtFirst = {-1};
++        boolean[] watching = {false};
++        var appender = new AbstractAppender("blazeAlight-" + name, null, null, true, Property.EMPTY_ARRAY) {
++            @Override public void append(LogEvent event) {
++                String line = event.getMessage().getFormattedMessage();
++                if (!watching[0] || !line.startsWith(name + " ")) return;
++                if (line.startsWith(name + " goal at ") || line.startsWith(name + " died at ") || line.contains("(F-25c6i3e)")) lines.add(line);
++                int at = line.lastIndexOf('[');
++                if (at < 0 || !line.contains(" CANCELLED: Hazard") || !PlayerRuntime.alightOnly(f.player())) return;
++                String label = line.substring(at + 1);
++                if (!List.of("Take cover from blaze", "Keep behind cover", "Rest behind cover", "Out of the blaze's sight", "Withdraw out of").stream().anyMatch(label::startsWith)) return;
++                if (cancelled[0]++ == 0) healthAtFirst[0] = f.player().getHealth();
++            }
++        };
++        var logContext = (org.apache.logging.log4j.core.LoggerContext) LogManager.getContext(false);
++        var root = logContext.getConfiguration().getRootLogger();
++        appender.start();
++        root.addAppender(appender, null, null);
++        logContext.updateLoggers();
++        FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
++        // p: where it comes out, by its own portal; c: the hall's middle; s: where it is set.
++        BlockPos[] p = new BlockPos[1], c = new BlockPos[1], s = new BlockPos[1];
++        BlazeEntity[] blaze = new BlazeEntity[1];
++        long[] set = {-1}, arrived = {-1}, outAt = {-1}, clearAt = {-1};
++        boolean[] died = {false};
++        String[] verdict = {null};
++        context.createTimedTaskRunner()
++                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
++                .createAndAdd(() -> f.runtime.createNative(f.source, name))
++                .createAndAdd(() -> f.established(context))
++                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
++                .createAndAdd(() -> {
++                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
++                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
++                    p[0] = NativeFortressWalkGameTests.standFor(lit);
++                    c[0] = kind == Kind.COVER ? p[0] : p[0].add(-PORTAL_X, 0, -PORTAL_Z);
++                    s[0] = kind == Kind.COVER ? c[0] : c[0].add(START_X, 0, 0);
++                    FixtureGround.keep(context, nether, c[0].add(-19, -4, -10), c[0].add(17, 10, 10));
++                    hall(nether, c[0], kind, true);
++                    NativeFortressWalkGameTests.portal(context, nether, p[0]);
++                    BlockPos built = c[0];
++                    FixtureGround.whenDone(context, () -> hall(nether, built, kind, false));
++                    context.getWorld().setTimeOfDay(1000);
++                    var player = f.player();
++                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
++                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
++                    NativeStrongholdGameTests.stockedForTheNether(player);
++                    player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
++                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
++                })
++                .createAndAdd(() -> {
++                    context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
++                            "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
++                    arrived[0] = context.getTick();
++                })
++                .createAndAdd(() -> { if (context.getTick() - arrived[0] < SETTLE) throw new GameTestException("Coming out"); })
++                .createAndAdd(() -> {
++                    var player = f.player();
++                    ServerWorld nether = player.getServerWorld();
++                    context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the hall at " + p[0]);
++                    hall(nether, c[0], kind, true);
++                    if (kind != Kind.COVER) NativeFortressWalkGameTests.portal(context, nether, p[0]);
++                    if (kind == Kind.FEET) {
++                        nether.setBlockState(s[0].down(), Blocks.NETHERRACK.getDefaultState());
++                        nether.setBlockState(s[0], Blocks.FIRE.getDefaultState());
++                    }
++                    player.refreshPositionAndAngles(s[0].getX() + 0.5, s[0].getY(), s[0].getZ() + 0.5, -90, 0);
++                    player.fallDistance = 0;
++                    player.setHealth(kind == Kind.COVER ? 8.5f : kind == Kind.LEAVE ? 6 : 20);
++                    player.getHungerManager().setFoodLevel(kind == Kind.COVER ? 6 : 16);
++                    player.getHungerManager().setSaturationLevel(0);
++                    var inventory = player.getInventory();
++                    for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
++                    player.setFireTicks(FIRE);
++                    var mob = new BlazeEntity(EntityType.BLAZE, nether);
++                    mob.refreshPositionAndAngles(c[0].getX() + 10.5, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
++                    mob.setPersistent();
++                    context.assertTrue(nether.spawnEntity(mob), "Blaze set");
++                    mob.setTarget(player); // STAGED: set on the player.
++                    blaze[0] = mob;
++                    set[0] = context.getTick();
++                    watching[0] = true;
++                })
++                .createAndAdd(() -> {
++                    // Judged once, on the tick the watch ends: a failed step is asked again each tick while the game goes on.
++                    if (verdict[0] == null) {
++                        var player = f.player();
++                        long t = context.getTick() - set[0];
++                        if (player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "))) died[0] = true;
++                        var mob = blaze[0];
++                        boolean seen = !died[0] && mob.isAlive() && player.getServerWorld() == mob.getWorld() && NativeBlazeWithdrawGameTests.seen(mob, player);
++                        if (outAt[0] < 0 && !died[0] && !seen) outAt[0] = t;
++                        boolean inFire = !died[0] && BlockPos.stream(player.getBoundingBox().contract(1.0E-5)).anyMatch(cell -> player.getServerWorld().getBlockState(cell).isIn(BlockTags.FIRE));
++                        if (clearAt[0] < 0 && !died[0] && !inFire && t > 0) clearAt[0] = t;
++                        if (!died[0] && t < WATCH) throw new GameTestException("Watching: " + t);
++                        watching[0] = false;
++                        String steps = String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList());
++                        String counts = String.format(Locale.ROOT, "%s, %d ticks in: died %s; health %.1f; %d step(s) called off for its burning, the first at %.1f health; first out of the "
++                                        + "blaze's sight at %d, in it now %s; out of the fire's cell at %d; in %s; %d F-25c6i3e line(s)", name, t, died[0], player.getHealth(), cancelled[0],
++                                healthAtFirst[0], outAt[0], seen, clearAt[0], player.getServerWorld().getRegistryKey().getValue().getPath(),
++                                lines.stream().filter(l -> l.contains("(F-25c6i3e)")).count());
++                        KindredMod.LOGGER.info("Blaze-alight fixture: {}; its steps: {}", counts, GameTestMessages.cap(steps));
++                        String failure = died[0] ? "Died"
++                                : kind == Kind.FEET ? clearAt[0] < 0 || clearAt[0] > OUT_BY ? "Not out of the fire within " + OUT_BY + " ticks" : ""
++                                : cancelled[0] > 0 ? "A step called off for its burning"
++                                : seen ? "In the blaze's sight at the end" : "";
++                        verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + counts + "; its steps: " + steps);
++                    }
++                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
++                    if (blaze[0].isAlive()) blaze[0].discard();
++                    f.runtime.stop();
++                })
++                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
++                .completeIfSuccessful();
++    }
++
++    /** The withdraw case's hall with its passage, or for the cover case the same with the passage bricked up: no ground out of the blaze's sight. */
++    private static void hall(ServerWorld world, BlockPos middle, Kind kind, boolean build) {
++        NativeBlazeWithdrawGameTests.hall(world, middle, build);
++        if (!build || kind != Kind.COVER) return;
++        for (BlockPos at : BlockPos.iterate(middle.add(-17, 0, -8), middle.add(-11, 2, 1))) world.setBlockState(at, Blocks.NETHER_BRICKS.getDefaultState());
++    }
++}
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLavaSideWalkGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLavaSideWalkGameTests.java
+index 3ae3d7c69..1fb0ce081 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLavaSideWalkGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLavaSideWalkGameTests.java
+@@ -54,7 +54,7 @@ import java.util.Set;
+  * </ul>
+  */
+ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
+-    private static final int WATCH = 600;
++    static final int WATCH = 600;
+ 
+     private static BlockPos at303(int x, int y, int z) { return new BlockPos(x - 85, y - 58, z + 115); }
+ 
+@@ -62,7 +62,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
+ 
+     /** What a walk came to: where it was at its best, whether it had ended, and touched lava. */
+ 
+-    private record Walked(Vec3d at, double leastZ, boolean ended, boolean lava, int ticks) { }
++    record Walked(Vec3d at, double leastZ, boolean ended, boolean lava, int ticks, int rises) { }
+ 
+     @GameTest(templateName = "kindred_gametest:lavafall-303", batchId = "lavaSideFall", tickLimit = WATCH + 900)
+     public void turningIntoAGapBesideALavafallItGoesThrough(TestContext context) {
+@@ -82,7 +82,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
+     }
+ 
+     /** The pool's corner in the wide plot; the ways lie on its surface, {@link #Y}. */
+-    private static final int X = 30, Z = 30, Y = 4;
++    static final int X = 30, Z = 30, Y = 4;
+ 
+     @GameTest(templateName = FixtureGround.WIDE, batchId = "lavaSideDetour", tickLimit = WATCH + 900)
+     public void aJumpItCannotMakeSafelyItGoesRoundByLand(TestContext context) {
+@@ -110,7 +110,7 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
+     }
+ 
+     /** What stands at a place in the pool: lava (or a dry drop), the way, a dry hole three deep to jump, a wall three high by one, packed ice in the way. */
+-    private static final int WAY = 1, HOLE = 2, WALL = 3, ICE = 4;
++    static final int WAY = 1, HOLE = 2, WALL = 3, ICE = 4;
+ 
+     /**
+      * A pad, a dry hole two long east of it, a block of packed ice with lava straight on past it, and from that block a way one wide
+@@ -145,10 +145,10 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
+         run(context, name, new BlockPos(X + 2, Y + 1, Z + 7), to, "0.6", false, walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at) < 1.5);
+     }
+ 
+-    private interface Way { int at(int x, int z); }
++    interface Way { int at(int x, int z); }
+ 
+     /** A pool walled round, 32 by 20, of lava or three deep and dry, and {@code way} in it, level with its surface. */
+-    private static void pool(TestContext context, boolean lava, Way way) {
++    static void pool(TestContext context, boolean lava, Way way) {
+         FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(X - 3, 0, Z - 3)), context.getAbsolutePos(new BlockPos(X + 30, Y + 5, Z + 18)));
+         for (int x = -3; x <= 30; x++) for (int z = -3; z <= 18; z++) for (int y = 0; y <= Y + 5; y++) {
+             boolean wall = x == -3 || x == 30 || z == -3 || z == 18;
+@@ -159,13 +159,14 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
+         }
+     }
+ 
+-    private interface Done { boolean of(Walked walked); }
++    interface Done { boolean of(Walked walked); }
+ 
+-    private static void run(TestContext context, String name, BlockPos start, BlockPos goal, String range, boolean partial, Done pass) {
++    static void run(TestContext context, String name, BlockPos start, BlockPos goal, String range, boolean partial, Done pass) {
+         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+         BlockPos from = context.getAbsolutePos(start), to = context.getAbsolutePos(goal);
+         Walked[] walked = {null};
+-        int[] tick = {0}, waiting = {0};
++        int[] tick = {0}, waiting = {0}, rises = {0};
++        double[] was = {Double.NaN};
+         double[] least = {Double.MAX_VALUE};
+         boolean[] logged = {false}, cut = {!name.equals("Interrupted")};
+         // Where it takes off from on 303, a block round its middle: cut off there, still or slowing, once.
+@@ -204,17 +205,19 @@ public final class NativeLavaSideWalkGameTests implements FabricGameTest {
+                         tick[0]++;
+                         boolean lava = player.isInLava() || !player.isAlive();
+                         least[0] = Math.min(least[0], player.getZ());
++                        if (player.getY() - was[0] > 0.3) rises[0]++;
++                        was[0] = player.getY();
+                         String state = f.runtime.nativeTaskForTest(f.id)[1];
+                         boolean ended = tick[0] > 5 && player.isOnGround() && (state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state));
+                         if (trail.length() < 1500) trail.append(String.format(Locale.ROOT, "%.2f,%.2f,%.2f%s ", player.getX() - from.getX(), player.getY() - from.getY(), player.getZ() - from.getZ(), player.isSprinting() ? "s" : ""));
+-                        var now = new Walked(player.getPos(), least[0], ended, lava, tick[0]);
++                        var now = new Walked(player.getPos(), least[0], ended, lava, tick[0], rises[0]);
+                         if (lava || ended || tick[0] >= WATCH || pass.of(now)) walked[0] = now;
+                     }
+                     context.assertTrue(walked[0] != null, "Walking: " + tick[0]);
+                 })
+                 .createAndAdd(() -> {
+                     boolean passed = !walked[0].lava && pass.of(walked[0]);
+-                    String said = String.format(Locale.ROOT, "passed %s, lava %s, ended %s, %d ticks, at %.2f, %.2f, %.2f from its start", passed, walked[0].lava, walked[0].ended, walked[0].ticks,
++                    String said = String.format(Locale.ROOT, "passed %s, lava %s, ended %s, %d ticks, %d rises, at %.2f, %.2f, %.2f from its start", passed, walked[0].lava, walked[0].ended, walked[0].ticks, walked[0].rises,
+                             walked[0].at.x - from.getX(), walked[0].at.y - from.getY(), walked[0].at.z - from.getZ());
+                     if (!logged[0]) {
+                         logged[0] = true;
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeShore707GameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeShore707GameTests.java
+new file mode 100644
+index 000000000..583835887
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeShore707GameTests.java
+@@ -0,0 +1,89 @@
++package dev.kindred.fabric;
++
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.entity.EquipmentSlot;
++import net.minecraft.item.ItemStack;
++import net.minecraft.item.Items;
++import net.minecraft.registry.Registries;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.TestContext;
++import net.minecraft.util.math.BlockPos;
++import net.minecraft.util.math.Vec3d;
++
++import java.util.Locale;
++import java.util.Map;
++import java.util.Set;
++
++/**
++ * In plain terms: where an AI player twice walked down to a lava shore and died in it, does it still go in?
++ *
++ * Technical: F-25c6n11a, a question and not a case for CI. STAGED on the ground of a death kept by its replay (seed 707, build 375d9a5f, Sol
++ * at 36, 30, 5, tick 13309), 33 by 17 by 33, its blocks as they were then, a shell of bedrock at its sides and foot. The walk alone, with no
++ * plan running: "Explore east for a fortress" as that log has it, from 38, 37, 9, the
++ * highest place of that walk the kept ground holds, to 34, 32, 6. In both deaths one walk was under way from about 10, 34, 6 to the end, and its
++ * target is the stand 24 east of where it was given, which on this ground is that one. As in the log: food 18, the iron
++ * chestplate, a shield, a stone pickaxe, food in the bag. Not as recorded: overworld, day, no mobs. It says whether it touched lava, whether it
++ * died, and the block it last stood on before; never fails for either.
++ */
++public final class NativeShore707GameTests implements FabricGameTest {
++    static final int WATCH = 900;
++
++    private static BlockPos at(int x, int y, int z) { return new BlockPos(x - 20, y - 21, z + 11); }
++
++    @GameTest(templateName = "kindred_gametest:soulshore-707", batchId = "shore707", tickLimit = WATCH + 900)
++    public void downToTheShoreOf707(TestContext context) {
++        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
++        BlockPos from = context.getAbsolutePos(at(38, 37, 9)), to = context.getAbsolutePos(at(34, 32, 6));
++        BlockPos zero = context.getAbsolutePos(at(0, 0, 0));
++        int[] tick = {0}, touched = {-1}, quiet = {0};
++        String[] stood = {"nothing"}, steppedOff = {"-"}, said = {null};
++        context.createTimedTaskRunner()
++                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
++                .createAndAdd(() -> f.runtime.createNative(f.source, "Shoreman"))
++                .createAndAdd(() -> f.established(context))
++                .createAndAdd(() -> {
++                    var player = f.player();
++                    context.getWorld().setTimeOfDay(1000);
++                    player.refreshPositionAndAngles(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, -90, 0);
++                    player.setVelocity(Vec3d.ZERO);
++                    player.getInventory().clear();
++                    player.getInventory().setStack(0, new ItemStack(Items.STONE_PICKAXE));
++                    player.getInventory().setStack(9, new ItemStack(Items.BREAD, 30));
++                    player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
++                    player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
++                    player.setHealth(20);
++                    player.getHungerManager().setFoodLevel(18);
++                    player.getHungerManager().setSaturationLevel(0);
++                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
++                })
++                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
++                .createAndAdd(() -> f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", Map.of("x", String.valueOf(to.getX()), "y", String.valueOf(to.getY()),
++                        "z", String.valueOf(to.getZ()), "range", "2", "partial", "true")))
++                .createAndAdd(() -> {
++                    if (said[0] != null) return;
++                    var player = f.player();
++                    tick[0]++;
++                    boolean dead = !player.isAlive() || player.getHealth() <= 0;
++                    if (touched[0] < 0 && player.isOnGround() && !player.isInLava()) {
++                        var on = player.getSteppingPos();
++                        stood[0] = Registries.BLOCK.getId(player.getServerWorld().getBlockState(on).getBlock()).getPath() + " at " + on.subtract(zero).toShortString();
++                    }
++                    if (touched[0] < 0 && (player.isInLava() || dead)) {
++                        touched[0] = tick[0];
++                        var pos = player.getPos();
++                        steppedOff[0] = String.format(Locale.ROOT, "%s, in at %.1f, %.1f, %.1f", stood[0], pos.x - zero.getX(), pos.y - zero.getY(), pos.z - zero.getZ());
++                    }
++                    String state = f.runtime.nativeTaskForTest(f.id)[1];
++                    boolean over = state == null || Set.of("COMPLETED", "BLOCKED", "CANCELLED").contains(state);
++                    quiet[0] = tick[0] > 5 && over && player.isOnGround() && !player.isInLava() && !player.isOnFire() ? quiet[0] + 1 : 0;
++                    context.assertTrue(dead || quiet[0] >= 20 || tick[0] >= WATCH, "Walking: " + tick[0]);
++                    var end = player.getPos();
++                    said[0] = String.format(Locale.ROOT, "died %s; touched lava %s; stepped off %s; ended at %.1f, %.1f, %.1f, %d ticks, last stood on %s", dead,
++                            touched[0] < 0 ? "never" : "at tick " + touched[0], steppedOff[0], end.x - zero.getX(), end.y - zero.getY(), end.z - zero.getZ(), tick[0], stood[0]);
++                    KindredMod.LOGGER.info("Shore 707: {}", said[0]);
++                })
++                .createAndAdd(() -> f.runtime.stop())
++                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
++                .completeIfSuccessful();
++    }
++}
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeSoulShoreWalkGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeSoulShoreWalkGameTests.java
+new file mode 100644
+index 000000000..3209eb5e1
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeSoulShoreWalkGameTests.java
+@@ -0,0 +1,81 @@
++package dev.kindred.fabric;
++
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.block.Blocks;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.TestContext;
++import net.minecraft.util.math.BlockPos;
++import net.minecraft.util.math.Vec3d;
++
++import static dev.kindred.fabric.NativeLavaSideWalkGameTests.WATCH;
++import static dev.kindred.fabric.NativeLavaSideWalkGameTests.WAY;
++import static dev.kindred.fabric.NativeLavaSideWalkGameTests.X;
++import static dev.kindred.fabric.NativeLavaSideWalkGameTests.Y;
++import static dev.kindred.fabric.NativeLavaSideWalkGameTests.Z;
++
++/**
++ * In plain terms: an AI player walking on soul sand by the lava sea keeps out of the lava, walks on it rather than jump all
++ * along it, and does not hop as it steps down beside lava.
++ *
++ * Technical: F-25c6n11, stacked on F-25c6n9. A body on soul sand stands at 0.875 and a lava source fills its cell to 0.889, so its side over
++ * lava level with the floor is in it; the route asked only for lava beside the body's own cell. And {@code NativeGoToSkill.steer} took
++ * every next cell on soul sand for a step up.
++ *
++ * STAGED on ground cut from e40c12r's kept worlds, every block as it was at the run's end, players' own among them; the lava on the lowest layer
++ * kept for the sea below, a shell of bedrock:
++ * <ul>
++ * <li>Shorewest, Shorenear, seed 20261030, where Kindred died at -34, 31, 46: a walk west along the shore, from -32, 32, 50 and from -33, 32, 47.</li>
++ * <li>Stepdown, seed 606, where Echo died at 58, 87, 37: a walk east from 56, 89, 38, down two steps with lava past them.</li>
++ * </ul>
++ * STAGED on flat ground, 25 by 7: Shoreoff, soul sand with lava level with it all round, begun in the cell beside the lava; Soulflat and
++ * Stoneflat, soul sand and stone over a dry drop.
++ *
++ * Not as recorded: overworld, day, no mobs, full health and food, the walk alone with no plan running.
++ *
++ * Criteria, fixed before any counted run, over {@value NativeLavaSideWalkGameTests#WATCH} ticks at most; none may touch lava. "Without" is F-25c6n9's code:
++ * <ul>
++ * <li>Shorewest, Shorenear: the walk ends of itself. Kept if at least 7 of 10 fail without; the change at least 19 of 20.</li>
++ * <li>Shoreoff: at the ground's middle. The change at least 19 of 20; the count without reported.</li>
++ * <li>Stepdown: the walk ends of itself and it never rises off the ground. The change at least 19 of 20; without reported. It tests the
++ * hop, not a death.</li>
++ * <li>Soulflat, Stoneflat: at the far end; the change at least 19 of 20, none longer than the slowest without and a tenth.</li>
++ * </ul>
++ */
++public final class NativeSoulShoreWalkGameTests implements FabricGameTest {
++    private static BlockPos at2026(int x, int y, int z) { return new BlockPos(x + 48, y - 26, z - 29); }
++
++    private static BlockPos at606(int x, int y, int z) { return new BlockPos(x - 45, y - 80, z - 25); }
++
++    @GameTest(templateName = "kindred_gametest:soulshore-20261030", batchId = "soulShoreWest", tickLimit = WATCH + 900)
++    public void westAlongASoulSandShoreItKeepsOutOfTheLava(TestContext context) {
++        NativeLavaSideWalkGameTests.run(context, "Shorewest", at2026(-32, 32, 50), at2026(-44, 32, 46), "2", true, NativeLavaSideWalkGameTests.Walked::ended);
++    }
++
++    @GameTest(templateName = "kindred_gametest:soulshore-20261030", batchId = "soulShoreNear", tickLimit = WATCH + 900)
++    public void fromBesideTheLavaAlongThatShoreItKeepsOutOfIt(TestContext context) {
++        NativeLavaSideWalkGameTests.run(context, "Shorenear", at2026(-33, 32, 47), at2026(-44, 32, 44), "2", true, NativeLavaSideWalkGameTests.Walked::ended);
++    }
++
++    @GameTest(templateName = "kindred_gametest:lavastep-606", batchId = "soulStepDown", tickLimit = WATCH + 900)
++    public void downTwoStepsBesideLavaItDoesNotHop(TestContext context) {
++        NativeLavaSideWalkGameTests.run(context, "Stepdown", at606(56, 89, 38), at606(63, 88, 35), "2", true, walked -> walked.ended() && walked.rises() == 0);
++    }
++
++    @GameTest(templateName = FixtureGround.WIDE, batchId = "soulShoreOff", tickLimit = WATCH + 900)
++    public void begunBesideTheLavaItGetsOffTheShore(TestContext context) { flat(context, "Shoreoff", Blocks.SOUL_SAND, true, 4, 12); }
++
++    @GameTest(templateName = FixtureGround.WIDE, batchId = "soulFlat", tickLimit = WATCH + 900)
++    public void overFlatSoulSandItKeepsItsPace(TestContext context) { flat(context, "Soulflat", Blocks.SOUL_SAND, false, 7, 22); }
++
++    @GameTest(templateName = FixtureGround.WIDE, batchId = "soulStone", tickLimit = WATCH + 900)
++    public void overFlatStoneItKeepsItsPace(TestContext context) { flat(context, "Stoneflat", Blocks.STONE, false, 7, 22); }
++
++    /** Flat ground 25 by 7, z 4 to 10, begun at x 1 and {@code fromZ}, to {@code toX} on its middle line. */
++    private static void flat(TestContext context, String name, net.minecraft.block.Block ground, boolean lava, int fromZ, int toX) {
++        NativeLavaSideWalkGameTests.pool(context, lava, (x, z) -> x >= 0 && x <= 24 && z >= 4 && z <= 10 ? WAY : 0);
++        for (int x = 0; x <= 24; x++) for (int z = 4; z <= 10; z++) context.setBlockState(X + x, Y, Z + z, ground);
++        BlockPos to = new BlockPos(X + toX, Y + 1, Z + 7);
++        NativeLavaSideWalkGameTests.run(context, name, new BlockPos(X + 1, Y + 1, Z + fromZ), to, "0.6", false,
++                walked -> Vec3d.ofBottomCenter(context.getAbsolutePos(to)).distanceTo(walked.at()) < 1.5);
++    }
++}
+diff --git a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+index e50c0101f..f6c15f205 100644
+--- a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
++++ b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+@@ -28,6 +28,18 @@
+  ],
+  "elsewhere_enforced": true,
+  "nether": {
++  "nativeblazealightgametests.alightandbadlyhurtitstaysbehinditscover": [
++   32,
++   32
++  ],
++  "nativeblazealightgametests.alightandbadlyhurtitwalksoutoftheblazessight": [
++   41,
++   32
++  ],
++  "nativeblazealightgametests.withfireatitsfeetitgetsoutofthatfirst": [
++   41,
++   32
++  ],
+   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": [
+    32,
+    32
+@@ -2283,6 +2295,9 @@
+  "reasons": {
+   "nativeaskedtwicegametests.eachrefusalofthedigdownisonedecision": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10822196, -59, 12884391 to 10822203, -52, 12884398; kept 10822194, -3, 12884388 to 10822206, 50, 12884400\"; refused there at east 3, north 3 (recorded 0); not padded.",
+   "nativeaskedtwicegametests.lookingatitscandidatesdoesnotadvanceitsplan": "#760 (F-25c6j8, main 6927f5d8): measured [2, 3, 3, 2] from its placement line in train 53's #785 gametests (2), job 157525109952: \"plot 10821282, -59, 12881345 to 10821289, -52, 12881352; kept 10821280, -3, 12881342 to 10821292, 50, 12881354\"; refused there at east 3, north 3 (recorded 0); not padded.",
++  "nativeblazealightgametests.alightandbadlyhurtitstaysbehinditscover": "F-25c6i3e: not padded, from its own geometry: the hall's box round the stand it comes out on (19 west, 17 east, 10 north and south), the stand up to 8 from its plot's image, and any other portal the staged crossing takes away, up to 24 from the stand (F-22c151c); its first runs kept 37 at most",
++  "nativeblazealightgametests.alightandbadlyhurtitwalksoutoftheblazessight": "F-25c6i3e: not padded, from its own geometry: the hall's box round the stand it comes out on (3 west, 33 east, 3 north, 17 south), the stand up to 8 from its plot's image, and any other portal the staged crossing takes away, up to 24 from the stand (F-22c151c); its first runs kept 37 at most",
++  "nativeblazealightgametests.withfireatitsfeetitgetsoutofthatfirst": "F-25c6i3e: not padded, from its own geometry: the hall's box round the stand it comes out on (3 west, 33 east, 3 north, 17 south), the stand up to 8 from its plot's image, and any other portal the staged crossing takes away, up to 24 from the stand (F-22c151c); its first runs kept 37 at most",
+   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
+   "nativeblazehurtgametests.badlyhurtbyablazewithnothingtoeatitisnotsentbackintothefightagainandagain": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativeblazehurtgametests.ingoodhealthitfightstheblazeforitsrod": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [27, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",

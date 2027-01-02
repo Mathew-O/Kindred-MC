@@ -1,0 +1,1 @@
+until grep -q '^exit' /tmp/claude-0/s/972100221791/scratchpad/runs/e3merge.log; do sleep 5; done; grep -a 'BUILD\|FAILED\|error:' /tmp/claude-0/s/972100221791/scratchpad/runs/e3merge.log; tail -n1 /tmp/claude-0/s/972100221791/scratchpad/runs/e3merge.log

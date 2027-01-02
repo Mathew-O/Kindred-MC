@@ -1,0 +1,1 @@
+until [ $(cat /tmp/claude-0/s/972100221791/scratchpad/c214k[0-3].txt 2>/dev/null | grep -c DONE) -ge 4 ]; do sleep 30; done; grep -H . /tmp/claude-0/s/972100221791/scratchpad/c214k[0-3].txt; for f in /tmp/claude-0/s/972100221791/scratchpad/runs/c214k[0-3]*.log; do grep -a -A9 'required tests failed' $f | grep -o '[a-z]*gametests\..*' | sed "s#^#$(basename $f) #"; done

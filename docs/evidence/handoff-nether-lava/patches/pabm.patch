@@ -1,0 +1,69 @@
+base e511f40218015d17eac4b30e2cd45cff99524bae
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBridgeGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBridgeGameTests.java
+index 4c5294cba..a971448b5 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBridgeGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBridgeGameTests.java
+@@ -153,6 +153,46 @@ public final class NativeBridgeGameTests implements FabricGameTest {
+                 .completeIfSuccessful();
+     }
+ 
++    /** How many blocks of the bridge are in when it is set alight, and for how long: a blaze's fireball lights a player for five seconds. */
++    private static final int ALIGHT_AT = 4, ALIGHT_FOR = 100;
++
++    /**
++     * F-25c6n33. Alight on its own bridge over lava, with nothing to put it out, it bridges on, crouched: the run was cut for the hazard, the crouch went with it, and e40c16's 31102026 Kindred (80100, arm B) was given a
++     * walk there and went off the side into the lava about 17 ticks later. STAGED: the course above, the player set alight for {@value #ALIGHT_FOR} ticks with {@value #ALIGHT_AT} blocks in. Criteria, fixed before any
++     * counted run: the twelve blocks in, never off the bridge, crouched throughout; without F-25c6i28, whose rule it is, it fails 7 of 10 or more, with it it passes 40 of 40.
++     */
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "bridgeAlight", tickLimit = 2000)
++    public void alightOnItsBridgeOverLavaItBridgesOnCrouched(TestContext context) {
++        var run = new Run(context);
++        var m = new Measure();
++        int[] litAt = {-1};
++        boolean[] told = {false};
++        run.f.runnerAwaitingReady(context, "Ready")
++                .createAndAdd(() -> run.f.runtime.createNative(run.f.source, "Kindled"))
++                .createAndAdd(() -> run.f.established(context))
++                .createAndAdd(() -> context.assertTrue(run.f.player().isOnGround(), "Standing"))
++                .createAndAdd(() -> run.build(Floor.LAVA, 16, false))
++                .createAndAdd(() -> context.assertTrue(run.f.player().isOnGround(), "On the pad"))
++                .createAndAdd(() -> run.start("auto", m))
++                .createAndAdd(() -> {
++                    if (litAt[0] < 0 && run.verified.get() >= ALIGHT_AT) {
++                        run.f.player().setFireTicks(ALIGHT_FOR);
++                        litAt[0] = m.ticks;
++                    }
++                    run.follow(m);
++                })
++                .createAndAdd(() -> {
++                    if (!told[0]) KindredMod.LOGGER.info("Alight on its bridge: {} ({}), alight from tick {}, {} ticks, {} sneaking, {} blocks in, health {}, at {}", m.state, run.f.runtime.nativeLastResult(run.f.id), litAt[0], m.ticks,
++                            m.sneaking, run.verified.get(), run.f.player().getHealth(), run.f.player().getBlockPos().subtract(run.origin).toShortString());
++                    told[0] = true;
++                    context.assertTrue(litAt[0] >= 0, "Set alight on the way");
++                    run.expectCompleted(m);
++                    context.assertTrue(m.sneaking >= m.ticks - 1, "Crouched throughout, alight over lava: " + m.sneaking + " of " + m.ticks);
++                    run.f.runtime.stop();
++                })
++                .completeIfSuccessful();
++    }
++
+     /**
+      * Lava under the gap with a water bucket in the hotbar: water does not save a fall into lava, so the crouch is held for
+      * the whole run all the same (MODES' review of #263).
+diff --git a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+index d4fc765c8..a39cebb8e 100644
+--- a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
++++ b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+@@ -806,6 +806,12 @@
+    2,
+    1
+   ],
++  "nativebridgegametests.alightonitsbridgeoverlavaitbridgesoncrouched": [
++   1,
++   15,
++   2,
++   1
++  ],
+   "nativebridgegametests.overlavawithnobucketitholdsthecrouchthroughout": [
+    1,
+    15,

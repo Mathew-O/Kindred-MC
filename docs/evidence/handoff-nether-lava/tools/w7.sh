@@ -1,0 +1,1 @@
+until grep -q DONE /tmp/claude-0/s/972100221791/scratchpad/n27bb.txt 2>/dev/null; do sleep 15; done; grep -ah 'SLANTCOST\|error:' /tmp/claude-0/s/972100221791/scratchpad/runs/n27bb[123].log | cut -c30-; cat /tmp/claude-0/s/972100221791/scratchpad/n27bb.txt

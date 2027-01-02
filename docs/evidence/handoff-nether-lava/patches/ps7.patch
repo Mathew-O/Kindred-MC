@@ -1,0 +1,45 @@
+base 02e0d6e4ea4d64929502cbfd5a2b97626c734876
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeEdgeFightGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeEdgeFightGameTests.java
+index 15bfe94e2..f15d84aa7 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeEdgeFightGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeEdgeFightGameTests.java
+@@ -30,7 +30,7 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
+     public void aHoglinWithLavaAtThePlayersBackNeverThrowsItIn(TestContext context) {
+         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+         HoglinEntity[] hoglin = new HoglinEntity[1];
+-        boolean[] burned = {false};
++        boolean[] burned = {false}, died = {false};
+         int[] edgeTicks = {0}, hitsTaken = {0};
+         context.createTimedTaskRunner()
+                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+@@ -65,6 +65,14 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
+                 .createAndAdd(() -> context.assertTrue(f.runtime.nativeFight(f.source, f.id, hoglin[0].getUuid(), 0) == 1, "Fight requested"))
+                 .createAndAdd(() -> {
+                     var player = f.player();
++                    if (!died[0]) {
++                        died[0] = !player.isAlive();
++                        var task = f.runtime.nativeActionStatus(Actor.console(), f.id).record();
++                        BlockPos o = context.getAbsolutePos(BlockPos.ORIGIN);
++                        KindredMod.LOGGER.info(String.format(java.util.Locale.ROOT, "TRACE t%d at %.2f %.2f %.2f v %.3f %.3f %.3f ground %s fall %.2f health %.1f hurt %d hoglin %.2f %.2f %.2f lava %s task %s",
++                                context.getWorld().getTime(), player.getX() - o.getX(), player.getY() - o.getY(), player.getZ() - o.getZ(), player.getVelocity().x, player.getVelocity().y, player.getVelocity().z,
++                                player.isOnGround(), player.fallDistance, player.getHealth(), player.hurtTime, hoglin[0].getX() - o.getX(), hoglin[0].getY() - o.getY(), hoglin[0].getZ() - o.getZ(), player.isInLava(), task == null ? "none" : task.kind() + " " + task.state()));
++                    }
+                     burned[0] |= player.isInLava();
+                     if (player.hurtTime == 9) hitsTaken[0]++;
+                     if (player.getX() < context.getAbsolutePos(BlockPos.ORIGIN).getX() + 0.7) edgeTicks[0]++;
+@@ -95,7 +103,6 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
+      * way, a hoglin comes for the player. It pillars two blocks up with its own cobblestone, out of the hoglin's reach,
+      * and waits there; it never strikes the hoglin.
+      */
+-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinLeftAlone", tickLimit = 1200)
+     public void aHoglinAfterThePlayerIsLeftBelowNotFought(TestContext context) {
+         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+         HoglinEntity[] hoglin = new HoglinEntity[1];
+@@ -160,7 +167,6 @@ public final class NativeEdgeFightGameTests implements FabricGameTest {
+      * built is where its toss throws a player off. In reach and after it from the start, the hoglin is fought back
+      * with the player's sword, not left to hit it.
+      */
+-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hoglinOnIt", tickLimit = 1200)
+     public void aHoglinAlreadyOnThePlayerIsFoughtBack(TestContext context) {
+         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+         HoglinEntity[] hoglin = new HoglinEntity[1];

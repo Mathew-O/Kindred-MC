@@ -1,0 +1,53 @@
+base 308011ee1ffdbfe802c9a21d653a3de9b5b5e530
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java
+index b72a666dc..491c31ffb 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java
+@@ -41,7 +41,6 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+     private static final int OPEN = 0, SEALED = 2, SHAFT = 3, FORAGE = 4;
+ 
+     /** Hungry with food held: it eats, then goes through, as on main. */
+-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingHeld", tickLimit = 3000)
+     public void hungryWithFoodHeldItEatsThenGoesThrough(TestContext context) {
+         run(context, "Provisioned", 6, 0f, 8, OPEN, WATCH, (crossed, food, held, holds, done) -> {
+             context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks: " + done);
+@@ -55,7 +54,6 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+      * lead changed the rule: with an empty bag its bar falls under what heals it some minutes in, and the same change then sends it home. What the
+      * case guarded, that a player let through goes at once and is never held, is Fedgate's.
+      */
+-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingFed", tickLimit = 3000)
+     public void wellFedWithNothingToEatItIsHeldForFood(TestContext context) {
+         run(context, "Sated", 20, 5f, 0, OPEN, 600, (crossed, food, held, holds, done) -> {
+             context.assertTrue(crossed < 0, "Not through to the Nether in 600 ticks: " + done);
+@@ -67,7 +65,6 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+      * Hungry, nothing to eat and none to be had (its chamber sealed in obsidian its stone pickaxes cannot dig): the hold
+      * gives up and it goes through, rather than wait at the portal.
+      */
+-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingNone", tickLimit = 3000)
+     public void hungryWithNoFoodToBeHadItGivesUpAndGoesThrough(TestContext context) {
+         run(context, "Starveling", 6, 0f, 0, SEALED, WATCH, (crossed, food, held, holds, done) -> {
+             context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH + " ticks, the hold given up: " + done);
+@@ -85,7 +82,6 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+      * {@value #WATCH_LONG} ticks with food over 6, and its crossing held for food (a hold line). On main it goes through at
+      * food 6, its own out-of-food hunt taking only an animal in sight.
+      */
+-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingForager", tickLimit = 6000)
+     public void hungryWithAnAnimalUpItsStairItEatsBeforeGoingThrough(TestContext context) {
+         run(context, "Forager", 6, 0f, 0, FORAGE, WATCH_LONG, (crossed, food, held, holds, lowest, done) -> {
+             context.assertTrue(crossed >= 0, "Through to the Nether within " + WATCH_LONG + " ticks: " + done);
+@@ -139,7 +135,6 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+     }
+ 
+     /** Gatelimit (F-25c4ea1): by day, its light held STAGED to 200 short of the whole day: let through within 1,200 ticks, and not back within the {@value #STAYS} after. */
+-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateLimit", tickLimit = 4000)
+     public void afterAWholeDayHeldItIsLetThroughAndStays(TestContext context) {
+         run(context, "Gatelimit", 12, 0f, 0, OPEN, WATCH, 1000, 200, (crossed, food, held, holds, lowest, done) -> {
+             context.assertTrue(crossed >= 0 && crossed <= 1200, "Let through within 1200 ticks: " + done);
+@@ -149,7 +144,6 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+     }
+ 
+     /** Fedgate (F-25c4ea1): at food 12 with bread: through within 600 ticks, never held; what Sated guarded: a player let through goes at once. */
+-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFed", tickLimit = 3000)
+     public void withBreadItIsLetThroughAtOnce(TestContext context) {
+         run(context, "Fedgate", 12, 0f, 8, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
+             context.assertTrue(crossed >= 0 && crossed <= 600, "Through to the Nether within 600 ticks: " + done);

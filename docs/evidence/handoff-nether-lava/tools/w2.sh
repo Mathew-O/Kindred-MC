@@ -1,0 +1,1 @@
+until grep -q DONE /tmp/claude-0/s/972100221791/scratchpad/ea1p.txt && grep -q DONE /tmp/claude-0/s/972100221791/scratchpad/ea1mn.txt && grep -q DONE /tmp/claude-0/s/972100221791/scratchpad/ea1cs.txt; do sleep 30; done; grep -H fail /tmp/claude-0/s/972100221791/scratchpad/ea1p.txt /tmp/claude-0/s/972100221791/scratchpad/ea1cs.txt | cut -c40-

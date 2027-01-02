@@ -1,0 +1,1 @@
+until [ $(cat /tmp/claude-0/s/972100221791/scratchpad/ea1g[0-5].txt /tmp/claude-0/s/972100221791/scratchpad/n27xa.txt /tmp/claude-0/s/972100221791/scratchpad/n27xb.txt 2>/dev/null | grep -c DONE) -ge 8 ]; do sleep 30; done; grep -H . /tmp/claude-0/s/972100221791/scratchpad/ea1g[134].txt /tmp/claude-0/s/972100221791/scratchpad/n27x[ab].txt

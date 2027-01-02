@@ -1,0 +1,2 @@
+until [ $(cat /tmp/claude-0/s/972100221791/scratchpad/c214ca.txt /tmp/claude-0/s/972100221791/scratchpad/c214cb.txt /tmp/claude-0/s/972100221791/scratchpad/c214mm.txt 2>/dev/null | grep -c DONE) -ge 3 ]; do sleep 30; done
+for t in c214ca c214cb c214mm; do echo == $t; grep -c All /tmp/claude-0/s/972100221791/scratchpad/$t.txt; for f in /tmp/claude-0/s/972100221791/scratchpad/runs/$t[0-9]*.log; do grep -a -A12 'required tests failed' $f | grep -o 'gametests\..*'; done | sort | uniq -c; done

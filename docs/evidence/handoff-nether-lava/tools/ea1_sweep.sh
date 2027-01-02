@@ -1,0 +1,1 @@
+S=/tmp/claude-0/s/972100221791/scratchpad; for i in $2; do $S/wrun.sh $1 $(cat $S/ea1_sw$i) ea1sw$i 1; cp $1/companion-server-adapter/build/gametest-results.xml $S/runs/ea1sw$i.xml; done; echo swept $2 >> $S/ea1_sweep.done

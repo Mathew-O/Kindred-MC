@@ -1,0 +1,726 @@
+base 48a2816ff27c85d2ad9771584fc00a93fdc15484
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLavaFirstCubesGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLavaFirstCubesGameTests.java
+new file mode 100644
+index 000000000..e4bc2ba5d
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeLavaFirstCubesGameTests.java
+@@ -0,0 +1,158 @@
++package dev.kindred.fabric;
++
++import dev.kindred.core.survival.SurvivalGoal;
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.block.Blocks;
++import net.minecraft.entity.EntityType;
++import net.minecraft.entity.EquipmentSlot;
++import net.minecraft.entity.mob.MobEntity;
++import net.minecraft.item.ItemStack;
++import net.minecraft.item.Items;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.GameTestException;
++import net.minecraft.test.TestContext;
++import net.minecraft.util.math.BlockPos;
++import net.minecraft.util.math.Vec3d;
++
++import java.util.List;
++import java.util.Locale;
++
++/**
++ * In plain terms: an AI player in lava with a mob at it gets out of the lava before it fights on.
++ *
++ * Technical: F-25c6n34. Its fight, or its step back from a mob, and its way out: the fight cut for the hazard was given again as the task at hand, the step back was never cut. Criteria, fixed before any counted
++ * run:
++ * <ul>
++ *   <li><b>ECHO-77521</b>, the moment e40c16's 303 Echo died in (arm B), played again from its kept replay: in the lava, its bank one step off and one up, a zombie and two skeletons at it. Passes when it is out of the lava
++ *   for {@value #CLEAR} ticks on end, alive, within {@value #OUT_IN} ticks. Main fails 14 of 20 or more; the change passes 40 of 40.</li>
++ *   <li><b>LAVARIM</b>, a guard, STAGED by hand: on dry ground with a pool {@value #RIM} behind it, a zombie before it. The zombie dead within {@value #KILLED_IN} ticks, the player alive, none of the row's lines. Main 19 of
++ *   20 or more, the change 40 of 40.</li>
++ *   <li><b>LAVANOWAY</b>, a guard, STAGED by hand: in lava from wall to wall, no ground in sight, a magma cube at it. As on main: a fight is given, and none of the row's lines. 40 of 40.</li>
++ * </ul>
++ * A pool built by hand, the player in it a step from its bank, was tried twice before any count and dropped: main got out of it as well.
++ */
++public final class NativeLavaFirstCubesGameTests implements FabricGameTest {
++    static final int CLEAR = 20, OUT_IN = 100, ALIVE = 400, RIM = 3, KILLED_IN = 400, MID = 20, HALF = 8;
++
++    enum Case { RIM, NOWAY }
++
++    @GameTest(templateName = "kindred_gametest:f25c6n34/echo-148512", batchId = "lavaFirst606", tickLimit = 1800)
++    public void whereEchoDiedAmongCubes(TestContext context) { real(context, "echo-148512"); }
++
++    /** The kept moment played by the replay harness. STAGED beside what that stages: the mobs within 16 have the player for their target, as they had in the game. */
++    private static void real(TestContext context, String id) {
++        com.google.gson.JsonObject replay;
++        try {
++            var file = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("kindred_gametest")
++                    .flatMap(mod -> mod.findPath("data/kindred_gametest/gametest/f25c6n34/" + id + ".json")).orElseThrow();
++            replay = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
++        } catch (java.io.IOException unreadable) {
++            throw new IllegalStateException("The kept moment could not be read", unreadable);
++        }
++        int[] t = {0}, in = {0}, out = {-1}, clear = {0};
++        String[] verdict = {null};
++        ReplayGameTests.play(context, replay, "f25c6n34-" + id, 1, ALIVE + 200, body -> {
++            for (var mob : body.getServerWorld().getEntitiesByClass(MobEntity.class, body.getBoundingBox().expand(16), m -> m.isAlive() && m instanceof net.minecraft.entity.mob.Monster)) mob.setTarget(body);
++        }, body -> {
++            if (verdict[0] != null) return verdict[0];
++            t[0]++;
++            boolean died = body.isDead() || body.getHealth() <= 0;
++            if (!died && body.isInLava()) in[0]++;
++            clear[0] = died || body.isInLava() || in[0] == 0 ? 0 : clear[0] + 1;
++            if (out[0] < 0 && clear[0] >= CLEAR) out[0] = t[0] - CLEAR + 1;
++            if (!died && t[0] < ALIVE) return null;
++            verdict[0] = died ? "Died" : "";
++            KindredMod.LOGGER.info("Lava first ({}): {}; {} ticks, {} in lava, health {}", id, died ? "FAIL" : "PASS", t[0], in[0], body.getHealth());
++            return verdict[0];
++        });
++    }
++
++    /** A stone floor {@value #HALF} each way round the middle, walled; the pool, one deep, x 0 to 3 and z -1 to 1 from the middle, or the whole floor. */
++    private static void ground(TestContext context, Case kind) {
++        FixtureGround.keep(context, context.getAbsolutePos(new BlockPos(MID - HALF - 1, 0, MID - HALF - 1)), context.getAbsolutePos(new BlockPos(MID + HALF + 1, 9, MID + HALF + 1)));
++        for (int x = -HALF - 1; x <= HALF + 1; x++) for (int z = -HALF - 1; z <= HALF + 1; z++) {
++            boolean wall = Math.abs(x) > HALF || Math.abs(z) > HALF;
++            boolean pool = !wall && (kind == Case.NOWAY || x >= 0 && x <= 3 && Math.abs(z) <= 1);
++            context.setBlockState(MID + x, 0, MID + z, Blocks.STONE);
++            context.setBlockState(MID + x, 1, MID + z, pool ? Blocks.LAVA : Blocks.STONE);
++            for (int y = 2; y <= 9; y++) context.setBlockState(MID + x, y, MID + z, wall || kind == Case.NOWAY && y == 9 ? Blocks.STONE : Blocks.AIR);
++        }
++    }
++
++    private static void run(TestContext context, String name, Case kind) {
++        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
++        List<String> lines = NativeBlazeHurtGameTests.watch(context, name, " native_fight CANCELLED: Hazard/threat", "F-25c6n34");
++        MobEntity[] foe = {null};
++        long[] set = {-1};
++        int[] inLava = {0}, out = {-1};
++        String[] verdict = {null};
++        context.createTimedTaskRunner()
++                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
++                .createAndAdd(() -> {
++                    ground(context, Case.RIM);
++                    f.runtime.createNative(f.source, name);
++                })
++                .createAndAdd(() -> f.established(context))
++                .createAndAdd(() -> {
++                    var at = context.getAbsolutePos(new BlockPos(MID - 5, 2, MID));
++                    f.player().refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
++                    f.player().setVelocity(Vec3d.ZERO);
++                })
++                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
++                .createAndAdd(() -> {
++                    var player = f.player();
++                    var world = context.getWorld();
++                    world.setTimeOfDay(6000);
++                    if (kind == Case.NOWAY) ground(context, kind);
++                    player.getInventory().clear();
++                    player.getInventory().setStack(0, new ItemStack(Items.STONE_SWORD));
++                    player.getInventory().selectedSlot = 0;
++                    player.equipStack(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
++                    player.setHealth(20);
++                    player.getHungerManager().setFoodLevel(20);
++                    player.getHungerManager().setSaturationLevel(20);
++                    // On the pool's west side, the pool behind it; or in the lava.
++                    double px = kind == Case.NOWAY ? 0.5 : -RIM + 0.5, foeX = kind == Case.NOWAY ? 3.5 : px - 2.5;
++                    BlockPos mid = context.getAbsolutePos(new BlockPos(MID, kind == Case.NOWAY ? 1 : 2, MID));
++                    player.refreshPositionAndAngles(mid.getX() + px, mid.getY(), mid.getZ() + 0.5, kind == Case.NOWAY ? -90 : 90, 0);
++                    player.setVelocity(Vec3d.ZERO);
++                    BlockPos stand = context.getAbsolutePos(new BlockPos(MID, 2, MID));
++                    MobEntity mob = (kind == Case.NOWAY ? EntityType.MAGMA_CUBE : EntityType.ZOMBIE).create(world);
++                    if (mob instanceof net.minecraft.entity.mob.MagmaCubeEntity cube) cube.setSize(2, true);
++                    else mob.equipStack(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // So the day does not burn it.
++                    mob.refreshPositionAndAngles(stand.getX() + foeX, stand.getY(), stand.getZ() + 0.5, 90, 0);
++                    mob.setPersistent();
++                    context.assertTrue(world.spawnEntity(mob), "The foe set");
++                    mob.setTarget(player);
++                    foe[0] = mob;
++                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.NETHER_PORTAL) == 1, "Goal accepted");
++                    lines.clear();
++                    set[0] = context.getTick();
++                })
++                .createAndAdd(() -> {
++                    if (verdict[0] == null) {
++                        var player = f.player();
++                        long t = context.getTick() - set[0];
++                        boolean died = player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
++                        if (!died && player.isInLava()) inLava[0]++;
++                        else if (!died && out[0] < 0 && inLava[0] > 0) out[0] = (int) t;
++                        long fights = lines.stream().filter(l -> l.startsWith(name + " fight starts with ")).count();
++                        long cut = lines.stream().filter(l -> l.startsWith(name + " native_fight CANCELLED")).count(), acts = lines.stream().filter(l -> l.startsWith("F-25c6n34")).count();
++                        String end = switch (kind) {
++                            case RIM -> died ? "Died" : acts > 0 ? "It put its way out first on dry ground" : !foe[0].isAlive() ? "" : t >= KILLED_IN ? "The foe alive" : null;
++                            case NOWAY -> acts > 0 ? "It put a way out first where there is none" : !died && t < ALIVE ? null : fights == 0 ? "No fight" : "";
++                        };
++                        if (end == null) throw new GameTestException("Watching: " + t);
++                        String told = String.format(Locale.ROOT, "%d ticks, %d in lava, first out of it at %d; died %s, health %.1f; fights %d, cut for the hazard %d; lines of F-25c6n34 %d%s", t, inLava[0], out[0], died,
++                                died ? 0 : player.getHealth(), fights, cut, acts, acts > 0 ? ": " + lines.stream().filter(l -> l.startsWith("F-25c6n34")).findFirst().orElse("") : "");
++                        KindredMod.LOGGER.info("Lava first ({}): {}; {}", name, end.isEmpty() ? "PASS" : "FAIL " + end, told);
++                        verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);
++                    }
++                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
++                    if (foe[0].isAlive()) foe[0].discard();
++                    f.runtime.stop();
++                })
++                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
++                .completeIfSuccessful();
++    }
++}
+diff --git a/companion-server-adapter/src/gametest/resources/data/kindred_gametest/gametest/f25c6n34/echo-148512.json b/companion-server-adapter/src/gametest/resources/data/kindred_gametest/gametest/f25c6n34/echo-148512.json
+new file mode 100644
+index 000000000..4c4163d1e
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/resources/data/kindred_gametest/gametest/f25c6n34/echo-148512.json
+@@ -0,0 +1,554 @@
++{
++  "kind": "death",
++  "player": "Echo",
++  "tick": 148512,
++  "dimension": "minecraft:the_nether",
++  "origin": [
++    -2,
++    59,
++    -33
++  ],
++  "size": [
++    33,
++    17,
++    33
++  ],
++  "at": [
++    16.30000001192093,
++    8.0,
++    16.927136234320383
++  ],
++  "yaw": -287.85742,
++  "pitch": 18.672071,
++  "health": 20.0,
++  "food": 20,
++  "saturation": 0.0,
++  "air": 300,
++  "absorption": 0.0,
++  "effects": [],
++  "inventory": [
++    {
++      "slot": 0,
++      "stack": {
++        "id": "minecraft:cobblestone",
++        "count": 62
++      }
++    },
++    {
++      "slot": 1,
++      "stack": {
++        "id": "minecraft:white_bed",
++        "count": 1
++      }
++    },
++    {
++      "slot": 2,
++      "stack": {
++        "id": "minecraft:dirt",
++        "count": 64
++      }
++    },
++    {
++      "slot": 3,
++      "stack": {
++        "id": "minecraft:gravel",
++        "count": 8
++      }
++    },
++    {
++      "slot": 4,
++      "stack": {
++        "id": "minecraft:stone_pickaxe",
++        "count": 1,
++        "components": {
++          "minecraft:damage": 7
++        }
++      }
++    },
++    {
++      "slot": 5,
++      "stack": {
++        "id": "minecraft:stone_sword",
++        "count": 1,
++        "components": {
++          "minecraft:damage": 34
++        }
++      }
++    },
++    {
++      "slot": 6,
++      "stack": {
++        "id": "minecraft:beef",
++        "count": 7
++      }
++    },
++    {
++      "slot": 7,
++      "stack": {
++        "id": "minecraft:cobblestone",
++        "count": 61
++      }
++    },
++    {
++      "slot": 8,
++      "stack": {
++        "id": "minecraft:water_bucket",
++        "count": 1
++      }
++    },
++    {
++      "slot": 9,
++      "stack": {
++        "id": "minecraft:cobblestone",
++        "count": 64
++      }
++    },
++    {
++      "slot": 10,
++      "stack": {
++        "id": "minecraft:diorite",
++        "count": 21
++      }
++    },
++    {
++      "slot": 11,
++      "stack": {
++        "id": "minecraft:cobblestone",
++        "count": 64
++      }
++    },
++    {
++      "slot": 12,
++      "stack": {
++        "id": "minecraft:crafting_table",
++        "count": 2
++      }
++    },
++    {
++      "slot": 13,
++      "stack": {
++        "id": "minecraft:egg",
++        "count": 7
++      }
++    },
++    {
++      "slot": 14,
++      "stack": {
++        "id": "minecraft:chicken",
++        "count": 2
++      }
++    },
++    {
++      "slot": 15,
++      "stack": {
++        "id": "minecraft:white_wool",
++        "count": 6
++      }
++    },
++    {
++      "slot": 16,
++      "stack": {
++        "id": "minecraft:cobbled_deepslate",
++        "count": 64
++      }
++    },
++    {
++      "slot": 17,
++      "stack": {
++        "id": "minecraft:cobbled_deepslate",
++        "count": 64
++      }
++    },
++    {
++      "slot": 18,
++      "stack": {
++        "id": "minecraft:leather",
++        "count": 6
++      }
++    },
++    {
++      "slot": 19,
++      "stack": {
++        "id": "minecraft:raw_copper",
++        "count": 33
++      }
++    },
++    {
++      "slot": 20,
++      "stack": {
++        "id": "minecraft:flint",
++        "count": 9
++      }
++    },
++    {
++      "slot": 21,
++      "stack": {
++        "id": "minecraft:name_tag",
++        "count": 1
++      }
++    },
++    {
++      "slot": 22,
++      "stack": {
++        "id": "minecraft:dirt",
++        "count": 46
++      }
++    },
++    {
++      "slot": 23,
++      "stack": {
++        "id": "minecraft:cobblestone",
++        "count": 64
++      }
++    },
++    {
++      "slot": 24,
++      "stack": {
++        "id": "minecraft:cobbled_deepslate",
++        "count": 22
++      }
++    },
++    {
++      "slot": 25,
++      "stack": {
++        "id": "minecraft:powered_rail",
++        "count": 3
++      }
++    },
++    {
++      "slot": 26,
++      "stack": {
++        "id": "minecraft:sand",
++        "count": 9
++      }
++    },
++    {
++      "slot": 27,
++      "stack": {
++        "id": "minecraft:birch_sapling",
++        "count": 1
++      }
++    },
++    {
++      "slot": 28,
++      "stack": {
++        "id": "minecraft:bow",
++        "count": 1,
++        "components": {
++          "minecraft:damage": 369
++        }
++      }
++    },
++    {
++      "slot": 29,
++      "stack": {
++        "id": "minecraft:stone_sword",
++        "count": 1,
++        "components": {
++          "minecraft:damage": 61
++        }
++      }
++    },
++    {
++      "slot": 30,
++      "stack": {
++        "id": "minecraft:stone_pickaxe",
++        "count": 1,
++        "components": {
++          "minecraft:damage": 82
++        }
++      }
++    },
++    {
++      "slot": 31,
++      "stack": {
++        "id": "minecraft:iron_sword",
++        "count": 1,
++        "components": {
++          "minecraft:damage": 32
++        }
++      }
++    },
++    {
++      "slot": 32,
++      "stack": {
++        "id": "minecraft:iron_sword",
++        "count": 1
++      }
++    },
++    {
++      "slot": 33,
++      "stack": {
++        "id": "minecraft:arrow",
++        "count": 43
++      }
++    },
++    {
++      "slot": 34,
++      "stack": {
++        "id": "minecraft:stick",
++        "count": 25
++      }
++    },
++    {
++      "slot": 35,
++      "stack": {
++        "id": "minecraft:birch_planks",
++        "count": 2
++      }
++    },
++    {
++      "slot": 38,
++      "stack": {
++        "id": "minecraft:iron_chestplate",
++        "count": 1,
++        "components": {
++          "minecraft:damage": 47
++        }
++      }
++    },
++    {
++      "slot": 40,
++      "stack": {
++        "id": "minecraft:shield",
++        "count": 1
++      }
++    }
++  ],
++  "selected": 5,
++  "timeOfDay": 11533,
++  "raining": false,
++  "thundering": false,
++  "difficulty": "easy",
++  "goal": "DRAGON",
++  "stage": "End: Fortress: fight back - Fight magma_cube",
++  "task": "Fight magma_cube",
++  "stance": "PRESS_ON",
++  "habits": "[SPARE_PICKAXE]",
++  "cause": "Echo tried to swim in lava",
++  "ticks": 1200,
++  "memory": {
++    "version": 1,
++    "blocked": [
++      {
++        "at": [
++          16,
++          8,
++          17
++        ],
++        "left": 2262
++      },
++      {
++        "at": [
++          16,
++          11,
++          7
++        ],
++        "left": 2271
++      },
++      {
++        "at": [
++          16,
++          3,
++          1
++        ],
++        "left": 2266
++      }
++    ],
++    "failures": [
++      {
++        "at": [
++          16,
++          8,
++          17
++        ],
++        "n": 1
++      },
++      {
++        "at": [
++          16,
++          11,
++          7
++        ],
++        "n": 1
++      },
++      {
++        "at": [
++          17,
++          8,
++          17
++        ],
++        "n": 2
++      },
++      {
++        "at": [
++          16,
++          3,
++          1
++        ],
++        "n": 1
++      }
++    ],
++    "approaches": [],
++    "unreachable": [],
++    "coverHeld": [],
++    "treesGivenUp": [],
++    "dug": [],
++    "tunnelled": [],
++    "visitedCaves": [],
++    "setAside": [],
++    "known": {
++      "LOG": [
++        [
++          27,
++          0,
++          18
++        ]
++      ],
++      "OBSIDIAN": [
++        [
++          16,
++          7,
++          17
++        ],
++        [
++          17,
++          7,
++          17
++        ],
++        [
++          15,
++          8,
++          17
++        ],
++        [
++          18,
++          8,
++          17
++        ],
++        [
++          15,
++          9,
++          17
++        ],
++        [
++          18,
++          9,
++          17
++        ],
++        [
++          15,
++          10,
++          17
++        ],
++        [
++          18,
++          10,
++          17
++        ],
++        [
++          15,
++          11,
++          17
++        ],
++        [
++          16,
++          11,
++          17
++        ],
++        [
++          17,
++          11,
++          17
++        ]
++      ],
++      "PORTAL": [
++        [
++          16,
++          8,
++          17
++        ],
++        [
++          17,
++          8,
++          17
++        ],
++        [
++          16,
++          9,
++          17
++        ],
++        [
++          17,
++          9,
++          17
++        ],
++        [
++          16,
++          10,
++          17
++        ],
++        [
++          17,
++          10,
++          17
++        ]
++      ],
++      "NETHER_GOLD_ORE": [
++        [
++          17,
++          14,
++          22
++        ]
++      ]
++    },
++    "strandedAt": [
++      16,
++      8,
++      17
++    ],
++    "strandedWalks": 2,
++    "strandedAgo": 129,
++    "exploreStalls": 1,
++    "exploreFailures": 5,
++    "stuckSpells": 1,
++    "legLatchedTicks": 0,
++    "stuckLevel": 0,
++    "leg": {
++      "dimension": "minecraft:the_nether",
++      "overworldPortal": [
++        209,
++        -52,
++        -98
++      ],
++      "netherPortal": [
++        16,
++        8,
++        17
++      ]
++    },
++    "leftOut": 9154
++  },
++  "log": [
++    "[07:01:13] [Server thread/INFO]: Echo native_wait COMPLETED [Look round for a way on]",
++    "[07:01:13] [Server thread/INFO]: Echo native_wait CANCELLED: A hostile mob is attacking; fight back first [Look round for a way on]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_wait CANCELLED: Hazard/threat detected: urgent retreat required [Look round for a way on]",
++    "[07:01:13] [Server thread/INFO]: Echo native_wait CANCELLED: A hostile mob is attacking; fight back first [Look round for a way on]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:13] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:14] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:14] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:14] [Server thread/INFO]: Echo native_fight CANCELLED: Hazard/threat detected: urgent retreat required [Fight magma_cube]",
++    "[07:01:14] [Server thread/INFO]: Echo died at 14, 67, -17: Echo tried to swim in lava (tick 148512, day, under cover, hunger 20, armour 6, holding stone_sword, a shield; doing \"Fight magma_cube\" in \"End: Fortress: fight back - Fight magma_cube\"; stance PRESS_ON, focus NONE, habits [SPARE_PICKAXE])"
++  ]
++}
+\ No newline at end of file

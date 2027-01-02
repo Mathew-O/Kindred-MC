@@ -1,0 +1,174 @@
+base 7936dcb386825938a2e0d43df92d85f71d7a6b0c
+diff --git a/companion-core/src/main/java/dev/kindred/core/route/Navigator.java b/companion-core/src/main/java/dev/kindred/core/route/Navigator.java
+index 23d720deb..aebee26d4 100644
+--- a/companion-core/src/main/java/dev/kindred/core/route/Navigator.java
++++ b/companion-core/src/main/java/dev/kindred/core/route/Navigator.java
+@@ -584,6 +584,36 @@ public final class Navigator {
+         return Double.POSITIVE_INFINITY;
+     }
+ 
++    /**
++     * Whether a hop along {@code yawDegrees} from x, y, z, carrying a body {@code width} wide up to {@code reach}, comes down with no lava and no drop deeper than a
++     * safe one under any side of it (F-25c6n40): looked along as {@link #lavaThrown} is, a wall stopping it across and not along, on its own level and on the one a hop gets it up to; from there a drop of three
++     * is one of four, and taken as deep.
++     */
++    public boolean hopLandsSafe(double x, double y, double z, double yawDegrees, double width, double reach) {
++        double half = width / 2 - 0.02, near = width / 2 + HOP_DRIFT; // Pressed to a wall, its side is on the wall's face and not in it.
++        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
++            if (harmUnder(new Cell((int) Math.floor(x + a * near), (int) Math.floor(y + 0.2), (int) Math.floor(z + b * near)))) return false;
++            for (int up = 0; up <= 1; up++) {
++                if (lavaThrown(x + a * half, y + up, z + b * half, yawDegrees, reach, true) < Double.POSITIVE_INFINITY) return false;
++            }
++        }
++        return true;
++    }
++
++    /** How far to its side a body drifts in a hop straight at a wall: 0.1 to 0.3 in the recorded fights (F-25c6n40). */
++    private static final double HOP_DRIFT = 0.3;
++
++    /** Lava in {@code cell} or under it no deeper than a safe drop, or an open drop deeper than that; a wall is no harm. */
++    private boolean harmUnder(Cell cell) {
++        if (lava(cell)) return true;
++        if (!clear(cell)) return false;
++        for (int k = 1; k <= MAX_SAFE_DROP + 1; k++) {
++            if (lava(cell.down(k))) return true;
++            if (!passable(cell.down(k))) return false;
++        }
++        return loaded(cell.down(MAX_SAFE_DROP + 1));
++    }
++
+     private boolean thrownInto(double x, int y, double z) {
+         Cell cell = new Cell((int) Math.floor(x), y, (int) Math.floor(z));
+         return lava(cell) || clear(cell);
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
+index 36a206d5f..0f329200b 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/ReplayGameTests.java
+@@ -564,6 +564,20 @@ public final class ReplayGameTests implements FabricGameTest {
+                     if (body.getServerWorld() != world) body.teleport(world, start.x, start.y, start.z, state.get("yaw").getAsFloat(), state.get("pitch").getAsFloat());
+                     body.refreshPositionAndAngles(start.x, start.y, start.z, state.get("yaw").getAsFloat(), state.get("pitch").getAsFloat());
+                     restore(body, state);
++                    if (scene.contains("kindred-102847")) { // TRIAL: the enderman where it stood in the fights, 13.9 west and 9 up, on a ledge of its own.
++                        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) world.setBlockState(boxOrigin.add(2 + dx, 16, 21 + dz), net.minecraft.block.Blocks.NETHERRACK.getDefaultState());
++                        for (int bx = 0; bx <= 9; bx++) for (int bz = 17; bz <= 25; bz++) world.setBlockState(boxOrigin.add(bx, 17, bz), net.minecraft.block.Blocks.AIR.getDefaultState()); // The box's own roof of barrier.
++                        var about = world.getEntitiesByClass(net.minecraft.entity.mob.EndermanEntity.class, new net.minecraft.util.math.Box(boxOrigin).expand(48), m -> true);
++                        KindredMod.LOGGER.info("TRIAL: {} endermen about, {} held", about.size(), held.size());
++                        about.forEach(net.minecraft.entity.Entity::discard);
++                        var mob = net.minecraft.entity.EntityType.ENDERMAN.create(world);
++                        mob.refreshPositionAndAngles(boxOrigin.getX() + 2.56, boxOrigin.getY() + 17, boxOrigin.getZ() + 21.4, -90, 0);
++                        mob.setPersistent();
++                        world.spawnEntity(mob);
++                        var hit = world.raycast(new net.minecraft.world.RaycastContext(body.getEyePos(), mob.getEyePos(), net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, body));
++                        KindredMod.LOGGER.info("TRIAL: from {} to {} hits {} {} {}", body.getEyePos().subtract(Vec3d.of(boxOrigin)), mob.getEyePos().subtract(Vec3d.of(boxOrigin)), hit.getType(), hit.getBlockPos().subtract(boxOrigin), world.getBlockState(hit.getBlockPos()));
++                        KindredMod.LOGGER.info("TRIAL: the enderman put at {}, seen {}", mob.getPos(), body.canSee(mob));
++                    }
+                     if (state.has("dimension") && body.getServerWorld().getRegistryKey().getValue().toString().equals(state.get("dimension").getAsString()))
+                         MUST_STAGE_IN_DIMENSION.remove(state.get("player").getAsString());
+                     KindredMod.LOGGER.info("Replay {} of {}: made in {}", run, name, body.getServerWorld().getRegistryKey().getValue());
+@@ -827,6 +841,7 @@ public final class ReplayGameTests implements FabricGameTest {
+                     body.addStatusEffect(new StatusEffectInstance(entry, effect.get("duration").getAsInt(), effect.get("amplifier").getAsInt())));
+         }
+         body.setHealth(Math.max(1, state.get("health").getAsFloat()));
++        body.setPortalCooldown(300); // TRIAL: it had come through this portal and not left it.
+         body.getHungerManager().setFoodLevel(state.get("food").getAsInt());
+         body.getHungerManager().setSaturationLevel(state.get("saturation").getAsFloat());
+         body.setAir(state.get("air").getAsInt());
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeFightAction.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeFightAction.java
+index 624764958..67dbaf2f9 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeFightAction.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/NativeFightAction.java
+@@ -1103,21 +1103,29 @@ final class NativeFightAction extends NativeRecordedAction {
+         // turn first, and of two as small, the side it turned to a moment ago: running along a wall, one way, not back
+         // and forth.
+         float side = Float.isNaN(fleeTurn) || now - fledAt > 20 || fleeTurn == 0 ? 1 : Math.signum(fleeTurn);
++        // Touching a wall it hops, a step or not: only where the hop comes down safe (F-25c6n40). With a step ahead and no hop, another heading first.
++        boolean touches = player.isOnGround() && player.horizontalCollision, kept = false;
+         for (boolean wanted : new boolean[]{true, false}) {
+             for (float magnitude : new float[]{0, 35, 70, 105, 140}) {
+                 for (float turn : magnitude == 0 ? new float[]{0} : new float[]{side * magnitude, -side * magnitude}) {
+                     float yaw = away + turn;
+                     if (!footing(player, navigator, yaw, RUN_ON) || wanted && !open(player, yaw)) continue;
++                    boolean hop = touches && navigator.core().hopLandsSafe(player.getX(), player.getY(), player.getZ(), yaw, player.getWidth(), HOP);
++                    if (touches && !hop) {
++                        kept = true;
++                        tellNoHop(player, threat);
++                        if (stepAhead(player, yaw)) continue;
++                    }
+                     fleeTurn = turn;
+                     fledAt = now;
+-                    return body.move(issuedLease, 1.0f, 0, player.isOnGround() && player.horizontalCollision || player.isTouchingWater(), true, yaw);
++                    return body.move(issuedLease, 1.0f, 0, hop || player.isTouchingWater(), true, yaw);
+                 }
+             }
+         }
+         // In a lane between lava no way is wide enough for a run: at a walk, then, rather than stand by what it runs from (F-25c6n32).
+         for (boolean wanted : new boolean[]{true, false}) for (float turn : WALKED_TURNS) {
+             float yaw = away + turn;
+-            if (!footing(player, navigator, yaw, WALK_ON) || wanted && !open(player, yaw)) continue;
++            if (!footing(player, navigator, yaw, WALK_ON) || wanted && !open(player, yaw) || kept && stepAhead(player, yaw)) continue;
+             fleeTurn = turn;
+             fledAt = now;
+             if (!navigator.core().wades(player.getX(), player.getY(), player.getZ(), yaw, player.getWidth(), RUN_ON)) tellWalkedOff(player, threat, turn);
+@@ -1137,6 +1145,27 @@ final class NativeFightAction extends NativeRecordedAction {
+                 net.minecraft.registry.Registries.ENTITY_TYPE.getId(threat.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(threat)), Math.round(turn));
+     }
+ 
++    /** How far a sprinting hop carries on the level (F-25c6n40): of a hundred in the recorded fights, 97 came down within 3.7. */
++    private static final double HOP = 3.7;
++    private boolean noHopSaid;
++
++    /** Its acting line, once a fight (F-25c6n40). */
++    private void tellNoHop(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.entity.Entity threat) {
++        if (noHopSaid) return;
++        noHopSaid = true;
++        KindredMod.LOGGER.info("F-25c6n40: {} touches a wall at {} as it steps back from the {} {} off: no hop, lava or a deep drop where it would come down", player.getName().getString(),
++                player.getBlockPos().toShortString(), net.minecraft.registry.Registries.ENTITY_TYPE.getId(threat.getType()).getPath(), String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(threat)));
++    }
++
++    /** Something at its feet a stride ahead along {@code yaw} that only a hop would take it over, or nothing would (F-25c6n40). */
++    private static boolean stepAhead(net.minecraft.server.network.ServerPlayerEntity player, float yaw) {
++        double radians = Math.toRadians(yaw);
++        var world = player.getServerWorld();
++        BlockPos feet = BlockPos.ofFloored(player.getX() - Math.sin(radians) * 0.8, player.getY() + 0.2, player.getZ() + Math.cos(radians) * 0.8);
++        var shape = world.getBlockState(feet).getCollisionShape(world, feet);
++        return !shape.isEmpty() && feet.getY() + shape.getMax(net.minecraft.util.math.Direction.Axis.Y) > player.getY() + player.getStepHeight();
++    }
++
+     /** No wall a stride ahead along {@code yaw}: nothing solid at head height (a step at the feet alone is jumped). */
+     private static boolean open(net.minecraft.server.network.ServerPlayerEntity player, float yaw) {
+         double radians = Math.toRadians(yaw);
+diff --git a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+index ba29e51cf..f1da4f65b 100644
+--- a/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
++++ b/companion-server-adapter/src/main/java/dev/kindred/fabric/StrongholdLeg.java
+@@ -1372,7 +1372,7 @@ final class StrongholdLeg {
+             case FIND_FORTRESS -> pickaxeInTheNether(body, policy).or(() -> turnBack(body, policy)).or(() -> fortress != null && fortress.getSquaredDistance(player.getBlockPos()) > 6 * 6 ? toFortress(body) : explore(body, FORTRESS_SEARCH));
+             case FIGHT_BLAZE -> fightOrClose(player, BlazeEntity.class, 32, "Fight blaze", "Close on the blaze");
+             case SEEK_BLAZE -> pickaxeInTheNether(body, policy).or(() -> seekBlaze(body));
+-            case FIGHT_ENDERMAN -> fightOrClose(player, EndermanEntity.class, 24, "Fight enderman", CLOSE_ON_ENDERMAN);
++            case FIGHT_ENDERMAN -> pearlFightHeld(player) ? Optional.empty() : fightOrClose(player, EndermanEntity.class, 24, "Fight enderman", CLOSE_ON_ENDERMAN);
+             case SEEK_ENDERMAN -> pickaxeInTheNether(body, policy).or(() -> seekEnderman(body));
+             case THROW_EYE -> throwEye(body);
+             case TRAVEL_TO_STRONGHOLD -> travel(body);
+@@ -3441,6 +3441,21 @@ final class StrongholdLeg {
+         return step;
+     }
+ 
++    private long pearlHeldSaidAt = Long.MIN_VALUE / 2;
++
++    /** TRIAL (F-25c6n41): no fight for a pearl begun in a portal's frame, or with lava beside it that a step back could reach. */
++    private boolean pearlFightHeld(ServerPlayerEntity player) {
++        var world = player.getServerWorld();
++        boolean frame = world.getBlockState(player.getBlockPos()).isOf(net.minecraft.block.Blocks.NETHER_PORTAL), lava = false;
++        var core = new NativeNavigator(world).core();
++        for (int yaw = 0; !lava && yaw < 360; yaw += 45) lava = core.lavaAlong(player.getX(), player.getY(), player.getZ(), yaw, 1.6, false) < Double.POSITIVE_INFINITY;
++        if ((frame || lava) && inSight(player, EndermanEntity.class, 24) != null && campaign.lastTick() - pearlHeldSaidAt >= 20) {
++            pearlHeldSaidAt = campaign.lastTick();
++            KindredMod.LOGGER.info("F-25c6n41: {} begins no fight for a pearl at {}: {}", player.getName().getString(), player.getBlockPos().toShortString(), frame ? lava ? "in a portal, lava beside it" : "in a portal" : "lava beside it");
++        }
++        return frame || lava;
++    }
++
+     /**
+      * A mob it sees within {@code range}: fought when within the fight's own reach ({@link NativeFightAction#REACH}), as
+      * the fight measures it; otherwise closed on first (F-25c6m). Its sight of a blaze reaches 32 in a box, the fight's

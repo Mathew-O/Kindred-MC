@@ -1,0 +1,13 @@
+base 0a852dc1e3ab9ca649a1a9b1557d1b7531cc69c8
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeTossLengthGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeTossLengthGameTests.java
+index 8ebfed102..2eec54f60 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeTossLengthGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeTossLengthGameTests.java
+@@ -64,7 +64,6 @@ public final class NativeTossLengthGameTests implements FabricGameTest {
+     @GameTest(templateName = FixtureGround.WIDE, batchId = "tossZombie", tickLimit = LIMIT + 500)
+     public void aZombieKeptOnItTwentyBlowsNeverKnocksItIntoTheLava(TestContext context) { run(context, "Zedtoss", false, ZED_BLOWS, 2.5, 12, true); }
+ 
+-    @GameTest(templateName = FixtureGround.WIDE, batchId = "tossCost", tickLimit = COST_LIMIT + 500)
+     public void betweenTwoLavasWithNoBetterGroundItFightsAHoglinNoWorse(TestContext context) { run(context, "Hogcost", true, 0, 5, 10, true); }
+ 
+     @GameTest(templateName = FixtureGround.WIDE, batchId = "tossOpen", tickLimit = COST_LIMIT + 500)

@@ -1,0 +1,326 @@
+base 31deea8270c874c55962b1031c91563c550442df
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHomeFarGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHomeFarGameTests.java
+index 441c0d949..6d3102a88 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHomeFarGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHomeFarGameTests.java
+@@ -162,7 +162,7 @@ public final class NativeHomeFarGameTests implements FabricGameTest {
+      * The withdraw's hall round {@code c}, and the corridor west from its passage's north arm (STAGED, in the Nether): bricks
+      * for its floor, air over it, sealed in bedrock one round. With {@code build} false the chunks are let go.
+      */
+-    private static void build(ServerWorld world, BlockPos c, int far, boolean build) {
++    static void build(ServerWorld world, BlockPos c, int far, boolean build) {
+         NativeBlazeWithdrawGameTests.hall(world, c, build);
+         int west = -far - PAST - 1, z0 = PORTAL_Z - WIDE / 2, z1 = PORTAL_Z + WIDE / 2;
+         for (int cx = (c.getX() + west) >> 4; cx <= (c.getX() - HALL_WEST) >> 4; cx++)
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java
+index dad9a50b1..39f46d89f 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryCrossingGameTests.java
+@@ -50,12 +50,16 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+         });
+     }
+ 
+-    /** Fed: through at once, with nothing to eat and no crossing held. */
++    /**
++     * Sated: well fed, by day, with nothing to eat: held for food. Until F-25c4ea1 it asked the reverse, through at once, by F-25c6j1's rule, which held only the hungry. The
++     * lead changed the rule: with an empty bag its bar falls under what heals it some minutes in, and the same change then sends it home. What the
++     * case guarded, that a player let through goes at once and is never held, is Fedgate's.
++     */
+     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryCrossingFed", tickLimit = 3000)
+-    public void wellFedWithNothingToEatItGoesThroughAtOnce(TestContext context) {
+-        run(context, "Sated", 20, 5f, 0, OPEN, WATCH, (crossed, food, held, holds, done) -> {
+-            context.assertTrue(crossed >= 0 && crossed <= 600, "Through to the Nether at once, within 600 ticks: " + crossed + "; " + done);
+-            context.assertTrue(holds.isEmpty(), "No crossing held well fed: " + holds);
++    public void wellFedWithNothingToEatItIsHeldForFood(TestContext context) {
++        run(context, "Sated", 20, 5f, 0, OPEN, 600, (crossed, food, held, holds, done) -> {
++            context.assertTrue(crossed < 0, "Not through to the Nether in 600 ticks: " + done);
++            context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
+         });
+     }
+ 
+@@ -90,6 +94,52 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+         });
+     }
+ 
++    // F-25c4ea1's gate. Criteria, fixed before any counted run: on each, the code without it fails at least 7 of 10 and the change passes at least 19 of 20; Gatelimit
++    // and Fedgate: the change at least 19 of 20, Fedgate the code without it at least 9 of 10.
++
++    /**
++     * Hungrygate (F-25c4ea1): by day, food 12, nothing to eat, on the open floor by its portal: not through in {@value #WATCH} ticks. First staged at night, before any
++     * counted run: there it digs in till morning with the change and without it, so nothing of the gate was asked.
++     */
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateDay", tickLimit = 3000)
++    public void byDayWithNothingToEatItIsNotLetThrough(TestContext context) {
++        run(context, "Hungrygate", 12, 0f, 0, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
++            context.assertTrue(crossed < 0, "Not through to the Nether in " + WATCH + " ticks: " + done);
++            context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
++        });
++    }
++
++    /** Fullgate (F-25c4ea1): the same with its food bar full: some minutes in, the bar would send it home. */
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFull", tickLimit = 3000)
++    public void withAFullBarAndNothingToEatItIsNotLetThrough(TestContext context) {
++        run(context, "Fullgate", 20, 5f, 0, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
++            context.assertTrue(crossed < 0, "Not through to the Nether in " + WATCH + " ticks: " + done);
++            context.assertTrue(!holds.isEmpty(), "Its crossing held: " + done);
++        });
++    }
++
++    /** Gatelimit (F-25c4ea1): by day, its light held STAGED to 200 short of the whole day: let through within 1,200 ticks, and not back within the {@value #STAYS} after. */
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateLimit", tickLimit = 4000)
++    public void afterAWholeDayHeldItIsLetThroughAndStays(TestContext context) {
++        run(context, "Gatelimit", 12, 0f, 0, OPEN, WATCH, 1000, 200, (crossed, food, held, holds, lowest, done) -> {
++            context.assertTrue(crossed >= 0 && crossed <= 1200, "Let through within 1200 ticks: " + done);
++            context.assertTrue(holds.stream().anyMatch(line -> line.contains("ended: let through")), "By its hold's end: " + holds + "; " + done);
++            context.assertTrue(!done.contains("back at"), "Not back within " + STAYS + " ticks: " + done);
++        });
++    }
++
++    /** Fedgate (F-25c4ea1): at food 12 with bread: through within 600 ticks, never held; what Sated guarded: a player let through goes at once. */
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryGateFed", tickLimit = 3000)
++    public void withBreadItIsLetThroughAtOnce(TestContext context) {
++        run(context, "Fedgate", 12, 0f, 8, OPEN, WATCH, 1000, -1, (crossed, food, held, holds, lowest, done) -> {
++            context.assertTrue(crossed >= 0 && crossed <= 600, "Through to the Nether within 600 ticks: " + done);
++            context.assertTrue(holds.isEmpty(), "No crossing held with food in hand: " + holds);
++        });
++    }
++
++    /** How long it is watched over there once let through hungry. */
++    private static final int STAYS = 1000;
++
+     interface Check {
+         void check(int crossed, int food, int held, List<String> holds, String done);
+     }
+@@ -104,6 +154,11 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+     }
+ 
+     private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, DepthCheck check) {
++        run(context, name, food, saturation, bread, ground, watch, 1000, -1, check);
++    }
++
++    /** As above at {@code time} of day; with {@code lightLeft} 0 or more, that much light left of its hold once it is on (STAGED), and watched {@link #STAYS} ticks more once through. */
++    private static void run(TestContext context, String name, int food, float saturation, int bread, int ground, int watch, long time, int lightLeft, DepthCheck check) {
+         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+         List<String> holds = new CopyOnWriteArrayList<>(), steps = new CopyOnWriteArrayList<>();
+         var appender = new AbstractAppender("hungryCrossing" + name, null, null, true, Property.EMPTY_ARRAY) {
+@@ -119,8 +174,8 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+         root.addAppender(appender, null, null);
+         logContext.updateLoggers();
+         FixtureGround.whenDone(context, () -> { root.removeAppender(appender.getName()); logContext.updateLoggers(); appender.stop(); });
+-        int[] ticks = {0}, crossed = {-1}, atFood = {-1}, atHeld = {-1}, lowest = {Integer.MAX_VALUE};
+-        boolean[] logged = {false};
++        int[] ticks = {0}, crossed = {-1}, atFood = {-1}, atHeld = {-1}, back = {-1}, lowest = {Integer.MAX_VALUE};
++        boolean[] logged = {false}, lit = {false};
+         StringBuilder trail = new StringBuilder();
+         String[] last = {""};
+         context.createTimedTaskRunner()
+@@ -143,7 +198,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+                     }
+                     NativeStrongholdGameTests.litPortal(context);
+                     // The chamber's roof: litPortal opens Y 2 to 7 over the floor; the rock above it closes it in.
+-                    world.setTimeOfDay(1000);
++                    world.setTimeOfDay(time);
+                     if (ground == SHAFT || ground == FORAGE) {
+                         // Its own stair from the chamber up to the surface, along z 7 eastward, three high (as its climb out
+                         // leaves one), its top at (19, 13, 7) on the grass.
+@@ -179,7 +234,7 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+                 })
+                 .createAndAdd(() -> {
+                     var player = f.player();
+-                    context.getWorld().setTimeOfDay(1000);
++                    context.getWorld().setTimeOfDay(time);
+                     ticks[0]++;
+                     String progress = f.runtime.panelBots(Actor.console()).getFirst().goalProgress();
+                     if (!progress.equals(last[0]) && trail.length() < 900) {
+@@ -193,16 +248,17 @@ public final class NativeHungryCrossingGameTests implements FabricGameTest {
+                             && player.getServerWorld().getRegistryKey() == World.OVERWORLD) {
+                         lowest[0] = Math.min(lowest[0], player.getBlockY() - context.getAbsolutePos(BlockPos.ORIGIN).getY());
+                     }
++                    if (crossed[0] >= 0 && back[0] < 0 && player.getServerWorld().getRegistryKey() == World.OVERWORLD) back[0] = ticks[0];
+                     if (crossed[0] < 0 && player.getServerWorld().getRegistryKey() == World.NETHER) {
+                         crossed[0] = ticks[0];
+                         atFood[0] = player.getHungerManager().getFoodLevel();
+                         String held = PortalRunCampaign.foodHeld(player);
+                         atHeld[0] = held.equals("none") ? 0 : held.split(",").length;
+                     }
+-                    context.assertTrue(crossed[0] >= 0 || ticks[0] >= watch, "Watching for the crossing: " + ticks[0]);
++                    context.assertTrue((crossed[0] >= 0 && (lightLeft < 0 || back[0] >= 0 || ticks[0] >= crossed[0] + STAYS)) || crossed[0] < 0 && ticks[0] >= watch, "Watching for the crossing: " + ticks[0]);
+                 })
+                 .createAndAdd(() -> {
+-                    String done = "crossed at " + crossed[0] + ", food " + atFood[0] + ", " + atHeld[0] + " food kind(s) held; " + holds.size()
++                    String done = "crossed at " + crossed[0] + (back[0] < 0 ? "" : ", back at " + back[0]) + ", food " + atFood[0] + ", " + atHeld[0] + " food kind(s) held; " + holds.size()
+                             + " hold line(s) " + (holds.isEmpty() ? "" : holds.getFirst()) + "; lowest while held " + lowest[0] + "; step lines " + steps + "; its steps:" + trail;
+                     if (!logged[0]) {
+                         logged[0] = true;
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryTripGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryTripGameTests.java
+new file mode 100644
+index 000000000..a347f2117
+--- /dev/null
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeHungryTripGameTests.java
+@@ -0,0 +1,133 @@
++package dev.kindred.fabric;
++
++import dev.kindred.core.Actor;
++import dev.kindred.core.survival.SurvivalGoal;
++import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
++import net.minecraft.entity.EquipmentSlot;
++import net.minecraft.item.ItemStack;
++import net.minecraft.item.Items;
++import net.minecraft.server.world.ServerWorld;
++import net.minecraft.test.GameTest;
++import net.minecraft.test.GameTestException;
++import net.minecraft.test.TestContext;
++import net.minecraft.util.math.BlockPos;
++import net.minecraft.world.World;
++
++import java.util.List;
++
++/**
++ * In plain terms: in the Nether with nothing to eat and too hungry to heal, an AI player goes home while it is still well; with bread it stays.
++ *
++ * Technical: F-25c4ea1. Main sends it home only once it is badly hurt: 22 of e40c14's 40 visits were told so at 1.5 to 11.5 health, and of the 7 told 148 or more from their portal none got through it.
++ *
++ * STAGED: {@link NativeHomeFarGameTests}' crossing, hall and corridor, with no blaze: {@value #SETTLE} ticks after it comes out it is set in the
++ * hall at full health, food {@value #FOOD}, and what it had to eat taken away, or eight bread left it.
++ *
++ * Criteria, fixed before any counted run, over {@value #WATCH} ticks from then:
++ * <ul>
++ * <li>Hungryhome, its portal about {@value #NEAR} off: in the Overworld. Kept if the code without it fails at least 7 of 10; the change at least 19 of 20.</li>
++ * <li>Hungryfar, about {@value #FAR} off: the same, a comparison with no bar.</li>
++ * <li>Fedtrip, {@value #NEAR} off with bread: alive and still in the Nether at the end. The code without it at least 9 of 10; the change at least 19 of 20.</li>
++ * </ul>
++ */
++public final class NativeHungryTripGameTests implements FabricGameTest {
++    static final int FOOD = 15, SETTLE = 10, WATCH = 2400, NEAR = 60, FAR = 200;
++    private static final int PORTAL_Z = -7;
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryTripHome", tickLimit = WATCH + 2400)
++    public void wellButWithNothingToEatItGoesHome(TestContext context) {
++        run(context, "Hungryhome", NEAR, 0);
++    }
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryTripFar", tickLimit = WATCH + 2400, required = false)
++    public void wellButWithNothingToEatFarOffItGoesHome(TestContext context) {
++        run(context, "Hungryfar", FAR, 0);
++    }
++
++    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "hungryTripFed", tickLimit = WATCH + 2400)
++    public void withBreadItStays(TestContext context) {
++        run(context, "Fedtrip", NEAR, 8);
++    }
++
++    private static void run(TestContext context, String name, int far, int bread) {
++        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, WATCH + 2000);
++        List<String> lines = NativeBlazeHurtGameTests.watch(context, name);
++        BlockPos[] p = new BlockPos[1], c = new BlockPos[1];
++        long[] set = {-1}, arrived = {-1};
++        double[] nearest = {Double.MAX_VALUE};
++        String[] verdict = {null};
++        context.createTimedTaskRunner()
++                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
++                .createAndAdd(() -> f.runtime.createNative(f.source, name))
++                .createAndAdd(() -> f.established(context))
++                .createAndAdd(() -> context.assertTrue(f.player().isOnGround(), "Standing"))
++                .createAndAdd(() -> {
++                    BlockPos lit = NativeStrongholdGameTests.litPortal(context);
++                    var nether = context.getWorld().getServer().getWorld(World.NETHER);
++                    p[0] = NativeFortressWalkGameTests.standFor(lit);
++                    c[0] = p[0].add(far, 0, -PORTAL_Z);
++                    FixtureGround.keep(context, nether, c[0].add(-far - NativeHomeFarGameTests.PAST - 1, -4, -10), c[0].add(17, 10, 10));
++                    NativeHomeFarGameTests.build(nether, c[0], far, true);
++                    NativeFortressWalkGameTests.portal(context, nether, p[0]);
++                    BlockPos built = c[0];
++                    FixtureGround.whenDone(context, () -> NativeHomeFarGameTests.build(nether, built, far, false));
++                    context.getWorld().setTimeOfDay(1000);
++                    var player = f.player();
++                    BlockPos at = context.getAbsolutePos(new BlockPos(3, 2, 7));
++                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
++                    NativeStrongholdGameTests.stockedForTheNether(player);
++                    player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
++                    context.assertTrue(f.runtime.startGoal(f.source, f.id, SurvivalGoal.STRONGHOLD) == 1, "Goal accepted");
++                })
++                .createAndAdd(() -> {
++                    context.assertTrue(f.player().getServerWorld().getRegistryKey() == World.NETHER,
++                            "Through to the Nether: " + f.runtime.panelBots(Actor.console()).getFirst().goalProgress());
++                    arrived[0] = context.getTick();
++                })
++                .createAndAdd(() -> {
++                    if (context.getTick() - arrived[0] < SETTLE) throw new GameTestException("Coming out");
++                })
++                .createAndAdd(() -> {
++                    var player = f.player();
++                    ServerWorld nether = player.getServerWorld();
++                    context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the corridor: at " + player.getBlockPos() + ", the portal at " + p[0]);
++                    NativeHomeFarGameTests.build(nether, c[0], far, true);
++                    NativeFortressWalkGameTests.portal(context, nether, p[0]);
++                    player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
++                    player.fallDistance = 0;
++                    player.setHealth(20);
++                    player.getHungerManager().setFoodLevel(FOOD);
++                    player.getHungerManager().setSaturationLevel(0);
++                    var inventory = player.getInventory();
++                    for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
++                    if (bread > 0) inventory.setStack(3, new ItemStack(Items.BREAD, bread));
++                    lines.clear();
++                    set[0] = context.getTick();
++                })
++                .createAndAdd(() -> {
++                    if (verdict[0] == null) {
++                        var player = f.player();
++                        long t = context.getTick() - set[0];
++                        boolean dead = player.isDead() || player.getHealth() <= 0 || lines.stream().anyMatch(l -> l.startsWith(name + " died at "));
++                        boolean home = !dead && player.getServerWorld().getRegistryKey() == World.OVERWORLD;
++                        double off = home || dead ? 0 : Math.sqrt(player.getBlockPos().getSquaredDistance(p[0]));
++                        String failure = null;
++                        if (!home && !dead) nearest[0] = Math.min(nearest[0], off);
++                        if (dead) failure = "Died";
++                        else if (home) failure = bread > 0 ? "Home with bread in hand" : "";
++                        else if (t >= WATCH) failure = bread > 0 ? "" : "Not home in " + WATCH + " ticks";
++                        if (failure == null) throw new GameTestException("Watching: " + t);
++                        String steps = String.join("; ", lines.stream().filter(l -> l.startsWith(name + " goal at ")).map(l -> l.replaceFirst("^.*?: ", "")).distinct().toList());
++                        String counts = String.format(java.util.Locale.ROOT, "%s: %d ticks; nearest %.0f; health %.1f, food %d; in %s", name, t,
++                                home ? 0.0 : nearest[0] == Double.MAX_VALUE ? -1 : nearest[0], player.getHealth(), player.getHungerManager().getFoodLevel(),
++                                player.getServerWorld().getRegistryKey().getValue().getPath());
++                        KindredMod.LOGGER.info("Hungry-trip fixture: {}: {}; its steps: {}", failure.isEmpty() ? "PASSED" : failure, counts, GameTestMessages.cap(steps));
++                        verdict[0] = failure.isEmpty() ? "" : GameTestMessages.cap(failure + ": " + counts + "; " + steps);
++                    }
++                    context.assertTrue(verdict[0].isEmpty(), verdict[0]);
++                    f.runtime.stop();
++                })
++                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
++                .completeIfSuccessful();
++    }
++}
+diff --git a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+index 1eb74a9a8..079096d5e 100644
+--- a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
++++ b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+@@ -161,6 +161,18 @@
+    380,
+    32
+   ],
++  "nativehungrytripgametests.wellbutwithnothingtoeatitgoeshome": [
++   92,
++   32
++  ],
++  "nativehungrytripgametests.wellbutwithnothingtoeatfaroffitgoeshome": [
++   232,
++   32
++  ],
++  "nativehungrytripgametests.withbreaditstays": [
++   92,
++   32
++  ],
+   "nativehurtpearlgametests.badlyhurtandunfedinthenetheritgoeshomeratherthanstartthefightitsguardbreaksoff": [
+    21,
+    17
+@@ -2240,6 +2252,9 @@
+   "nativegoldgametests.inthenetherapieceofgoldismadefromtheoreandworn": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativegoldgametests.nogoldisminedwhileapiglinisnear": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativegoldgametests.withoutgoldapiglingoesfortheplayer": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
++  "nativehungrytripgametests.wellbutwithnothingtoeatitgoeshome": "F-25c4ea1: a corridor 60 long to its portal beside the withdraw's hall, as F-25c6i7's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
++  "nativehungrytripgametests.wellbutwithnothingtoeatfaroffitgoeshome": "F-25c4ea1: a corridor 200 long to its portal beside the withdraw's hall, as F-25c6i7's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
++  "nativehungrytripgametests.withbreaditstays": "F-25c4ea1: a corridor 60 long to its portal beside the withdraw's hall, as F-25c6i7's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+   "nativehomefargametests.hurtandunfedfarfromitsportalitwalksallthewayhome": "F-25c6i7: a corridor 190 long to its portal beside the withdraw's hall, 213 by 21 in all; its first local run kept 211 east and west together, 25 south; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+   "nativehomefargametests.hurtandunfedtwiceasfaritwalksallthewayhometoo": "F-25c6i7: as the case above with its corridor 347 long, 370 by 21 in all; at least 32 each way (F-22c151c)",
+   "nativehurtpearlgametests.badlyhurtandunfedinthenetheritgoeshomeratherthanstartthefightitsguardbreaksoff": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",

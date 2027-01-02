@@ -1,0 +1,91 @@
+base d3718c819c9181a48c8888d49d24443247ddb3fa
+diff --git a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeBarGameTests.java b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeBarGameTests.java
+index 25d71670a..51dc15426 100644
+--- a/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeBarGameTests.java
++++ b/companion-server-adapter/src/gametest/java/dev/kindred/fabric/NativeBlazeBarGameTests.java
+@@ -25,20 +25,22 @@ import java.util.List;
+  * Sol kept its cover 61,600 ticks, to its death. (F-25c6i7 frees one more than 48 from its portal; this is for one nearer.)
+  *
+  * STAGED: {@link NativeBlazeWithdrawGameTests}' crossing, hall, passage, hurt, hunger and blaze; but its portal, the one it came out by,
+- * stands lit in the hall itself, by its south-west corner, open to where the blaze is, not to the passage it hides in. {@value #SETTLE} ticks after it comes
+- * out it is set in the hall.
++ * stands lit flush in the hall's west wall, north of the passage's mouth, open to where the blaze is, not to the passage it hides in. {@value #SETTLE} ticks after it comes
++ * out it is set {@value #BACK} west of the hall's middle, two cells into the passage, the blaze {@value #OFF} east of it. (In the middle, as first staged, it found no ground out of the
++ * blaze's sight in two of the first four trials, kept its cover and died in some 75 ticks with and without the change, before what is judged here begins. With the portal standing free in the hall, in either of two places, it hid behind the portal's own frame, so there was no walk home to judge. By the passage's mouth, one of five with the change died in the open in 264 ticks, before it had hidden at all.)
+  * <ul>
+  * <li>Near: once the blaze has not seen it for {@value #GONE} ticks the blaze is taken away. Passes when it is in the Overworld within
+  * {@value #WATCH} ticks of that; fails when it is not, or dies. A STAGING ERROR when it is not out of the blaze's sight in {@value #OUT_BY} ticks, or
+  * dies before. Kept if the code without it fails at least 7 of 10; the change at least 19 of 20.</li>
+- * <li>Guard: the blaze stays, its AI on. Passes when it is alive {@value #GUARD} ticks after it was set there, wherever it is, or home. The code without it at least 9
++ * <li>Guard: the blaze stays, its AI on, but no nearer than {@value #TETHER} blocks from its place (put back there: loose, in two trials it followed the player into the passage and killed it, once with
++ * the change and once without). Passes when it is alive {@value #GUARD} ticks after it was set there, wherever it is, or home. The code without it at least 9
+  * of 10, the change at least 19 of 20.</li>
+  * </ul>
+  */
+ public final class NativeBlazeBarGameTests implements FabricGameTest {
+-    static final int HURT = 5, FOOD = 16, OFF = 10, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
+-    /** The portal from the hall's middle: in the hall, by its south-west corner. */
+-    private static final int PORTAL_X = -7, PORTAL_Z = 6;
++    static final int HURT = 5, FOOD = 16, OFF = 10, BACK = 12, TETHER = 3, SETTLE = 10, GONE = 20, OUT_BY = 400, WATCH = 1000, GUARD = 3000;
++    /** The portal from the hall's middle: flush in its west wall, north of the passage's mouth, with nothing beside it to hide behind. */
++    private static final int PORTAL_X = -11, PORTAL_Z = -6;
+ 
+     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "blazeBarNear", tickLimit = GUARD + 2400)
+     public void hiddenFromABlazeLongGoneItGoesHome(TestContext context) {
+@@ -96,7 +98,7 @@ public final class NativeBlazeBarGameTests implements FabricGameTest {
+                     context.assertTrue(player.getBlockPos().isWithinDistance(p[0], 4), "Came out in the hall: at " + player.getBlockPos() + ", the portal at " + p[0]);
+                     NativeBlazeWithdrawGameTests.hall(nether, c[0], true);
+                     NativeFortressWalkGameTests.portal(context, nether, p[0]);
+-                    player.refreshPositionAndAngles(c[0].getX() + 0.5, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
++                    player.refreshPositionAndAngles(c[0].getX() + 0.5 - BACK, c[0].getY(), c[0].getZ() + 0.5, -90, 0);
+                     player.fallDistance = 0;
+                     player.setHealth(HURT);
+                     player.getHungerManager().setFoodLevel(FOOD);
+@@ -104,7 +106,7 @@ public final class NativeBlazeBarGameTests implements FabricGameTest {
+                     var inventory = player.getInventory();
+                     for (int i = 0; i < inventory.size(); i++) if (inventory.getStack(i).contains(net.minecraft.component.DataComponentTypes.FOOD)) inventory.setStack(i, ItemStack.EMPTY);
+                     var mob = new BlazeEntity(EntityType.BLAZE, nether);
+-                    mob.refreshPositionAndAngles(c[0].getX() + 0.5 + OFF, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
++                    mob.refreshPositionAndAngles(c[0].getX() + 0.5 + OFF - BACK, c[0].getY() + 3, c[0].getZ() + 0.5, 90, 0);
+                     mob.setPersistent();
+                     context.assertTrue(nether.spawnEntity(mob), "Blaze set");
+                     mob.setTarget(player); // STAGED: set on the player.
+@@ -120,6 +122,9 @@ public final class NativeBlazeBarGameTests implements FabricGameTest {
+                         boolean home = !dead && player.getServerWorld().getRegistryKey() == World.OVERWORLD;
+                         double off = home || dead ? 0 : Math.sqrt(player.getBlockPos().getSquaredDistance(p[0]));
+                         String failure = null;
++                        // STAGED: kept by its place, facing the way home; loose, it flew into the passage after a player it had lost.
++                        if (blaze[0].isAlive() && gone[0] < 0 && blaze[0].getX() < c[0].getX() + 0.5 + OFF - BACK - TETHER)
++                            blaze[0].refreshPositionAndAngles(c[0].getX() + 0.5 + OFF - BACK, c[0].getY() + 3, c[0].getZ() + 0.5, blaze[0].getYaw(), blaze[0].getPitch());
+                         boolean sees = !dead && !home && blaze[0].isAlive() && NativeBlazeWithdrawGameTests.seen(blaze[0], player);
+                         if (sees) seenTicks[0]++;
+                         if (stays) {
+diff --git a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+index bf9e66c76..6b7eae367 100644
+--- a/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
++++ b/companion-server-adapter/src/gametest/resources/kindred_gametest/fixture-reach.json
+@@ -26,11 +26,11 @@
+  "elsewhere_enforced": true,
+  "nether": {
+   "nativeblazebargametests.hiddenfromablazelonggoneitgoeshome": [
+-   32,
++   40,
+    32
+   ],
+   "nativeblazebargametests.hiddenfromablazestillthereitlives": [
+-   32,
++   40,
+    32
+   ],
+   "nativeblazehurtgametests.badlyhurtbyablazeitisnotsentbackintothefightagainandagain": [
+@@ -2228,8 +2228,8 @@
+   "nativeblazereachgametests.ablazewithinthefightsreachisfoughtatonceasbefore": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativeblazeseekseengametests.afortressbricksunseentopisnotwalkedtoforblazes": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativeblazewalkstopgametests.walkingthehallwhenhurtbyablazeaheaditstopsthewalkandwithdrawsatonce": "Nether hall round its plot's image (F-22c151a), its span the most seen in run 51160961675's three runs; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away",
+-  "nativeblazebargametests.hiddenfromablazelonggoneitgoeshome": "Nether hall round its plot's image (F-22c151a), as the withdraw's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
+-  "nativeblazebargametests.hiddenfromablazestillthereitlives": "Nether hall round its plot's image (F-22c151a), as the withdraw's; at least 32 each way (F-22c151c): the staged crossing also keeps any other portal it takes away",
++  "nativeblazebargametests.hiddenfromablazelonggoneitgoeshome": "Nether hall round its plot's image (F-22c151a), its middle 11 east of the portal it comes out by, which lies up to 8 from the image: up to 36 east seen, 40 allowed; at least 32 the other way (F-22c151c)",
++  "nativeblazebargametests.hiddenfromablazestillthereitlives": "Nether hall round its plot's image (F-22c151a), its middle 11 east of the portal it comes out by, which lies up to 8 from the image: up to 36 east seen, 40 allowed; at least 32 the other way (F-22c151c)",
+   "nativeblazewithdrawgametests.badlyhurtwithnothingtoeatitgetsoutoftheblazessightandgoeson": "#787's run 51023199369 (the third run): its box lay off the image's side (anchored to the player's or portal's landing, not the image), past its two-run span; raised to the most seen",
+   "nativeblazeworldcovergametests.badlyhurtwithnothingtoeatanditswayhomeinsightitgetsbehindawallofthefortress": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds",
+   "nativecoverblazeclosegametests.badlyhurtwithablazecloseaboveitstillputsupitscover": "Nether hall round its plot's image (F-22c151a), its span the most seen in runs 51005950619 and 50980866037; the hall slides with its chunk or portal landing while its size holds; at least 32 each way, from [28, 19] (F-22c151c): the staged crossing also keeps any other portal it takes away, up to 24 from the stand, which is up to 8 from the image",
