@@ -1379,7 +1379,9 @@ final class PortalRunCampaign {
         // stopped at the nearest it could get to, passes that drop over for the next nearest, three times at most. A kit
         // scatters over a few blocks as it falls, and in the live pair on 03faab9 each of Sol's three walks back stopped
         // eight to fifteen blocks short of the one drop it went for, and gave up the rest with it (F-25c4s).
-        if (task != null && task.label().startsWith("Recover") && dropSite != null) {
+        if (task != null && task.label().startsWith(KIT_WAY)) {
+            if (kitWalk != null && lastFeet != null) kitWalk.ended(cell(position(task.args())), cell(lastFeet));
+        } else if (task != null && task.label().startsWith("Recover") && dropSite != null) {
             BlockPos aimed = position(task.args());
             boolean reached = aimed != null && lastFeet != null && lastFeet.getSquaredDistance(aimed) <= 1.5 * 1.5;
             if (reached && completed) dropSiteUntil = Math.min(dropSiteUntil, tick + 600);
@@ -1821,6 +1823,11 @@ final class PortalRunCampaign {
      */
     void died(BlockPos pos, ServerWorld world, long tick, boolean killedByMob, String cause, dev.kindred.core.survival.Lessons.Death facts,
               BlockPos killerAt) {
+        // Its way in there, before it is forgotten with the rest of this life: what it goes back by (F-25c4iq).
+        var wayThere = waysIn.get(world.getRegistryKey());
+        var kitNext = kitWalks && worthAWalk && world.getRegistryKey() == net.minecraft.world.World.OVERWORLD
+                ? new dev.kindred.core.route.KitWalk(wayThere == null ? List.of() : List.copyOf(wayThere), cell(pos), tick) : null;
+        worthAWalk = false;
         errandLookout.died(tick);
         lowRoof.clear();
         handClimb.died();
@@ -1910,8 +1917,11 @@ final class PortalRunCampaign {
         boolean again = dropSite != null && tick <= dropSiteUntil;
         if (again && !burned) event("leaves what it dropped at " + pos.toShortString().replace(",", "") + ": it died again before it had its things back");
         forgetGhast(); // A spell of the life that ended (F-25c6i13).
+        if (kitWalk != null) endKitWalk("it died a second time before it had them");
         dropSite = burned || again ? null : pos.toImmutable();
-        dropSiteUntil = tick + 5_000;
+        dropSiteUntil = tick + (kitNext != null ? dev.kindred.core.route.KitWalk.LASTS : 5_000);
+        kitWalk = dropSite == null ? null : kitNext;
+        kitWalkTold = false;
         dropsGuarded = killedByMob;
         unreachedDrops.clear();
         recoverMisses = 0;
@@ -7083,6 +7093,59 @@ final class PortalRunCampaign {
     /** Places whose drops it has said it leaves under a column that pulls down (F-25c4eu). */
     private final Set<Long> bubblesSaid = new HashSet<>();
 
+    /** F-25c4iq; turned off only by a fixture, for its control. */
+    static volatile boolean kitWalks = true;
+    /** The label of a leg of its walk back to where it died. */
+    static final String KIT_WAY = "Recover its things: ";
+    /** How near it must be, and with nothing between, to see what lies where it died. */
+    static final int KIT_SEEN = 16;
+    private dev.kindred.core.route.KitWalk kitWalk;
+    private boolean kitWalkTold, worthAWalk;
+
+    /** Told as it dies: whether what it wore is worth a walk back from however far off. */
+    void wornAtDeath(boolean armour) { worthAWalk = armour; }
+
+    /** Whether it sees the place it died at from where it is, or is there by its own way. */
+    private boolean kitInSight(ServerPlayerEntity player) {
+        if (!player.getServerWorld().getRegistryKey().equals(net.minecraft.world.World.OVERWORLD)) return false;
+        if (kitWalk.arrived(cell(player.getBlockPos()))) return true;
+        if (!dropSite.isWithinDistance(player.getBlockPos(), KIT_SEEN)) return false;
+        var hit = player.getServerWorld().raycast(new net.minecraft.world.RaycastContext(player.getEyePos(), Vec3d.ofCenter(dropSite), net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+        return hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS || hit.getBlockPos().equals(dropSite);
+    }
+
+    /**
+     * The next leg of its walk back to where it died, by the way it had gone in (F-25c4iq, {@link dev.kindred.core.route.KitWalk}): it reads no ground, no drop and no mob there. Not by night with
+     * nothing to fight with: that waits for the day. Over, the place is let go for good.
+     */
+    private Optional<Task> kitWalkStep(ServerPlayerEntity player, long tick) {
+        var world = player.getServerWorld();
+        if (world.getRegistryKey() != net.minecraft.world.World.OVERWORLD || night(world) && !armed(player)) return Optional.empty();
+        var step = kitWalk.next(cell(player.getBlockPos()), tick);
+        if (step.isEmpty()) {
+            if (kitWalk.why() != null) {
+                endKitWalk(kitWalk.why());
+                dropSite = null;
+            }
+            return Optional.empty();
+        }
+        if (!kitWalkTold) {
+            kitWalkTold = true;
+            KindredMod.LOGGER.info("F-25c4iq: {} sets out from {} for what it dropped at {}, {} off, {} (tick {})", player.getName().getString(), player.getBlockPos().toShortString(), dropSite.toShortString(),
+                    Math.round(Math.sqrt(player.getBlockPos().getSquaredDistance(dropSite))), kitWalk.steps() > 0 ? kitWalk.steps() + " steps of its own way from " + pos(kitWalk.begins()).toShortString()
+                            : "no way of its own there", tick);
+        }
+        who = player.getName().getString();
+        BlockPos to = pos(step.get().to());
+        return Optional.of(go(to, step.get().own() ? 0.8 : 1.5, true, KIT_WAY + (step.get().own() ? "down the way it had gone in" : kitWalk.steps() > 0 ? "to where its way in began" : "to where it died")));
+    }
+
+    private void endKitWalk(String why) {
+        if (kitWalkTold) KindredMod.LOGGER.info("F-25c4iq: {} lets go of what it dropped at {}: {} (tick {})", who, dropSite == null ? pos(kitWalk.begins()).toShortString() : dropSite.toShortString(), why, lastTick);
+        kitWalk = null;
+    }
+
     /** Whether a drop lies in a column of bubbles that pulls down, over magma: left there, said once a place (F-25c4eu). */
     private boolean underBubbles(ServerPlayerEntity player, ItemEntity drop) {
         BlockPos at = drop.getBlockPos();
@@ -7097,6 +7160,7 @@ final class PortalRunCampaign {
     private Optional<Task> recoverDrops(ServerPlayerEntity player, long tick) {
         if (dropSite == null) return Optional.empty();
         var world = player.getServerWorld();
+        if (kitWalk != null && !kitInSight(player)) return kitWalkStep(player, tick);
         if (tick > dropSiteUntil || !world.isChunkLoaded(dropSite) || player.getBlockPos().getSquaredDistance(dropSite) > 140 * 140) {
             dropSite = null;
             return Optional.empty();
@@ -7104,6 +7168,7 @@ final class PortalRunCampaign {
         var drops = world.getEntitiesByClass(ItemEntity.class, new Box(dropSite).expand(8),
                 drop -> drop.isAlive() && !drop.isInLava() && !unreachedDrops.contains(drop.getBlockPos().asLong()) && !underBubbles(player, drop));
         if (drops.isEmpty()) {
+            if (kitWalk != null) endKitWalk("nothing more of it lies there");
             dropSite = null;
             return Optional.empty();
         }

@@ -1,6 +1,6 @@
 # After a death, the kit: go back for it, or make it again?
 
-2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ip and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ip first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). Nothing is built or counted.**
+2027-01-02, Intelligence, at Engineering's word. A read of e40c22's ten three-player games, 30 players, 68 deaths. **Chosen by Engineering the same day: going back, F-25c4ir and F-25c4iq. B is dropped. Then the reason I gave for doing F-25c4ir first turned out wrong; see [the correction](#correction-what-lost-the-four-nearer-kits). The walk back (F-25c4iq) is built, its scenes and bar are below, and it is not counted yet; F-25c4ir is not built.**
 
 **In short.** After a death far from home no player ever went back for its kit. It then went 30 to 92 game minutes without a chestplate, or never had one again. The kit lay 80 to 256 blocks off. Making armor again fails for want of iron, not because the goal comes first. **I would build the walk back, and not "armor before the goal".** But the walk reaches only 3 of the 24 unarmored deaths directly, and most of these kits lie deep in the mine the player died in.
 
@@ -111,11 +111,11 @@ Engineering, 2027-01-02, after the four scenes. **The planner searching loaded g
 **What it goes by.** A player remembers its way in step by step from the last open sky (`waysIn`), and a death clears that. A person remembers it. So the last way in to where it died is kept over the death, and the walk back follows it.
 
 **The rule.**
-1. Dead in the Overworld with armor or a pickaxe on it: the place, its way in and the time are kept, whether the ground is loaded or not and however far off it wakes.
+1. Dead in the Overworld with armor on: the place, its way in and the time are kept, whether the ground is loaded or not and however far off it wakes.
 2. By night and unarmed: its shelter first, the walk in the morning.
 3. To where its way in began, or to the place itself if it died under the open sky: by the planner, in walks of 128 blocks at most.
 4. Down its own way, by the steps it remembers, a leg at a time.
-5. In sight of the place it looks. What goes in is F-25c4ip's; until that is built, as on main.
+5. In sight of the place it looks. What goes in is F-25c4ir's; until that is built, as on main.
 6. **It ends for good,** with the reason said: the pieces had; none seen there; a leg of the way not walked in three tries; a second death on the walk or within sight of the kit; or 12,000 ticks since the death.
 
 **What only the server knows:** the planner's ground in step 3, as in all walking. Nothing else: no drop, no loaded ground, no drop's age.
@@ -126,13 +126,15 @@ STAGED, a player that dies with an iron chestplate on, the Dragon goal, by day u
 
 | Case | Main, 20 | With it, 40 |
 |---|---|---|
-| FAR: open ground, 147 off | its chestplate back in 2 or fewer | 38 or more, within 3,000 ticks of waking |
-| MINE: dead at the foot of a stair it walked down itself, 34 under the grass, waking about 150 off | 2 or fewer | 38 or more, within 3,000 |
-| BLOCKED, a guard: the stair filled partway after its death | told | 40: given up with the reason said, in three tries or fewer, alive, and never set out for it again in 2,400 more |
+| FAR: open ground, 141 to 147 off, so beyond what main goes back for | its chestplate back in 2 or fewer | 38 or more, within 1,000 ticks of waking |
+| MINE: dead at the foot of its own stair, 34 under the grass, waking 145 to 151 off; the way in put into its memory by the fixture | 2 or fewer | 38 or more, within 1,500 |
+| BLOCKED, a guard: the stair filled partway after its death | told | 40: given up with the reason said, in three tries or fewer, alive, and never set out for it again in 1,200 more |
 | EMPTY, a guard: the pieces gone | told | 40: looked once, let go, not walked to again |
-| AGAIN, a guard: dead a second time on the walk | told | 40: no third walk |
-| NIGHT, a guard: waking unarmed at night | told | 40: sheltered first, no step of the walk before day |
+| AGAIN, a guard: killed a second time on the walk | told | 40: no walk back after that, in 1,200 |
+| NIGHT, a guard: waking unarmed at night, the night held | told | 40: dug in, and no step of the walk in 1,200 |
 
+- **The times were 3,000 and are shorter now, set before any counted play.** In a trial main had its chestplate back in FAR after 1,433 ticks: looking for logs it had been over the whole walled field and came by it. Going back for it takes 412 to 442 ticks in FAR and 646 to 672 in MINE.
+- **The forty starts are 40 to 79.** The trials used some of 0 to 39, where the waking place shifts along the other side. So no start that served for mending judges.
 - Every failure is read before anything is merged. A walk over 160 blocks isn't staged, as no fixture's field is that wide: a unit test shows its legs.
 - `NativeKitBeforeNight`, `NativeArmFirst`, the hand-over and the food classes, three times each.
 - **Deaths on the walk are told in every case.**
@@ -149,12 +151,12 @@ STAGED, a player that dies with an iron chestplate on, the Dragon goal, by day u
 
 1. **The log line goes in,** with the next combined pull request, and so into the one-player reference games. It asks only what the player itself knows: its own known ways, no ground loaded for it. It is bounded, once a waking after a death, and leaves no trace in the planner. Shown by the same steps in the same order with the line in and out.
 2. **Two scenes on main first, no repair:** open ground with the kit 150 blocks off, by day; and the player's own mine, a stair it dug down to about Y 20, dead at the bottom, waking 150 blocks away. Does its planner find the way back down its own stair? A person remembers a tunnel they dug. Red for want of a way: that is mended first, "a player knows the way it dug". Green: F-25c4iq as chosen.
-3. **F-25c4ip becomes the server-only reading, alone.** `watched` goes. Whether to go in is decided by what the player sees when it gets there: it looks first; armed it may fight; unarmed it waits or leaves; a second death within sight of the kit ends it for good. Bar, before any play: the kit back in at least as many of 40 plays as on main, and no death in 40 with the zombie by it. It is a fairness change, so its cost is reported whatever it is.
+3. **F-25c4ir becomes the server-only reading, alone.** `watched` goes. Whether to go in is decided by what the player sees when it gets there: it looks first; armed it may fight; unarmed it waits or leaves; a second death within sight of the kit ends it for good. Bar, before any play: the kit back in at least as many of 40 plays as on main, and no death in 40 with the zombie by it. It is a fairness change, so its cost is reported whatever it is.
 
 Not now: digging a new way down to a kit, and the spare set.
 
 ### Withdrawn: the first choice
 
-2027-01-02: **A, in the two steps above and in that order.** F-25c4ip is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
+2027-01-02: **A, in the two steps above and in that order.** F-25c4ir is "a walk begun is finished", F-25c4iq is "from farther off". B is dropped: 3 of 24 ever held the iron. Step 1 rests on two players who died on and on, and says so on its own page.
 
 The walk gets an end, in the rule and in its bar: it looks before it goes in; a second death within sight of the kit ends it for good; a place it can't get to, or finds empty, is let go and never walked to again; by night and unarmed it shelters first. No rule reads whether ground is loaded or how old a drop is. The spare set is left for the open-play work, as a want and not a rule.
