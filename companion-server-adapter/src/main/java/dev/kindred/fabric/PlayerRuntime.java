@@ -20147,7 +20147,7 @@ final class PlayerRuntime {
                 .filter(p -> p.dimension().equals(dimension))
                 .map(p -> new dev.kindred.core.survival.Ranch(new dev.kindred.core.construction.Pos(p.x(), p.y(), p.z()), 7, 7, dev.kindred.core.survival.Ranch.Kind.valueOf(p.kind())))
                 .toList();
-        return at -> pens.stream().anyMatch(pen -> pen.inside(new dev.kindred.core.construction.Pos(at.getX(), at.getY(), at.getZ())));
+        return at -> false && pens.stream().anyMatch(pen -> pen.inside(new dev.kindred.core.construction.Pos(at.getX(), at.getY(), at.getZ())));
     }
 
     /** Blocks to the nearest grown animal it has seen outside a pen, of {@code kind} or any it keeps; null where it has seen none. */
