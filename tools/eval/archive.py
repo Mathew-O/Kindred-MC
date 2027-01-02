@@ -150,18 +150,59 @@ def with_hand_overs(z, root, row):
     return {**row, "handOvers": found}
 
 
-def checked(catalog, raw):
-    """The catalog with hand-overs read from its source artifact, or None when it has no console to read them from."""
+def built(path):
+    """The commit an e40-jar artifact was built from and its mod jar's digest. The probe refuses a jar of another commit."""
+    with zipfile.ZipFile(path) as z:
+        commit = z.read("commit.txt").decode("ascii").strip()
+        jar, = [n for n in z.namelist() if PurePosixPath(n).name.startswith("kindred-mc-") and n.endswith(".jar")]
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise ValueError("not a commit")
+        with z.open(jar) as f:
+            return commit, hashlib.file_digest(f, "sha256").hexdigest()
+
+
+class Builds:
+    """What each workflow run played, read once a run from the jar it kept."""
+
+    def __init__(self, work):
+        self.work, self.known = work, {}
+
+    def of(self, source):
+        run = source.get("workflowRunId")
+        if run is None:
+            return None
+        if run not in self.known:
+            self.known[run] = None
+            kept = [a for a in github_api(f"repos/{REPO}/actions/runs/{run}/artifacts?name=e40-jar&per_page=100")["artifacts"] if not a["expired"]]
+            if kept:
+                path = self.work / "jar.zip"
+                try:
+                    github_api(f"repos/{REPO}/actions/artifacts/{max(kept, key=lambda a: a['id'])['id']}/zip", path)
+                    self.known[run] = built(path)
+                except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
+                    print(f"No build read for run {run}: {type(exc).__name__}", flush=True)
+                finally:
+                    path.unlink(missing_ok=True)
+        return self.known[run]
+
+
+def with_commit(rows, build):
+    """Each row with the commit it played, told only where its own jar is the one that commit made; else null."""
+    return [r if r.get("commit") else {**r, "commit": build[0] if build and r["jarSha256"] == build[1] else None} for r in rows]
+
+
+def checked(catalog, raw, build):
+    """The catalog with its rows' commit, and hand-overs read from its source artifact where that holds a console."""
     source = catalog["source"]
     if digest(raw) != source["sourceSha256"]:
         raise ValueError("GitHub artifact digest mismatch")
     with zipfile.ZipFile(raw) as z:
         rows = [r if "handOvers" in r else with_hand_overs(z, PurePosixPath(r["sourceKey"][len(source["key"]) + 1:]), r)
                 for r in catalog["episodes"]]
-    return {**catalog, "episodes": rows} if rows != catalog["episodes"] else None
+    return {**catalog, "episodes": with_commit(rows, build)}
 
 
-def package(raw, bundle, catalog_file, source):
+def package(raw, bundle, catalog_file, source, build=None):
     """Copy allowlisted data and emit a catalog. Never extract to disk."""
     with zipfile.ZipFile(raw) as z:
         names = set()
@@ -194,7 +235,7 @@ def package(raw, bundle, catalog_file, source):
         if not roots and source.get("expectsEpisodes"):
             issues.append({"issue": "no finalized run metadata"})
         catalog = {"schema": "kindred.archive.v1", "source": source,
-                   "trainingApproved": False, "episodes": rows, "issues": issues}
+                   "trainingApproved": False, "episodes": with_commit(rows, build), "issues": issues}
         hashes = {}
         with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED, compresslevel=3, allowZip64=True) as dest:
             for info in sorted(infos, key=lambda x: x.filename):
@@ -449,9 +490,11 @@ def relabel(hub, work):
 
 def check_hand_overs(hub, work):
     """Adds the checked hand-overs to catalogs archived without them, while GitHub still keeps their artifacts."""
-    stats = {"checked": 0, "alreadyChecked": 0, "noConsole": 0, "artifactGone": 0, "failed": 0,
+    stats = {"checked": 0, "alreadyChecked": 0, "artifactGone": 0, "failed": 0, "rows": 0, "rowsWithCommit": 0,
+             "rowsWithConsole": 0,
              **hand_overs.tally([]), "revisionBefore": hub.head}
     sources = {a["id"]: a for a in github_sources()}
+    builds = Builds(work)
     batch = []
 
     def flush():
@@ -465,7 +508,7 @@ def check_hand_overs(hub, work):
         try:
             with tempfile.TemporaryDirectory(dir=work) as fetched:
                 catalog = json.loads(hub.fetch(path, fetched).read_text(encoding="utf-8"))
-                if all("handOvers" in r for r in catalog["episodes"]):
+                if all("commit" in r for r in catalog["episodes"]):
                     stats["alreadyChecked"] += 1
                     continue
                 artifact = sources.get(catalog["source"]["artifactId"])
@@ -474,13 +517,13 @@ def check_hand_overs(hub, work):
                     continue
                 raw = Path(fetched) / "source.zip"
                 github_api(f"repos/{REPO}/actions/artifacts/{artifact['id']}/zip", raw)
-                new = checked(catalog, raw)
-            if new is None:
-                stats["noConsole"] += 1
-                continue
+                new = checked(catalog, raw, builds.of(catalog["source"]))
             local = work / PurePosixPath(path).name
             local.write_text(json.dumps(new, sort_keys=True, indent=2) + "\n", encoding="utf-8")
             batch.append((path, local))
+            stats["rows"] += len(new["episodes"])
+            stats["rowsWithCommit"] += sum(r["commit"] is not None for r in new["episodes"])
+            stats["rowsWithConsole"] += sum("handOvers" in r for r in new["episodes"])
             for k, n in hand_overs.tally([h for r in new["episodes"] for h in r.get("handOvers", [])]).items():
                 stats[k] += n
         except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
@@ -507,7 +550,7 @@ def main():
     parser.add_argument("--local-build", type=Path, help="archive one finalized local build instead of GitHub")
     parser.add_argument("--inventory-only", action="store_true", help="list eligible GitHub artifacts without Hub access")
     parser.add_argument("--relabel", action="store_true", help="rewrite archived catalogs to the current row schema")
-    parser.add_argument("--check-hand-overs", action="store_true", help="add checked hand-overs to catalogs archived without them")
+    parser.add_argument("--check-hand-overs", action="store_true", help="add the commit played and checked hand-overs to catalogs archived without them")
     parser.add_argument("--cap-bytes", type=int, default=DEFAULT_CAP)
     args = parser.parse_args()
     if args.local_build and args.inventory_only:
@@ -536,6 +579,7 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         batch = []
+        builds = Builds(work)
 
         def flush():
             if batch:
@@ -572,7 +616,7 @@ def main():
                     github_api(f"repos/{REPO}/actions/artifacts/{artifact['id']}/zip", raw)
                     if digest(raw) != source["sourceSha256"]:
                         raise ValueError("GitHub artifact digest mismatch")
-                catalog = package(raw, z, j, source)
+                catalog = package(raw, z, j, source, builds.of(source) if source["expectsEpisodes"] and artifact else None)
                 stats["newEpisodes"] += len(catalog["episodes"])
                 stats["newSourcesWithIssues"] += bool(catalog["issues"])
                 batch.append((base, z, j))
