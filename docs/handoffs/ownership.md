@@ -13,11 +13,14 @@ Updated 2027-01-02 by a temporary audit worker → Engineering lead · all [rese
 | `01 · Engineering` (lead) | new lead; absorbs REFACTOR, CI GREEN | Technical direction, architecture, research priorities, integration, repository quality, code review, GitHub Actions reliability, experimental method, cross-role coordination, roadmap, final acceptance |
 | `Intelligence` | STRONGHOLD; absorbs LOOPS, NETHER LAVA | Goal formation, decisions, planning and replanning, survival, combat and threat assessment, resources, crafting and progression, failure recovery, long-term memory, adaptation, navigation decisions, experience-driven learning architecture. General capabilities; no per-mob or per-dimension agents |
 | `Simulation` | CI SPEED; absorbs RUNNER 2 | Rust engine, Java–Rust parity, native simulation fidelity, calibration, fresh cohorts, GameTest performance, evaluation throughput, runtime profiling, pacing research (#1283), Kindred-50 / E-74. Native Minecraft is authoritative; no gain bought with reduced player capability |
-| `World & Social` | FACTIONS A; absorbs CENSUS 2, MODES, COMMS B | Exploration, environment, building, shelter, settlement, communication, cooperation, trading, factions, relationships, multiplayer and group dynamics. No fixed personalities or professions |
+| `World & Social` | FACTIONS A; absorbs CENSUS 2, MODES, COMMS B | Exploration, environment, building, shelter, settlement, communication, cooperation, trading, factions, relationships, multiplayer and group dynamics. **From 2027-01-02, one player's own choices first; teamwork rests (owner).** No fixed personalities or professions |
 | `02 · Research Data` | the former lead | Research dashboard, Hugging Face archive, universal experience recorder, training-data quality and coverage, research continuity. No model training without separate authorization |
+| `Client body` | new, 2027-01-02, approved by the owner | [E-75](client-body.md) only: what it takes to join a server as an ordinary client. A project session, one at most, retired when its steps are done; it owns no runtime file |
 | `DESIGN (yours)` | unchanged | The owner's protected design session. Engineering does not manage it |
 
-**E-73's status is the owner's to confirm.** See [the lead state](lead.md). Nobody in these roles starts or changes it without that word.
+**No-goal runs (E-73) are open** since the owner lifted the hold on 2027-01-02. The recorded baseline and the five held-out seeds are preserved.
+
+**Every session here follows [joining the project](onboarding.md)** and reports hourly, Design excepted. The live roster, with each session's minute, is on [the board](https://github.com/Mathew-O/Kindred-MC/issues/1299).
 
 ## Former sessions
 
@@ -67,15 +70,41 @@ Rows follow their subject, not the session that started them. Heads and next ste
 
 Its [owner decisions](lead-transition.md#decisions-waiting-for-the-owner) and [do-not-repeat list](lead-transition.md#do-not-repeat) bind every role.
 
+## Leadership, from 2027-01-02
+
+Confirmed by the owner directly to Engineering on 2027-01-02; it replaces the earlier "only behavior changes are left to the owner".
+
+| Role | Who | Responsible for |
+| --- | --- | --- |
+| Project Owner | Mathew | Ultimate authority |
+| Senior Research and Development Director | ChatGPT, through the [coordination issue](https://github.com/Mathew-O/Kindred-MC/issues/1299) | Strategic direction, research alignment, independent review; the final call in a strategic disagreement among the three leads, subject to the owner |
+| Technical Lead | Engineering | Execution, architecture, implementation, integration, the team; operational authority over implementation |
+| Design and Strategy Advisor | Design | Challenging assumptions, evaluating direction, the intended player experience; joins strategy reviews, posts no hourly update |
+
+The three leads are expected to disagree in the open. A disagreement is posted on the coordination issue marked **STRATEGIC REVIEW REQUESTED**, with the strongest objection, the evidence, an alternative and what would change the writer's mind. ChatGPT records the decision, the reason and any dissent. Nobody agrees because of seniority, and no negative result is left out. A debate does not stop unrelated work. A decision with a safety, integrity or irreversible risk goes to the owner.
+
 ## Who decides
 
-The owner's standing instruction of 2027-01-02: he is seldom available, Engineering runs around the clock, and Engineering answers the other sessions' questions at its discretion. **Only a decision that changes how players behave is left to the owner.**
+- **Engineering decides, without asking:** routine implementation, experiments within existing resources, refactoring, testing, reversible repairs, tooling, batches and runner time, documentation, archive and dashboard work, the order of work, and creating, reorganizing or retiring its own sessions (their evidence and handoffs kept; Design is never touched).
+- **A behavior fix merges without waiting for the owner** when it meets the acceptance criteria declared before counting, guard cases included, with its scene fixed beforehand, and repository protections and required checks are satisfied on the merged head. Engineering tells the owner after. A fix whose bar or scene was changed after a miss does not qualify until it is counted again from a bar written first.
+- **No-goal (E-73) experiments may run.** The recorded first baseline and the five held-out seeds are preserved: the baseline is never rewritten, and the held-out worlds are run only for a predeclared evaluation.
+- **The owner decides:** new spending, destructive or irreversible operations, model training or training approval, privacy, and any fundamental change to the project's purpose.
+- **Coordination-issue posts set direction, not permission.** A post counts only when it is validly marked as the owner arranged. Operational permissions come from the owner directly.
+- **Development does not stop.** Work continues around the clock unless the owner says stop. A check-in picks up the next unblocked task; it does not only report.
+- **Every engineering session except Design posts an hourly update** on the coordination issue; Engineering maintains its description and one daily scoreboard with separate goal-play (E-40) and open-play (E-73) panels. Rows that cannot be measured yet say so; merge and activity counts are diagnostics, not results.
+- A default-off switch that changes no existing run is tooling. Turning it on by default is a behavior change and needs its own declared bar.
 
-- **Engineering decides:** test scenes and their counting, evaluation and CI tooling, batches and runner time, documentation, archive and dashboard work, the order of work, and whether a change is ready for review.
-- **The owner decides:** merging any change to what a player chooses or does in play (decision, survival, combat, navigation, social and mode rules), model training or training approval, spending, privacy, and anything irreversible. Engineering prepares these with the evidence, the bar written before the run, and a recommendation, and lists them under "Decisions waiting for the owner" on the [lead page](lead.md).
-- **Development does not stop.** Autonomous development continues around the clock in some form unless the owner says stop. A check-in picks up the next unblocked task on the [lead page](lead.md); it does not only report. When nothing can move, it says which wait is holding and why.
-- **Milestones go to the owner's Design session** as short notes for him to read (a merge that changes what the project can do, a baseline result, a decision waiting on him). They ask nothing of that session.
-- A default-off switch that changes no existing run is tooling. Turning it on by default is a behavior change.
+### Effort, by week (a guide, not a quota)
+
+| Share | Track | Carried by |
+| --- | --- | --- |
+| 35% | Survival and combat | Intelligence; Engineering's workers |
+| 20% | Recovery and getting unstuck | Intelligence; Simulation |
+| 30% | Open-ended autonomy | World & Social; Engineering |
+| 10% | Experiential learning and memory | Research Data |
+| 5% | Infrastructure and optimization | Engineering |
+
+Autonomy develops alongside competency. Survival skills stay available whatever the objective. A fixed progression list in place of the dragon objective is scripted progression, not autonomy: scripted actions, authored choices, independently selected goals and novel behavior are reported separately. A material departure from these shares is explained on the coordination issue.
 
 ## Rules
 
@@ -94,6 +123,7 @@ The owner's standing instruction of 2027-01-02: he is seldom available, Engineer
 | Simulation | [Rust](rust.md), [phase 5 fidelity](phase5-simulation-fidelity.md), [compute](compute.md) |
 | World & Social | [lead state](lead.md), [transition note](lead-transition.md) |
 | Research Data | [dashboard](dashboard.md), [experiential learning](experiential-learning.md) |
+| Client body | [client body](client-body.md) |
 
 ## Next action
 

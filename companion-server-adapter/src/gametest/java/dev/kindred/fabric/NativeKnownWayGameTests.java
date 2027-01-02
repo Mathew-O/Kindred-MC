@@ -152,7 +152,7 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
     }
 
     /** STAGED: its gathering for the trip and for a spare pickaxe over, as they are after their time: it is bound for its portal. */
-    private static void bound(PlayerRuntime runtime, java.util.UUID id, ServerPlayerEntity player) {
+    static void bound(PlayerRuntime runtime, java.util.UUID id, ServerPlayerEntity player) {
         var wants = runtime.campaignForTest(id).followUps();
         NativeDigBudgetGameTests.spareGivenUp(wants);
         wants.end(dev.kindred.core.guide.Objective.NETHER_TRIP, player, "STAGED: gathering for the Nether trip has stalled");
@@ -222,6 +222,9 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                     if (kind == Case.DIED && player.getInventory().isEmpty()) kit(player, start, kind);
                     context.assertTrue(player.isOnGround() && player.getBlockY() >= o.getY() - (kind.out() ? stands(kind) : 0), "At the top");
                     bound(f.runtime, f.id, player);
+                    // STAGED: what its leg's clock had at the stairs' foot is forgotten. Left there, 1.4 off its portal stayed its best, and after 3,600 ticks that clock broke
+                    // off a good dig in 60 plays of 60 (F-22c280). What a dig broken off so close does is NativeWayInAboveGameTests' own.
+                    if (kind != Case.NEVER) f.runtime.campaignForTest(f.id).legClockForTest().reset();
                     dug[0] = open(context, o);
                 })
                 .createAndAdd(() -> {
@@ -235,6 +238,8 @@ public final class NativeKnownWayGameTests implements FabricGameTest {
                     else if (through) verdict[0] = "";
                     else if (kind == Case.CUT_BELOW && (taken > 1 || dropped > 1)) verdict[0] = "The cut way taken again";
                     else if (t >= watch) verdict[0] = kind != Case.CUT_BELOW ? "Not through" : taken == NO_MEMORY || taken == 1 && dropped == 1 ? "" : "The cut way not tried and dropped";
+                    // Through, and the cut stairs given up for good, once: the way out of them is what the case is for (F-22c280).
+                    if (kind == Case.BROKEN && through && taken != NO_MEMORY && (taken != 1 || dropped != 1)) verdict[0] = "The cut stairs not given up";
                     if (kind == Case.CUT_BELOW && through) verdict[0] = "NOT TESTED: through, past its cut stairs";
                     if ((kind == Case.NEVER || kind == Case.SHUT) && taken > 0) verdict[0] = "A way taken it has none of";
                     if (!through && player != null) {

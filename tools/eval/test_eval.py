@@ -286,6 +286,55 @@ class FactionsSettingsTest(unittest.TestCase):
             self.assertNotIn('factions', json.loads((folder / 'run.json').read_text(encoding='utf-8')))
 
 
+class DifficultyTest(unittest.TestCase):
+    """--difficulty writes one line of server.properties and one build.json field; unsaid, neither."""
+
+    def properties(self, root, *difficulty):
+        jar = Path(root) / 'stub.jar'
+        jar.write_bytes(b'jar')
+        folder = Path(root) / 'seed'
+        with mock.patch.object(run, 'free_port', return_value=25565):
+            run.prepare(folder, '101', jar, jar, jar, None, (), None, *difficulty)
+        return (folder / 'server.properties').read_text(encoding='utf-8')
+
+    def batch(self, root, *args):
+        """main() up to its servers: the build.json it writes, and the difficulty its seeds would be prepared with."""
+        jar = Path(root) / 'stub.jar'
+        jar.write_bytes(b'jar')
+        seen = []
+        with mock.patch.object(sys, 'argv', ['run.py', '--jar', str(jar), '--name', 'b', '--seeds', '101', '--out', str(Path(root) / 'out'), *args]), \
+                mock.patch.object(run, 'launcher', return_value=jar), mock.patch.object(run, 'fabric_api_jar', return_value=jar), \
+                mock.patch.object(run, 'vanilla_server', return_value=jar), mock.patch.object(run.signal, 'signal'), \
+                mock.patch.object(run, 'run_seeds', lambda given, *rest: seen.append(given.difficulty)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            run.main()
+        return json.loads((Path(root) / 'out' / 'b' / 'build.json').read_text(encoding='utf-8')), seen
+
+    def test_01_unsaid_nothing_is_written(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.assertEqual('\n'.join(['level-seed=101', 'level-name=world', 'server-port=25565', 'online-mode=false', 'view-distance=8',
+                                        'simulation-distance=8', 'spawn-protection=0', 'max-players=16', 'motd=Kindred evaluation',
+                                        'enable-command-block=false', 'sync-chunk-writes=false', '']), self.properties(root))
+            record, seen = self.batch(root)
+            self.assertNotIn('difficulty', record)
+            self.assertEqual([None], seen)
+
+    def test_02_each_value_is_written_and_recorded(self):
+        for value in ('peaceful', 'easy', 'normal', 'hard'):
+            with tempfile.TemporaryDirectory() as root:
+                plain = self.properties(root)
+                self.assertEqual(plain + 'difficulty=%s\n' % value, self.properties(root, value))
+                record, seen = self.batch(root, '--difficulty', value)
+                self.assertEqual(value, record['difficulty'])
+                self.assertEqual([value], seen)
+
+    def test_03_any_other_value_exits(self):
+        for value in ('', 'Peaceful', '0', 'hardcore'):
+            with tempfile.TemporaryDirectory() as root:
+                with self.assertRaises(SystemExit, msg=value), contextlib.redirect_stderr(io.StringIO()):
+                    self.batch(root, '--difficulty', value)
+
+
 class ModelCapsTest(unittest.TestCase):
     """F-34h1: the voice's and the Chronicle's daily caps, by name, reach a server only where the model does."""
     CAPS = {'KINDRED_VOICE_DAILY_TOKENS': '60000', 'KINDRED_VOICE_PLAYER_DAILY_TOKENS': '10000',

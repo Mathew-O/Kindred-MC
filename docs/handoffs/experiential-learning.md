@@ -36,6 +36,16 @@ Snapshot of retained E-40 data excludes jars, full worlds and stage world binari
 
 Reject a training claim if gains disappear on held-out worlds, if a model relies on privileged observations, or if collection changes play. No model was trained in this slice.
 
+## Archive verification and labels · 2027-01-02 (Research Data)
+
+- **Backfill and second pass.** Run 53237001121 archived 337 sources and 633 episodes with no failure; run 53238078722 archived nothing and found all 337 present, dataset revision unchanged. Eight bundles restored by sample matched every digest.
+- **Faults found.** Rows took `kind` from the game, so 438 stage-batch rows read `earned`; `jarSha256` was read from `episode.jsonl` only, so 631 rows lacked a hash that 629 of them had in `run.json`. Row schema v2 fixes both ([README](../../tools/eval/README.md#private-evidence-archive-f-26-index)).
+- **Relabel, not yet applied.** Rebuilding all 337 catalogs from their bundles offline, without writing, changed nothing but the labels: 438 `stage batch, non-qualifying`, 195 `earned`, 631 with a jar hash, 2 with none recorded. To apply: after this merges, dispatch `Archive training evidence` with `relabel`.
+- **The Library snapshot** (`Kindred-Evidence.zip`) was never uploaded, and on 2027-01-02 the owner reported it would not unzip or upload. The collector no longer looks for it. No repository artifact had expired when the archive was made.
+- **Still missing:** console logs (excluded by design, so stuck-column reads need them kept elsewhere), and an evaluated-commit field: a row names its batch and jar, not the commit.
+
+**Readiness for training approval (none is approved).** Before any row is proposed to the owner: rows are on schema v2; each has a jar hash, a scenario and a world or source-world lineage; runs that are incomplete or process errors are marked and handled on purpose; a separate immutable split manifest keeps every benchmark, gate and held-out world, with all its descendants, out of training; the candidates are fresh worlds collected for training, not the historical benchmark runs, which stay evaluation-only; each source's provenance and consent are reviewed, and nothing privileged sits in a field a policy would see; coverage is counted by unique world and episode, not by frames; and the recorder captures the outcomes the proposed use needs, which today it does not for deaths, respawns or blocked skills.
+
 ## Dedicated training-data and dashboard maintainer · 2027-01-01
 
 Mathew intends Claude to assign a dedicated recurring agent to maintain the public dashboard and the private training corpus. The agent owns collection integrity, catalog coverage, dashboard reporting and the universal experience recorder. Coordinate boundaries with runtime/simulation leads and avoid editing gameplay policy or E-73 in this assignment. One focused PR per slice, with measured evidence and the normal protected merge checks.

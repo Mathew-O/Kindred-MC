@@ -21,6 +21,11 @@ Paths are under `companion-server-adapter/src/main/java/dev/kindred/fabric/`. A 
 | 12 | Whether a chest was ever opened (`getLootTable`) | `Valuables:116, 121` | whether a chest is worth looting | memory of chests it opened or placed. No exact answer |
 | 13 | The world seed | `PlayerRuntime:7479` | the style of its house | its own random number. Nothing is lost |
 
+**Two readings the table lacks** (reported by Intelligence, 2027-01-02):
+
+- The walk planner (`NativeNavigator.find`) searches any loaded ground, seen or not, in all walking. Block reads are the F-22c135 census's, as the note below says; it is named here.
+- `PortalRunCampaign.watched`: whether a mob has a piece of its dropped kit in the mob's sight, read at any distance within a box round the drop site, decides whether the player goes back for it. Intelligence is taking it out in F-25c4ip.
+
 **A drop's age** (`PortalRunCampaign:7071`) is derived only if the client saw the item fall. If it did not, nothing gives it.
 
 **Not in this list.** Logs and server features that read server-only facts (41 places in the table). The 123 unknown decision places, above all entities found by ID at any distance: each needs a distance bound to settle.

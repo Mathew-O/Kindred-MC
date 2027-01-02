@@ -175,7 +175,10 @@ def factions_read(console_text, settings):
     return "refused" if FACTIONS_UNREAD in console_text else "read"
 
 
-def prepare(folder, seed, jar, api, vanilla, recipes=None, policy=(), factions=None):
+DIFFICULTIES = ("peaceful", "easy", "normal", "hard")
+
+
+def prepare(folder, seed, jar, api, vanilla, recipes=None, policy=(), factions=None, difficulty=None):
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "mods").mkdir(parents=True)
@@ -185,7 +188,9 @@ def prepare(folder, seed, jar, api, vanilla, recipes=None, policy=(), factions=N
     (folder / "fabric-server-launcher.properties").write_text("serverJar=%s\n" % vanilla, encoding="utf-8")
     (folder / "server.properties").write_text("\n".join([
         "level-seed=%s" % seed, "level-name=world", "server-port=%d" % free_port(), "online-mode=false", "view-distance=8", "simulation-distance=8",
-        "spawn-protection=0", "max-players=16", "motd=Kindred evaluation", "enable-command-block=false", "sync-chunk-writes=false", ""]),
+        "spawn-protection=0", "max-players=16", "motd=Kindred evaluation", "enable-command-block=false", "sync-chunk-writes=false",
+        # The world's rules, only when the run asks; unsaid, the server's own default (easy).
+        *(["difficulty=%s" % difficulty] if difficulty else []), ""]),
         encoding="utf-8")
     # A server's rescue recipes carried over from another run (F-29d): the new world starts with them.
     if recipes:
@@ -625,6 +630,8 @@ def main():
     parser.add_argument("--factions", action="append", default=[], metavar="KEY=VALUE",
                         help="a Factions mode setting (config/kindred/factions.properties), e.g. border=400; repeatable; "
                              "a staged condition of the run (F-34h)")
+    parser.add_argument("--difficulty", choices=DIFFICULTIES, help="the world's difficulty in server.properties (the server's default is easy); "
+                        "it changes the world's rules, not the player")
     args = parser.parse_args()
     try:
         args.factions_settings = factions_settings(args.factions)
@@ -683,6 +690,7 @@ def main():
                                                        "extraMods": [{"name": Path(extra).name, "sha256": hashlib.sha256(Path(extra).read_bytes()).hexdigest()}
                                                                      for extra in args.extra_mod],
                                                        "consoleSends": list(args.console_on),
+                                                       **({"difficulty": args.difficulty} if args.difficulty else {}),
                                                        **({"stageBatch": stage_batch} if stage_batch else {})}, indent=1) + "\n", encoding="utf-8")
     print("build %s, %d seeds, scenario: %s, parallel %d" % (name, len(seed_list), args.scenario, args.parallel), flush=True)
     pending, running = list(seed_list), []
@@ -707,7 +715,8 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
             seed = pending.pop(0)
             folder = out / name / seed
             stage, stage_info = args.stages.get(seed, (None, None))
-            prepare(folder, stage_info["seed"] if stage else seed, jar, api, vanilla, recipes_for(args.recipes, seed), args.policy, args.factions_settings)
+            prepare(folder, stage_info["seed"] if stage else seed, jar, api, vanilla, recipes_for(args.recipes, seed), args.policy, args.factions_settings,
+                    args.difficulty)
             if stage:
                 start_from(folder, stage)
             console = open(folder / "console.txt", "w", encoding="utf-8")
