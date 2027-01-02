@@ -62,13 +62,19 @@ public final class NativeNoStepGameTests implements FabricGameTest {
     static final int WAY = 30;
 
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepHandsOver", tickLimit = WITHIN + 600)
-    public void aHandOverUnderWayIsDoneBeforeAnyMove(TestContext context) { handOver(context, "hands-over", true); }
+    public void aHandOverUnderWayIsDoneBeforeAnyMove(TestContext context) { handOver(context, "hands-over", true, false); }
+
+    /** The same, judged by who has the piece (F-25c4ij): its teammate within {@value #HAVE} ticks of the toss, and not the giver again. */
+    static final int HAVE = 200;
+
+    @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepHandedForReal", tickLimit = WITHIN + 600)
+    public void whatIsHandedOverItsTeammateHas(TestContext context) { handOver(context, "handed-for-real", true, true); }
 
     /** The same with its teammate shut off in the rock: its walk there is offered and can't be made. No early move while the promise stands. */
     @GameTest(templateName = FixtureGround.FIELD, skyAccess = true, batchId = "noStepHandOverWaits", tickLimit = WITHIN + 600)
-    public void aHandOverOnOfferHoldsItAsLongAsItStands(TestContext context) { handOver(context, "hand-over-waits", false); }
+    public void aHandOverOnOfferHoldsItAsLongAsItStands(TestContext context) { handOver(context, "hand-over-waits", false, false); }
 
-    private static void handOver(TestContext context, String scene, boolean open) {
+    private static void handOver(TestContext context, String scene, boolean open, boolean real) {
         BlockPos[] feet = {null};
         java.util.UUID[] mate = new java.util.UUID[2];
         // Promised as its ten seconds are all but up, so that the early move falls due while the hand-over is under way or on offer.
@@ -113,6 +119,14 @@ public final class NativeNoStepGameTests implements FabricGameTest {
                 if (stand.moves() > 0 && over[0] < 0) return "An early move with its promise standing: " + told;
                 // Kept as the game has it: its toss done. Whether its teammate has the piece is told beside it: it can be picked up only after 40 ticks.
                 boolean kept = runtime.handedOverForTest(giver);
+                if (real) {
+                    var giverBody = players.getPlayer(runtime.nativeStatuses(dev.kindred.core.Actor.console()).stream().filter(s -> s.id().equals(giver)).findFirst().orElseThrow().nativeId());
+                    for (var drop : context.getWorld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class, to.getBoundingBox().expand(40, 3, 3), e -> e.getStack().isOf(net.minecraft.item.Items.IRON_SWORD)))
+                        if (in % 5 == 0) KindredMod.LOGGER.info("HANDED the sword {} from its teammate, its giver {} from it, {} ticks after the toss", String.format(java.util.Locale.ROOT, "%.1f", drop.distanceTo(to)),
+                                String.format(java.util.Locale.ROOT, "%.1f", drop.distanceTo(giverBody)), over[0] < 0 ? "no" : String.valueOf(in - over[0]));
+                    boolean back = over[0] >= 0 && giverBody.getInventory().count(net.minecraft.item.Items.IRON_SWORD) > 0;
+                    return had ? "ok: " + told : back ? "Handed over by its own count, and the giver has it again: " + told : in >= WITHIN || over[0] >= 0 && in > over[0] + HAVE ? "Its teammate never had it: " + told : null;
+                }
                 if (open) return had || kept && in > over[0] + 100 ? (kept ? "ok: " : "Had, its promise not kept: ") + told : in >= WITHIN || over[0] >= 0 && !kept ? "Not handed over: " + told : null;
                 if (promised[0] >= 0 && !stands || in >= WITHIN) return (held[0] > 0 ? "ok" : "NOT TESTED, never held for it") + ": the promise " + (stands ? "stands" : "let go") + ", " + told;
                 return null;
