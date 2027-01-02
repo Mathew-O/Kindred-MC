@@ -28,6 +28,7 @@ import sys
 import tarfile
 import time
 import urllib.request
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -535,6 +536,28 @@ def stop_servers(running, why, wait=None):
         console.close()
 
 
+def index_episode(folder, seed, scenario, jar_sha, staged, source=None):
+    """Inventory evidence after finalization. Completion is not a reward."""
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    result = json.loads((folder / "eval-result.json").read_text(encoding="utf-8")) if run["result"] else {}
+    status = ("process_error" if run["exit"] != 0 else "missing_result" if not run["result"]
+              else "complete" if result.get("complete") is True else "incomplete")
+    row = {
+        "schema": "kindred.native-eval.v1", "episodeId": str(uuid.uuid4()),
+        "build": folder.parent.name, "jarSha256": jar_sha, "run": folder.name,
+        "workflowRun": os.getenv("GITHUB_RUN_ID"), "attempt": os.getenv("GITHUB_RUN_ATTEMPT"),
+        "worldSeed": str(source["seed"] if source else seed),
+        "stageBatch": staged, "sourceWorldSha256": source["sha256"] if source else None,
+        "scenario": scenario, "kind": result.get("kind"), "status": status,
+        "exit": run["exit"], "ticks": run["ticksRun"], "complete": result.get("complete"),
+        "playerCount": len(result["players"]) if isinstance(result.get("players"), dict) else None,
+        "evidence": [p for p in ("run.json", "eval-result.json", FIGHTS, "replays", "rescue-recipes.json")
+                     if (folder / p).exists()],
+        "trainingApproved": False,
+    }
+    (folder / "episode.jsonl").write_text(json.dumps(row, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     source = parser.add_mutually_exclusive_group(required=True)
@@ -715,6 +738,11 @@ def run_seeds(args, out, name, jar, api, vanilla, start, pending, running):
                 note_stall(folder, stalls[seed][2])
             if outcome:
                 note_stage(folder, outcome, reached.get(seed))
+            try:
+                index_episode(folder, seed, args.scenario, args.jar_sha, bool(args.stop_on or args.from_stage),
+                              args.stages.get(seed, (None, None))[1])
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                print("WARNING: seed %s episode index failed: %s" % (seed, error), file=sys.stderr)
             print("seed %s ended: exit %s, result %s, ticks run %s, %d s" % (seed, process.returncode, "kept" if ok else "MISSING", ticks,
                                                                              time.time() - started), flush=True)
             running.remove(item)
