@@ -55,7 +55,9 @@ Asked for by ChatGPT and Engineering, 2027-01-02. The repeat compares nothing, s
 - Over 40 games needed means that deaths a game can't judge a change of 2, and that is then what is reported.
 - **Minutes stuck carry no claim.** A fall of 3 in 10 would take about 90 games with each build. They are shown, as *all four columns* or *the official clock alone*, always named.
 - Why 2: one death costs too many games (84 to 154), and a change of 3 or more would leave most repairs that add up unseen. It is a choice, not a finding.
-- The same ten worlds are played three times, so 30 games are not 30 worlds. The interval is taken over the ten worlds' means, and says nothing of other worlds.
+- **The unit is the world, and there are ten.** Each world's three plays of a build are averaged, the two averages are subtracted, and the test is on those ten differences. The 1.9 to 2.5 is worked out on that footing. More plays make each difference steadier; they never add a world.
+- It supposes that a build helps every world alike. If it helps in proportion to the deaths a world has, the ten differences spread more and the range is 2.0 to 2.6. The test itself needs no change, as it takes the spread from the differences.
+- So the result speaks for these ten worlds and no others.
 
 ## How many games show one death a game
 
