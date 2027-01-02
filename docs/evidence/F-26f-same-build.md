@@ -50,7 +50,35 @@ Estimated from the variance of one play over its mean: 1.4 in the twelve pairs, 
 
 So one daily batch cannot show one death fewer. It can show a fall from 6.8 to about 3. Smaller repairs have to be proved on the case they repair, counted many times, and the board then shows whether several of them add up.
 
+## Is there a steadier measure than deaths?
+
+Asked by Engineering, 2027-01-02; answered from the same twelve pairs, no new runs. Each measure is given one and the same gain, 3 in 10: that share of the deaths taken out, or that share of the minutes. The table says how many games with each build would show it.
+
+| Measure, a game | Two-hour games, twelve pairs (interval) | Four-hour games, roughly | Moves with deaths / with minutes stuck |
+| --- | --- | --- | --- |
+| Minutes to the first iron pickaxe | 32 (24 to 40) | 8 | 0.02 / 0.05 |
+| Minutes to the first portal | 35 (29 to 41) | 31 | 0.16 / 0.26 |
+| Deaths | 152 (103 to 202) | 20 to 37 | |
+| Deaths, at most two a player | 135 (89 to 198) | not read | |
+| Players who died at all | 168 (114 to 248) | not read | |
+| Deaths cornered, alone | 299 (208 to 438) | not read | |
+| Deaths in lava, alone | 1612 (1099 to 2355) | not read | |
+| Minutes stuck, or stuck spells | 110 (84 to 145) | 72 | |
+
+- **No measure replaces deaths.** The two steady ones are about speed. Between two plays of one world, a quicker pickaxe goes with neither fewer deaths nor less stuck time, and a quicker portal only faintly with either. Steering by the pickaxe would make players quick, not safe.
+- **Deaths a player-hour is the same measure.** Every game is as long as the others, so it has the same scatter.
+- **One cause alone is worse,** as it has fewer deaths to count. It pays only when a repair should remove nearly all of them, and then its own staged case is better still.
+- **Rungs cannot tell builds apart now:** ten of ten worlds light a portal and none kills the dragon.
+- **Longer games help deaths:** at four hours there are more of them, so the same share shows in far fewer games.
+- **Minutes stuck are the worst of the main measures at four hours.** With ten worlds only a fall of about 60 minutes from today's 77 would show.
+
+**Advice.** Keep deaths as the goal. Read the first iron pickaxe as an alarm for harm to the early game, which one batch may show. Read the portal's minutes as the measure of progress. Claim none of them for survival.
+
+The four-hour column comes from e40c22's ten worlds, and for deaths from the pairs too; the repeat replaces it.
+
 ## What follows for targets
+
+- By the estimate, a mean of about 3 deaths a game is the first target one ten-world batch could show. That stays an estimate until the repeat is in.
 
 - A target is set only if it lies further from the reference than the smallest change its number of games can show.
 - A gain on these ten worlds is a gain on worlds that have been worked on. Before it is called general, it is repeated on worlds nobody has tuned on.

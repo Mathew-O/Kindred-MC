@@ -32,6 +32,12 @@ TARGETS = [
     ("Goal play, by 9 January: minutes stuck a game, the team", "60", WITHDRAWN % (" for the same reason", "a median of 60, interval 31 to 131,")),
 ]
 
+CLOSE = "too close for one batch of ten worlds to show, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02%s)"
+TARGETS += [
+    ("Goal play, by 16 January: deaths a game, the team", "4.5", CLOSE % " by Engineering"),
+    ("Goal play, by 16 January: minutes stuck a game, the team", "45", CLOSE % " for the same reason"),
+]
+
 # Each row that no run can give yet, and the record that would.
 MISSING = [
     ("Diversity of what it chooses to do", "a record of each choice with its options and source; today a finished step names only the code that offered it"),

@@ -35,6 +35,8 @@ Build `110e5c7b3`, [run 53249737292](https://github.com/Mathew-O/Kindred-MC/acti
 | --- | --- | --- |
 | Goal play, by 9 January: deaths a game, the team | 5.5 | inside the measure's own spread, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 by Engineering: e40c22 gives a median of 6.5, interval 5 to 9, with no change at all) |
 | Goal play, by 9 January: minutes stuck a game, the team | 60 | inside the measure's own spread, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 for the same reason: e40c22 gives a median of 60, interval 31 to 131, with no change at all) |
+| Goal play, by 16 January: deaths a game, the team | 4.5 | too close for one batch of ten worlds to show, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 by Engineering) |
+| Goal play, by 16 January: minutes stuck a game, the team | 45 | too close for one batch of ten worlds to show, to be set again after [the repeat](evidence/F-26f-same-build.md) (changed 2027-01-02 for the same reason) |
 
 ## Not measurable yet
 
