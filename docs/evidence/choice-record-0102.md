@@ -42,3 +42,17 @@ A build's variant hashed from the seed is `seeded` and is never counted as a sep
 Bar 3 was reworded before any count: `goalOrigin` is written from `source` (Research Data's mapping), so a reader using it would be copying the answer. It uses `goal_from`, where the standing goal came from, and `asked` instead.
 
 The record does not mark an option that came from something the player could not have seen (E-75's concern). It reads nothing the decision did not already hold, and changes no decision.
+
+## Counts
+
+2027-01-02, [run 53276321536](https://github.com/Mathew-O/Kindred-MC/actions/runs/53276321536), `570ac3ae`, `NativeExperienceGameTests` 20 times (4 tests a run).
+
+| # | Result | Met |
+| --- | --- | --- |
+| 1 | Nothing written unasked, 20 of 20; the other tests 60 of 60. That play is unchanged rests on reading the code, not on a count | recording and tests yes |
+| 2 | 20 of 20: `chore:equip` chosen over `goal:step`, both named, `selected` | yes |
+| 3 | 20 starts relabelled by `tools/eval/choice_labels.py`, none differing | yes |
+| 4 | 20 shards pass `experience.py`; none lost an event | yes |
+| 5 | Not run | open |
+
+All 20 starts are one staged case, and the chosen one is always the armour: the `assigned` half of the fixture's check was never exercised in the world, only in unit tests. The share of starts in earned play with two or more kinds is not yet known.
