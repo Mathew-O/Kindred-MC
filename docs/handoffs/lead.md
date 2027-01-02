@@ -2,7 +2,7 @@
 
 Updated 2027-01-02 by Claude (lead) · F-22c277, E-74, F-26-index · experimental validity for every [research pillar](../research.md)
 
-Short on purpose. Long notes stay in the topic handoffs and evidence pages linked here. Verify every line against GitHub before acting: this is a dated snapshot.
+The outgoing lead's [transition note](lead-transition.md) (PR #1289) is the source for E-40, the ladder method, the twelve unfinished fix branches, the eight decisions waiting for Mathew and what not to repeat. This page does not copy it: it holds the state across all topics and the order of work. Short on purpose. Long notes stay in the topic handoffs and evidence pages linked here. Verify every line against GitHub before acting: this is a dated snapshot.
 
 ## Resume prompt
 
@@ -18,7 +18,9 @@ Short on purpose. Long notes stay in the topic handoffs and evidence pages linke
 | #1283 adaptive pacing | Hold stays. The comparison has to be by rate, not by exact match ([F-22c277](../evidence/F-22c277.md#consequence-for-the-pacing-comparison-1283)). Remove its probe workflow before any merge |
 | Experience recorder (specialist, `claude/experience-recorder-0102`) | In progress: contract, validator, bounded writer and tests first; the adapter hook stays off by default. See [experiential learning](experiential-learning.md) |
 | Parked, not to be revived without new code | #996 (blaze fire counted: fortress batch p 0.39), #930 (climb kept in the air: corpus gate p 0.026), #501, #254 (corpus gates), #1020 (stuck-minutes page, clean, tools only, undecided) |
-| E-40 | In progress under its own ladder ([evidence](../evidence/E-40.md)); reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture |
+| #1289 lead transition (outgoing lead, docs) | Read. Merge on green |
+| E-40 | Exit bar not met: stuck time and deaths. Newest batch e40c22 (run 52355177573 on `4f8f7c9a`) unpublished: stuck 77.2 mean, no seed under 24, 68 deaths; its seed artifacts expire 2027-01-27. No batch has run since #1272 changed route code. Reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture. Details in the [transition note](lead-transition.md) |
+| Scheduled tasks outside Git | Two are still enabled from the old fleet: an hourly "Fleet check-in" that tells the old coordinator to resume sessions and merge, and a one-off on 2027-01-03 04:20 UTC that would push to a branch and start a 40-run corpus gate. Neither was changed; Mathew decides |
 | E-73 | Open, unclaimed, untouched. No baseline recorded |
 
 ## Verified evidence
@@ -52,7 +54,8 @@ Simulator: unconditional swim-up (four new false passes), depth-6 breathe search
 2. Merge #1279 on green; claim E-74's first slice; repeat the eight-player baseline on current main exactly as [compute.md](compute.md) states before changing anything.
 3. Counted repetitions of the five most variable fixtures at unchanged pacing, then the admission trace (hypothesis 1).
 4. Review the specialist's recorder PR: no behavior change, no tick-path IO, privileged world data kept apart from observations.
-5. Ask Mathew: runner time for the fresh cohort capture; whether E-73's baseline may start.
+5. E-40, from the transition note, in its order: publish e40c22 on its card (reading only), read the weekly main-against-main gate of 3 January (the first with #1272), then land F-25c6i10 and F-25c4eo11. No ladder batch without Mathew's word.
+6. Ask Mathew: the two scheduled tasks above; runner time for the fresh cohort capture; whether E-73's baseline may start.
 
 ## Blockers
 
