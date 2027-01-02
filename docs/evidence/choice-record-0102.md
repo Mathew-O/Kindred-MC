@@ -33,8 +33,10 @@ A build's variant hashed from the seed is `seeded` and is never counted as a sep
 | --- | --- | --- |
 | 1 | Switch off: nothing in play changes (each hook one null check, no choice bookkeeping kept); recording written; `NativeExperienceGameTests` | unchanged; none; 3 of 3 |
 | 2 | Switch on, staged player with a goal step and unworn armour both on offer: the start names both kinds, the chosen one and the source the rule gives | 20 of 20 |
-| 3 | A reader given only the events (`goalOrigin`, `candidates`, `offered_by`) reproduces `source` | every choice event |
+| 3 | A reader given only the events (`goal_from`, `asked`, `candidates`, `offered_by`) reproduces `source` | every choice event |
 | 4 | Every shard passes `tools/eval/experience.py`, no event lost | all |
 | 5 | Overhead, the recorder's own bar ([handoff](../handoffs/experience-recorder.md)): mean tick on over off; size | at most 0.5 ms; at most 50 MB a player-hour |
 
 **Against it:** a second reader cannot reproduce the labels; play differs with it on; or nearly every start reads `default_routine`, in which case the record cannot tell a later experiment anything about choosing and that is the result to report.
+
+Bar 3 was reworded before any count: `goalOrigin` is written from `source` (Research Data's mapping), so a reader using it would be copying the answer. It uses `goal_from`, where the standing goal came from, and `asked` instead.

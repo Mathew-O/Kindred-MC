@@ -2,6 +2,7 @@ package dev.kindred.fabric;
 
 import dev.kindred.core.SkillRunner;
 import dev.kindred.core.TaskPreferences;
+import dev.kindred.core.experience.ChoiceBook;
 import dev.kindred.core.eval.EvalScenario;
 import dev.kindred.core.experience.ExperienceEpisode;
 import dev.kindred.core.experience.ExperienceEvent;
@@ -15,6 +16,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,10 +25,12 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * In plain terms: when asked to, writes down each time a player chooses to fight, back off, eat or save itself: what it
- * knew, what else it could have done, and how it went. The players play the same with it or without it.
+ * In plain terms: when asked to, writes down each time a player chooses to fight, back off, eat or save itself, and each
+ * time it starts something else of its own: what it knew, what else it could have done, and how it went. The players
+ * play the same with it or without it.
  *
- * Technical: what joins the runtime to {@link ExperienceRecorder} (F-26e), for combat and recovery skills alone. Called on
+ * Technical: what joins the runtime to {@link ExperienceRecorder} (F-26e), for combat and recovery skills and for the
+ * starts of {@link ChoiceBook} (F-26e1). Called on
  * the server thread where a task is chosen, refused, started and ended, with what the runtime holds already: the tactical
  * observation the choice was made on, and at a skill's end the player's own health and hunger. It looks at nothing else in
  * the world, returns nothing and never throws. There is none unless {@code KINDRED_EXPERIENCE=on}.
@@ -48,6 +52,7 @@ final class ExperienceTap {
     private final ExperienceRecorder recorder;
     private final Pseudonyms pseudonyms;
     private final Map<UUID, Play> plays = new HashMap<>();
+    private final ChoiceBook choices = new ChoiceBook();
     private long unbuilt;
 
     ExperienceTap(ExperienceRecorder recorder, Pseudonyms pseudonyms) {
@@ -64,6 +69,91 @@ final class ExperienceTap {
                 scenario == null ? null : scenario.mode().name().toLowerCase(Locale.ROOT), null, ExperienceEpisode.Provenance.NATIVE, null, List.of());
         var pseudonyms = new Pseudonyms();
         return new ExperienceTap(ExperienceRecorder.open(server.getRunDirectory(), episode, pseudonyms, ExperienceRecorder.Limits.DEFAULT), pseudonyms);
+    }
+
+    /** The producer whose steps are upkeep on the way, not a thing started: eating, picking up, getting out of harm. */
+    private static final String UPKEEP = "evaluateEssentialSurvivalCandidates";
+
+    private static String producer(PlayerRuntime.NativeTaskCandidate candidate) {
+        String source = candidate.source();
+        int colon = source.indexOf(':');
+        return colon < 0 ? source : source.substring(0, colon);
+    }
+
+    /** What the runtime knows of a choice that the candidates do not say: {@link ChoiceBook#source}'s inputs. */
+    record Standing(ExperienceEvent.GoalOrigin goalFrom, Boolean asked, Set<String> open) { }
+
+    /** The kind the chosen step belongs to, or null where it starts nothing: a reflex or upkeep. */
+    static String startKind(PlayerRuntime.NativeTaskCandidate chosen) {
+        if (chosen.candidate().priority() == TaskPreferences.Priority.URGENT || producer(chosen).equals(UPKEEP)) return null;
+        return ChoiceBook.kindOf(producer(chosen));
+    }
+
+    /** A step chosen that is more than a reflex: written only where it begins something the player was not already at. */
+    void choice(UUID player, String name, TacticalObservation seen, List<PlayerRuntime.NativeTaskCandidate> weighed,
+                PlayerRuntime.NativeTaskCandidate chosen, SurvivalGoal goal, Standing standing, long tick) {
+        try {
+            String kind = startKind(chosen);
+            if (kind == null) return;
+            var change = choices.chose(player, kind, standing.open()).orElse(null);
+            if (change == null) return;
+            var actor = pseudonyms.actor(player, name);
+            if (change.interrupted().isPresent()) {
+                var cut = change.interrupted().get();
+                recorder.offer(ExperienceEvent.builder(actor, ExperienceEvent.Kind.OUTCOME, tick).intention(cut.kind())
+                        .result(ExperienceEvent.Result.CANCELLED).truncation("interrupted").outcomeOf(cut.sequence())
+                        .privileged(Facts.builder().facts("choice", Facts.builder().token("by", kind).put("observed", false).build()).build()).build());
+            }
+            var open = new ArrayList<ExperienceEvent.Candidate>();
+            var kinds = new java.util.HashSet<String>();
+            var producers = new ArrayList<String>();
+            for (var candidate : weighed) {
+                String other = startKind(candidate);
+                if (other == null || !candidate.candidate().eligibility().available()) continue;
+                kinds.add(other);
+                open.add(new ExperienceEvent.Candidate(other, candidate.candidate().priority().name().toLowerCase(Locale.ROOT), candidate.candidate().needScore()));
+                producers.add(word(producer(candidate)));
+            }
+            int offered = open.size();
+            if (offered > ExperienceEvent.MAX_CANDIDATES) {
+                open.sort(Comparator.comparingDouble((ExperienceEvent.Candidate c) -> c.score() == null ? 0 : c.score()).reversed());
+                open.subList(ExperienceEvent.MAX_CANDIDATES, open.size()).clear();
+            }
+            var source = ChoiceBook.source(kind, standing.goalFrom(), standing.asked(), kinds.size());
+            var how = Facts.builder().token("kind", kind).token("source", source.name().toLowerCase(Locale.ROOT)).token("label_rule", ChoiceBook.RULE)
+                    .token("offered_by", word(producer(chosen))).token("goal_from", standing.goalFrom().name().toLowerCase(Locale.ROOT))
+                    .put("seeded", kind.equals("project:build") && Boolean.FALSE.equals(standing.asked())).put("offered", offered);
+            if (standing.asked() == null) how.unknown("asked");
+            else how.put("asked", standing.asked().booleanValue());
+            if (change.resumes() > 0) how.put("resumes", change.resumes());
+            var event = ExperienceEvent.builder(actor, ExperienceEvent.Kind.DECISION, tick).intention(kind).candidates(open)
+                    .privileged(Facts.builder().facts("choice", how.build()).build());
+            if (seen != null) event.dimension(Facts.codeWord(seen.dimension())).observation(observed(seen));
+            if (goal != null && goal != SurvivalGoal.NONE) event.goal(goal.name().toLowerCase(Locale.ROOT), source.origin());
+            choices.started(player, kind, recorder.offer(event.build()).sequence());
+        } catch (RuntimeException failure) {
+            unbuilt(failure);
+        }
+    }
+
+    /** A project's own producer is done with it: finished, or given up with it unfinished. */
+    void projectEnded(UUID player, String kind, boolean finished, long tick) {
+        try {
+            var open = choices.ended(player, kind).orElse(null);
+            if (open == null) return;
+            var event = ExperienceEvent.builder(pseudonyms.actor(player, null), ExperienceEvent.Kind.OUTCOME, tick).intention(kind)
+                    .result(finished ? ExperienceEvent.Result.COMPLETED : ExperienceEvent.Result.BLOCKED).outcomeOf(open.sequence())
+                    .privileged(Facts.builder().facts("choice", Facts.builder().put("observed", true).build()).build());
+            if (!finished) event.failure("gave_up");
+            recorder.offer(event.build());
+        } catch (RuntimeException failure) {
+            unbuilt(failure);
+        }
+    }
+
+    /** A method's name as a code word: {@code buildCandidates} is {@code build_candidates}. */
+    private static String word(String method) {
+        return Facts.codeWord(method.replaceAll("([A-Z])", "_$1").toLowerCase(Locale.ROOT));
     }
 
     private static boolean recorded(String skill) { return COMBAT.contains(skill) || RECOVERY.contains(skill); }
