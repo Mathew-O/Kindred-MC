@@ -1,7 +1,11 @@
 # A replayed player can't be hurt for its first three seconds
 
 2027-01-02 · Simulation
-Status: the count's rule is written below and committed before any of its runs. Nothing native is changed by this page; the stored labels stand, and both readings are reported.
+Status: counted. **Waiting the shield out changed 22 of 80 labels; chance alone changed 19. None went from always passing to always dying.** The count's rule was committed before any of its runs. Nothing native is changed by this page; the stored labels stand, and both readings are reported.
+
+## The size of it: all 372 death scenes
+
+Every death scene in the corpus is captured at the moment of death, its mobs where they stood then. So each replay begins with the recorded player at tick 0 from its death, and its first three seconds are the ones in which nothing can hurt it. **The shield can touch every one of the 372, not a part of them.** How many labels it does change is what the count below is for.
 
 ## Found
 
@@ -24,14 +28,35 @@ So for its first 59 ticks a replayed player takes no blow, no arrow, no fall, no
 2. The same between *without* and the stored 28 December labels: same code, same rule, so that is what chance alone does.
 3. Scenes whose passes went down, up, or stayed, with a two-sided sign test, and passes out of 480 a side.
 4. All three again for the 63 and the 17 apart.
+5. Asked for by the Engineering lead before any pair of sides was read: passes that turn into deaths without the shield and deaths that turn into passes, apart; and how often two shielded sets of six disagree with each other, which is item 2.
 
 **One thing it can't separate.** Waiting also gives the scene's blocks 80 more ticks to settle, its mobs held still. That is part of the switch as it would be used.
 
 No limit is set for "too many": whether the labels change meaning is the owner's decision.
 
-## How many kept scenes it touches
+## The result
 
-All 372 death scenes of the corpus. A scene is captured at the moment of death, its mobs where they stood then, so each begins with the recorded player at tick 0 from its death.
+Run [53273411294](https://github.com/Mathew-O/Kindred-MC/actions/runs/53273411294): twelve runs, one build (one hash), no run made twice, no scene left out. The wait took effect: the player came into its scene a median of 122 ticks after it was begun, 42 without.
+
+| | All 80 | Killed by a blow, 63 | The rest, 17 |
+| --- | --- | --- | --- |
+| Labels that differ, without to with | **22** | 21 | 1 |
+| Labels that differ by chance, 28 December to *without* | **19** | 17 | 2 |
+| Always passes, then always dies | 0 | 0 | 0 |
+| Always dies, then always passes | 0 | 0 | 0 |
+| Passes less surely, then | 16 | 15 | 1 |
+| Passes more surely, then | 6 | 6 | 0 |
+| By chance: less surely, more surely, always dies to always passes | 8, 10, 1 | 8, 8, 1 | 0, 2, 0 |
+| Passes without, with | 371, 341 of 480 | 269, 242 of 378 | 102, 99 of 102 |
+| Scenes down, up, same | 20, 11, 49 | 19, 11, 33 | 1, 0, 16 |
+| Sign test | p = 0.15 | p = 0.20 | p = 1.0 |
+
+**What it says.**
+- **As many labels move as move by chance.** Two shielded sets of six runs disagree on 19 of these 80, nearly a quarter. That is the larger finding for anyone who leans on a single label.
+- **The direction leans one way.** Without the shield 16 labels get worse and 6 better; by chance it was 8 and 11. Passes fall from 77% to 71%. The test named beforehand doesn't show it (p = 0.15). A bootstrap over the scenes, chosen after seeing the data, gives a fall of 2 to 11 points. So a small real effect is likely and isn't shown.
+- **No scene's meaning turns over**: none goes from six passes to six deaths, or back. The largest single fall is `e40c4-b23acc0-303-kindred-194201`, 5 of 6 to 0.
+
+The stored labels stand. Whether native replays should wait the shield out is the owner's decision. The blocks' extra 80 ticks to settle are part of this result and can't be told from the shield.
 
 ## The staged fixtures
 
