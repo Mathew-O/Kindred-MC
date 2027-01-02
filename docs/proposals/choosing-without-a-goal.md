@@ -24,7 +24,7 @@ That rule would never have acted. A player that stands still hardly gets hungry,
 
 - **The change, as it now stands:** a player with no goal that is hurt, under 18 and carrying nothing to eat looks for food, by the hunting and searching the goal uses. By night it shuts itself in first, where a goal's player does.
 - **Order:** after the respawn repair (F-25c4ik), since before that it would die on the way to the food, and after the stopped clock below. Measured on top of both.
-- **The stopped clock (F-25c4il), found by Simulation.** The goal's skills time their retries and their giving up by `PortalRunCampaign.lastTick`, which moves when a goal plans. Asked for food without one, the hunt never moves it, so a walk meant to be given up after 100 ticks went on for an hour in the eight-player games. The food rule above would run into it. Read in the code and consistent with the consoles; not yet shown by a staged case.
+- **The stopped clock (F-25c4il), found by Simulation.** The goal's skills time their retries and their giving up by `PortalRunCampaign.lastTick`, which moves when a goal plans. Gathering, looking and the climbs move it themselves when no goal does (`standing`, F-22c115). The hunt doesn't, so a walk meant to be given up after 100 ticks went on for an hour in the eight-player games. The food rule above would run into it. Read in the code and consistent with the consoles; not yet shown by a staged case.
 - **Its label:** authored needs.
 - **Against it:** on the five Easy worlds the share of time hurt and unable to heal doesn't at least halve; more deaths on the way to food than meals eaten; or any change in a goal player's games.
 
