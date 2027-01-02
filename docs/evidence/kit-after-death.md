@@ -133,7 +133,7 @@ STAGED, a player that dies with an iron chestplate on, the Dragon goal, by day u
 | AGAIN, a guard: killed a second time on the walk | told | 40: no walk back after that, in 1,200 |
 | NIGHT, a guard: waking unarmed at night, the night held | told | 40: dug in, and no step of the walk in 1,200 |
 
-- **Two things in the scenes were changed after trials, before any counted play.** With no tree on the field main went all over it looking for logs, and had its chestplate back in FAR by chance, after 699 and 1,433 ticks in two trials. So four bare trunks now stand by the place it wakes, as trees would by a home, and the times, 3,000 before, are 1,000 and 1,500. Going back for it took 412 to 444 ticks in FAR and 646 to 679 in MINE. With the trunks main was 134 and 137 blocks off after 1,000 ticks, in two trials.
+- **Two things in the scenes were changed after trials, before any counted play.** With no tree on the field main went all over it looking for logs, and had its chestplate back in FAR by chance, after 699 and 1,433 ticks in two trials. So four bare trunks now stand by the place it wakes, as trees would by a home, and the times, 3,000 before, are 1,000 and 1,500. Going back for it took 412 to 444 ticks in FAR and 646 to 679 in MINE. With the trunks main was still 131 to 137 blocks off after 1,000 ticks, in four trials of four.
 - **The forty starts are 40 to 79.** The trials used some of 0 to 39, where the waking place shifts along the other side. So no start that served for mending judges.
 - Every failure is read before anything is merged. A walk over 160 blocks isn't staged, as no fixture's field is that wide: a unit test shows its legs.
 - `NativeKitBeforeNight`, `NativeArmFirst`, the hand-over and the food classes, three times each.

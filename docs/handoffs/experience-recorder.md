@@ -97,8 +97,13 @@ Every change to records already in the private archive is listed here. Game bund
 | Date | Change | Before | After | Revision before → after |
 | --- | --- | --- | --- | --- |
 | 2027-01-02, [run 53283153007](https://github.com/Mathew-O/Kindred-MC/actions/runs/53283153007) | Relabel to `kindred.archive.episode.v2` (#1314): staged starts no longer called earned; the jar hash read from the run itself | 692 rows `earned`; 629 without a jar hash | 254 `earned`, 438 `stage batch, non-qualifying`; those 629 have their hash; nothing else changed; 0 approved for training | `0a5f39776cecffe0c28f080c9b838aea7ca9dd2f` → `a6ced8095875cac6c68f4df73551b788bcad44c8` |
+| 2027-01-02, [run 53290028926](https://github.com/Mathew-O/Kindred-MC/actions/runs/53290028926) | Hand-overs and build commit added (#1324, F-26g): `handOvers` and `commit`, two new fields | 692 rows with neither | 688 with their commit, 4 `null`; 691 with `handOvers`, one game without a console has none; 109 recorded, 60 verified, 40 refuted, 9 unknown; no existing field changed; 0 approved for training | `081d175bbf1ac342bb53f3625f4aec7817647f6c` → `46bbcd04a7e046845e08e1096873d96fcd12e3a6` |
 
 422 bundles before and after, none changed by the store's own hashes; eight were downloaded and hashed again.
+
+The hand-over write: 321 catalogs, each equal to the dry run's; 427 bundles before and after, none changed; the same eight hashed again. Five catalogs archived between the dry run and the write (four games) already had both fields and were not touched.
+
+**To undo the hand-over write,** drop `handOvers` and `commit` from those 692 rows, by a small reviewed change as below.
 
 **To undo the relabel.** No button does this; it takes a small reviewed change to `archive.py`, as only the workflow may write.
 1. By the rows themselves: where `kindV1` or `jarSha256V1` is present, put it back in `kind` or `jarSha256` (the old jar value is null in all 629). Then drop both, drop `reportedKind`, and set `schema` back to `kindred.archive.episode.v1`.
@@ -109,3 +114,7 @@ Try either without writing first, and read it back as the relabel was.
 ## Next action
 
 The off/on comparison is recorded above. Next, deaths and respawns as `outcome` events, reason codes for blocked skills, and the scenario and staged flags from `EvalScenario`. Blocked on nothing. The recorder stays off by default.
+
+## The choice record (F-26e1), added 2027-01-02 by World & Social
+
+With the recorder on, a player's starts are written too: what it began, the other options that reached the scorer, whose idea it was (`label_rule` v2; the five plays of 2027-01-02 were recorded under v1) and how it ended. Bookkeeping in `ChoiceBook`, the hook in `ExperienceTap.choice`, a second reader in `tools/eval/choice_labels.py`. Results and limits: [evidence](../evidence/choice-record-0102.md). Open: overhead (bar 5); endings the code cannot tell are written `ended: unknown`; the team hand-over's producer is not in the table, so it reads `unknown`; options a scorer never saw are not listed.
