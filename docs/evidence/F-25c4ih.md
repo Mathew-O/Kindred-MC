@@ -2,7 +2,7 @@
 
 2027-01-02, Intelligence. A read, a fixture that fails on main `110e5c7b3`, a repair and its criteria.
 
-**A narrow base.** 64 of 419 such stands in 7 of 50 games, and 57 of the 64 are one player in one game.
+**A narrow base.** 64 of 419 such stands in 7 of 50 games, and 57 of the 64 are one player in one game. **Without that one player: 7 stands in 50 games.**
 
 **Not cured:** a hand-over offered on every pass and never chosen still holds the move. None is shown in a game.
 
@@ -63,3 +63,17 @@ Both arms from one commit, `KINDRED_TEST_STALE_HAND_OVER=off` for main's rule. *
 
 - While it walks a hand-over its plan isn't asked at all, so the second case can't show the hold; the third does. With the hold broken on purpose it was red: an early move at 208 ticks, the promise standing.
 - **Seen beside it, before the count, not touched:** in one play of five the giver picked its tossed sword up again itself. The game counts the hand-over as done at the toss. So "done" above is the toss, and whether the teammate has the piece is told.
+
+## The count, 2027-01-02, commit `907f6fdf3`: three points met, one missed as written
+
+| Case | Rule off, 20 | Rule on, 40 | Bar |
+|---|---|---|---|
+| A stale offer, a step of its plan done | **0 of 20** (95%: 0 to 16%) | **40 of 40** (95%: 91 to 100%) | met |
+| A hand-over under way: no early move, its toss done | 20 of 20 | 40 of 40 | met |
+| One on offer: no early move while the promise stands | 20 of 20 | 40 of 40 | met |
+| The same, and the hold told at least once | 18 of 20 | **37 of 40** | **missed: "every play"** |
+| The seven older cases, each | 20 of 20 | 40 of 40 | met |
+
+**The miss, plays 23, 36 and 37.** The walk is refused six times and the promise let go, some 13 ticks after it was made. In these plays that was over at tick 209 or 210, as the hold falls due at about 208. So in 23 and 37 the hold was never due while the promise stood. In 36 the console has it told, and the case looked a tick late. Main's rule shows the same in 2 of 20. It is the scene's timing, and no player moved early in any of the 60. **The bar said every play, so it stands as missed;** whether that holds the repair back is Engineering's to say. No play was left out or run again.
+
+**Whether the teammate has the piece, told and not judged:** after the toss it had the sword in 12 of 40 with the rule and 8 of 20 without. In all the other 40 of 60 the giver had picked it up again itself. That is F-25c4ij.
