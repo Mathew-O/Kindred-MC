@@ -126,3 +126,11 @@ python3 tools/support-batch-01/green_rate.py --since 2026-12-28 --until 2027-01-
 - Only files the build keeps for 14 days were read. 96 of the 275 runs were cancelled, most before their results were written.
 - A case red once in about 175 plays has an upper bound near 3%. The order below the first few is mostly chance.
 - Most runs played all cases or nearly all; the number grew over the days.
+
+## Seen since the count
+
+Added by hand by Engineering as they are met; the table above is the script's and is not changed here.
+
+| Case | Where | What it said | Placed |
+| --- | --- | --- | --- |
+| `NativeBlazeRoundWall.hiddenBehindAWallWithTheBlazeComeRoundItToWithinReachItHidesAgainAndLives` | [#1329](https://github.com/Mathew-O/Kindred-MC/pull/1329), run [53299568536](https://github.com/Mathew-O/Kindred-MC/actions/runs/53299568536), shard 2, first attempt, on `6a1386350`, 2027-01-02 12:55 UTC | In sight 41 ticks where 40 is the limit, no shot, alive. Unlike the earlier sightings its spell in sight began at once (2.6 off, after 0 ticks out of sight), 40 ticks after the blaze was set, in a play begun right after a server pause of 4.7 s | The PR changed no blaze or cover code. Green on the one re-run of the same commit, so a flip. [F-22c280](F-22c280.md) holds it as a fault of the player, 2 of 60 counted; not mended here |

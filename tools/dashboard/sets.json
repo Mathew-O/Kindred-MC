@@ -1,0 +1,32 @@
+[
+  {
+    "set": "f26f-ref",
+    "why": "F-26f: the 120 one-player reference games. Neither half is read before both are played.",
+    "batches": [
+      "f26f-ref-kindred-p1",
+      "f26f-ref-sol-p1",
+      "f26f-ref-echo-p1",
+      "f26f-ref-kindred-p2",
+      "f26f-ref-sol-p2",
+      "f26f-ref-echo-p2",
+      "f26f-ref-kindred-p3",
+      "f26f-ref-sol-p3",
+      "f26f-ref-echo-p3",
+      "f26f-ref-kindred-p4",
+      "f26f-ref-sol-p4",
+      "f26f-ref-echo-p4"
+    ]
+  },
+  {
+    "set": "f26f-before",
+    "why": "F-26f: the sixty games on the build before the repairs, one look.",
+    "batches": [
+      "f26f-before-kindred-p1",
+      "f26f-before-sol-p1",
+      "f26f-before-echo-p1",
+      "f26f-before-kindred-p2",
+      "f26f-before-sol-p2",
+      "f26f-before-echo-p2"
+    ]
+  }
+]

@@ -17,9 +17,10 @@ import tempfile
 import zipfile
 
 import hand_overs
+import sealed
 
 REPO = "Mathew-O/Kindred-MC"
-PREFIXES = ("e40-seed-", "e40-trial-", "e40-summary-", "kindred-eval-")
+PREFIXES = ("e40-seed-", "e40-record-", "e40-trial-", "e40-summary-", "kindred-eval-")
 EXACT = {"e40-plan", "episode-verification"}
 FILES = {"build.json", "run.json", "episode.jsonl", "eval-result.json",
          "encounters.tar.gz", "rescue-recipes.json", "stage.json", "plan.json",
@@ -210,6 +211,19 @@ def checked(catalog, raw, build):
     return {**catalog, "episodes": rows}
 
 
+def opened(raw, password):
+    """Opens a record's sealed shards (sealed.py) in place: the archive is private and keeps them as they were written."""
+    key, clear = sealed.private(password), raw.with_suffix(".clear")
+    with zipfile.ZipFile(raw) as z, zipfile.ZipFile(clear, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            if not info.filename.endswith(sealed.SEALED) or not safe_member(info.filename) or info.file_size > MAX_SELECTED:
+                raise ValueError("a record that is not sealed")
+            out.writestr(info.filename.removesuffix(sealed.SEALED), sealed.unseal(z.read(info), key))
+    clear.replace(raw)
+
+
 def package(raw, bundle, catalog_file, source, build=None):
     """Copy allowlisted data and emit a catalog. Never extract to disk."""
     with zipfile.ZipFile(raw) as z:
@@ -325,7 +339,7 @@ def artifact_source(a):
         "createdAt": a.get("created_at"),
         "expiresAt": a.get("expires_at"),
         "sourceSha256": sha[7:],
-        "expectsEpisodes": not (a["name"] == "e40-plan" or a["name"].startswith("e40-summary-")),
+        "expectsEpisodes": not (a["name"] == "e40-plan" or a["name"].startswith(("e40-summary-", "e40-record-"))),
     }
 
 
@@ -624,6 +638,8 @@ def main():
                     github_api(f"repos/{REPO}/actions/artifacts/{artifact['id']}/zip", raw)
                     if digest(raw) != source["sourceSha256"]:
                         raise ValueError("GitHub artifact digest mismatch")
+                    if artifact["name"].startswith("e40-record-"):
+                        opened(raw, os.environ.get("RECORD_KEY", ""))
                 catalog = package(raw, z, j, source, builds.of(source) if source["expectsEpisodes"] and artifact else None)
                 stats["newEpisodes"] += len(catalog["episodes"])
                 stats["newSourcesWithIssues"] += bool(catalog["issues"])

@@ -40,6 +40,7 @@ import { BatchPicker, Deaths } from "./Signal";
 import {
   type Data,
   labels,
+  opening,
   fmt,
   date,
   stats,
@@ -272,7 +273,7 @@ function Overview({
             {b.name}
             <InfoTip
               label="About batch summary"
-              text="A snapshot of one evaluation batch showing how Kindred performed across multiple generated worlds."
+              text="A snapshot of one evaluation batch showing how Kindred performed across its generated worlds. The page opens on the newest complete batch of ten worlds or more; smaller and newer ones are under Evaluations."
             />
           </small>
           <p>
@@ -538,9 +539,7 @@ function App({ data }: { data: Data }) {
   const [index, setPage] = useState(page),
     [open, toggle] = useState(false);
   const { snap, error } = useLive();
-  const [id, set] = useState(
-    data.batches.find((b) => !b.incomplete && b.kind === "earned")?.id,
-  );
+  const [id, set] = useState(opening(data.batches)?.id);
   const b = data.batches.find((x) => x.id === id) ?? data.batches[0];
   useEffect(() => {
     const change = () => {

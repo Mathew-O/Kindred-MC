@@ -295,3 +295,10 @@ export const priority = (b: Batch) =>
         ].includes(r.reason),
     ),
   );
+
+// The batch a visitor meets first: the newest complete earned one of ten worlds or more, as on the scoreboard.
+// A count of one thing in one game is published too, and was met first as if it were a result.
+export function opening(batches: Batch[]) {
+  const earned = batches.filter((b) => !b.incomplete && b.kind === "earned");
+  return earned.find((b) => b.worlds.length >= 10) ?? earned[0];
+}

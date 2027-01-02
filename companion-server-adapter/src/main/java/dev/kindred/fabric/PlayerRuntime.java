@@ -9447,6 +9447,7 @@ final class PlayerRuntime {
         if (entry.campaign != null) entry.campaign.diedDoing(entry.activeCampaignTask); // Before its work stops below (F-25c6k27).
         BlockPos deathPos = player.getBlockPos().toImmutable();
         entry.lastDeathAt = deathPos;
+        entry.handOverGift = null; // What it had tossed is its last life's (F-25c4ij).
         entry.lastDeathWorld = player.getServerWorld().getRegistryKey().getValue().toString();
         entry.lastDeathCause = player.getDamageTracker().getDeathMessage().getString();
         // What it died in, for a run's report to weigh deaths by (B7): read before its work is stopped below.
@@ -9487,6 +9488,7 @@ final class PlayerRuntime {
         if (atlasOn && entry.atlas != null) {
             entry.atlas.harmed(PortalRunCampaign.place(world, deathPos), world.isNight(), world.getTime(), dev.kindred.core.atlas.Atlas.DEATH);
         }
+        if (entry.campaign != null) entry.campaign.wornAtDeath(player.getArmor() > 0);
         if (entry.campaign != null) entry.campaign.died(deathPos, world, server.getTicks(), killedByMob,
                 player.getDamageTracker().getDeathMessage().getString(), facts, killerAt);
         entry.blocker = "Died at " + deathPos.toShortString() + "; respawning.";
@@ -10048,6 +10050,8 @@ final class PlayerRuntime {
             var selection = decision.proposal().orElseThrow();
             var chosen = selection.candidate();
             entry.currentTaskId = chosen.id();
+            // A hand-over's step as it is sent out: its end is booked by this, whatever is offered or let go meanwhile (F-25c4ij).
+            entry.handOverSent = chosen.id().equals(entry.handOverStepId) && entry.handOverTask != null ? new HandOverSent(chosen.id(), entry.handOverTask, entry.handOverStepSkill) : null;
             entry.waitMeal = entry.waitMealOffered && chosen.id().equals(entry.mealTaskId);
             var match = taskCandidates.stream().filter(tc -> tc.candidate().id().equals(chosen.id())).findFirst();
             if (!chosen.id().equals(entry.netheriteTaskId)) netheriteUnsent(entry, taskCandidates,
@@ -10867,7 +10871,7 @@ final class PlayerRuntime {
                 && inDeepWater(entry.nativeBody.entity()) && entry.unreachedShores.size() < 64) {
             entry.unreachedShores.put(entry.waterEscapeShore.asLong(), server.getTicks() + 1200L);
         }
-        if (finishedTaskId != null && finishedTaskId.equals(entry.handOverStepId)) handOverStepEnded(entry, state);
+        if (finishedTaskId != null && entry.handOverSent != null && finishedTaskId.equals(entry.handOverSent.step())) handOverStepEnded(entry, state);
         // A store or an anvil it could not get to (E-43, E-16d): let be a while, never tried again tick after tick.
         if (state == SkillRunner.State.BLOCKED && finishedTaskId != null && finishedTaskId.equals(entry.storeTaskId)) {
             // A look, or the rest moved out, is tried again soon, what it saw kept; putting away waits a minute.
@@ -10939,7 +10943,7 @@ final class PlayerRuntime {
             var delivery = entry.delivery;
             Integer tossed = delivery.tosses.remove(finishedTaskId);
             if (tossed != null && state == SkillRunner.State.COMPLETED && "native_toss".equals(entry.skillId)) delivery.delivered += tossed;
-            if (state == SkillRunner.State.BLOCKED && ++delivery.failures >= 4) {
+            if (state == SkillRunner.State.BLOCKED && !finishedTaskId.equals(delivery.byStep) && ++delivery.failures >= 4) {
                 say(entry, "I could not bring you the rest of the " + delivery.name() + ": " + delivery.delivered + " of " + delivery.count + " handed over.", "");
                 KindredMod.LOGGER.info("{} gave up its delivery of {}: {} of {} handed over", entry.data.displayName(), delivery.item, delivery.delivered, delivery.count);
                 entry.delivery = null;
@@ -12438,6 +12442,9 @@ final class PlayerRuntime {
      */
     private java.util.Optional<NativeTaskCandidate> handOverStep(Entry entry, NativePlayerBody body, SharedTask task) {
         long now = server.getTicks();
+        // What it has tossed comes before any wait: asked once as the toss ended and before it was seen to, the step found no piece to make, and the minute's wait
+        // it set kept the giver from its gift (F-25c4ij, start 9 of its first count).
+        if (entry.handOverGift != null) return giftStep(entry, body);
         if (now < entry.handOversWaitUntil) return java.util.Optional.empty();
         // A piece being tossed across is out of its pack but not yet handed over: nothing is planned until the toss ends.
         if ("native_toss".equals(entry.skillId) && runnerBusy(entry)) return java.util.Optional.empty();
@@ -12531,35 +12538,141 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} cannot go on with {} for now, {}: it waits a minute", entry.data.displayName(), stepTask.title(), why);
             return java.util.Optional.empty();
         }
-        UUID stepId = UUID.nameUUIDFromBytes(("handover:" + stepTask.id() + ":" + step.skill() + ":" + new java.util.TreeMap<>(step.args()))
+        return java.util.Optional.of(handOverCandidate(entry, stepTask.id(), step));
+    }
+
+    private NativeTaskCandidate handOverCandidate(Entry entry, TaskId task, PortalRunCampaign.Task step) {
+        UUID stepId = UUID.nameUUIDFromBytes(("handover:" + task + ":" + step.skill() + ":" + new java.util.TreeMap<>(step.args()))
                 .getBytes(StandardCharsets.UTF_8));
         entry.handOverStepId = stepId;
-        entry.handOverTask = stepTask.id();
+        entry.handOverTask = task;
         entry.handOverStepSkill = step.skill();
         var candidate = new dev.kindred.core.TaskPreferences.Candidate(stepId, dev.kindred.core.TaskPreferences.Priority.PROJECT, 78.0,
                 dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true));
-        return java.util.Optional.of(new NativeTaskCandidate(candidate, step.skill(), step.args()));
+        return new NativeTaskCandidate(candidate, step.skill(), step.args());
     }
+
+    /** How long a piece tossed to a teammate lies for it before its giver takes it up again, and how long it tries to (F-25c4ij). */
+    static final long GIFT_WAITS = 200, GIFT_BACK = 200;
+    /** How near its gift a giver stands at most: a player picks up what is within a block of its body. */
+    static final double GIFT_CLEAR = 1.8;
+
+    /**
+     * The piece it has tossed across, until its teammate has picked it up (F-25c4ij): it stands by, a step back if it is near enough to have it itself, as a person
+     * does who waits to see a thing taken. Not taken in {@link #GIFT_WAITS} ticks, or its teammate dead or gone, it goes for it itself, and the hand-over is begun
+     * again once it has it; not taken six times, the hand-over is let go. Only what its teammate picked up is handed over.
+     */
+    private java.util.Optional<NativeTaskCandidate> giftStep(Entry entry, NativePlayerBody body) {
+        var gift = entry.handOverGift;
+        var player = body.entity();
+        long since = server.getTicks() - gift.at;
+        var task = teamCoordinator.findTask(entry.handOverGiftTask).orElse(null);
+        if (task == null || task.state() != SharedTask.TaskState.CLAIMED && task.state() != SharedTask.TaskState.IN_PROGRESS) {
+            gift.letLoose();
+            entry.handOverGift = null;
+            return java.util.Optional.empty();
+        }
+        String name = entry.data.displayName(), to = gift.to.getName().getString();
+        if (gift.taken()) {
+            entry.handOverGift = null;
+            entry.handOverFailures = 0;
+            entry.handOverUntaken = 0;
+            entry.handOverLastDistance = Double.MAX_VALUE;
+            teamCoordinator.completeTask(task.id(), entry.data.id(), "Handed over " + task.title());
+            KindredMod.LOGGER.info("{} handed over {}: {} picked it up after {} ticks (F-25c4ij)", name, task.title(), to, since);
+            entry.cachedRoutineCandidates = List.of();
+            entry.routineRefreshPending = true;
+            return java.util.Optional.empty();
+        }
+        var lies = gift.lies();
+        boolean has = player.getInventory().count(gift.item) > entry.handOverGiftHeld;
+        if (entry.handOverGiftBack < 0) {
+            var by = has ? null : standsBy(gift, player);
+            if (by != null) return java.util.Optional.of(handOverCandidate(entry, task.id(), by));
+            gift.letLoose();
+            entry.handOverGiftBack = server.getTicks();
+            KindredMod.LOGGER.info("{} tossed {}, and {} did not pick it up in {} ticks: {} (F-25c4ij)", name, task.title(), to, since,
+                    has ? "it has it again" : lies == null ? "it is gone" : !gift.awaited() ? "its teammate is gone" : "it lies there");
+            if (++entry.handOverUntaken >= 6) {
+                entry.handOverUntaken = 0;
+                entry.handOverGift = null;
+                entry.handOverFailures = 0;
+                entry.handOverLastDistance = Double.MAX_VALUE;
+                teamCoordinator.revokeTask(task.id(), "Its teammate did not pick it up, six times");
+                letGo(entry, task, true);
+                KindredMod.LOGGER.info("{} lets go of handing over {}: {} did not pick it up, six times", name, task.title(), to);
+                entry.handOversWaitUntil = server.getTicks() + 1200;
+                return java.util.Optional.empty();
+            }
+        }
+        if (has || lies == null || server.getTicks() - entry.handOverGiftBack >= GIFT_BACK) {
+            entry.handOverGift = null;
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(handOverCandidate(entry, task.id(), PortalRunCampaign.go(lies.getBlockPos(), 0.6, true, "Take back what " + to + " did not pick up")));
+    }
+
+    /** Its step while its gift lies for who is to have it: a step back if it is near enough to have it itself, else a second's wait; null once that is over. */
+    private PortalRunCampaign.Task standsBy(GiftsLeft.Gift gift, ServerPlayerEntity player) {
+        var lies = gift.lies();
+        if (lies == null || gift.taken() || !gift.awaited() || server.getTicks() - gift.at >= GIFT_WAITS) return null;
+        // Once it lies: still flying, "away from it" was forward, past who it was for.
+        var back = lies.isOnGround() && Math.hypot(lies.getX() - player.getX(), lies.getZ() - player.getZ()) < GIFT_CLEAR ? stepBackFrom(player, lies.getPos(), gift.to.getPos()) : null;
+        return back != null ? PortalRunCampaign.go(back, 0.5, true, "Step back from what it gave " + gift.to.getName().getString())
+                : new PortalRunCampaign.Task("native_wait", Map.of("seconds", "1"), "See " + gift.to.getName().getString() + " take it");
+    }
+
+    /** A cell a step or two away from {@code from}, on the floor it stands on and no nearer {@code who}, or null. */
+    private static BlockPos stepBackFrom(ServerPlayerEntity player, Vec3d from, Vec3d who) {
+        var world = player.getServerWorld();
+        BlockPos feet = player.getBlockPos(), best = null;
+        double far = GIFT_CLEAR * GIFT_CLEAR;
+        for (BlockPos at : BlockPos.iterate(feet.add(-2, 0, -2), feet.add(2, 0, 2))) {
+            int along = Math.abs(at.getX() - feet.getX()) + Math.abs(at.getZ() - feet.getZ());
+            double off = at.toBottomCenterPos().squaredDistanceTo(from);
+            if (along == 0 || along > 2 || off <= far || at.toBottomCenterPos().squaredDistanceTo(who) < player.squaredDistanceTo(who) || !world.getBlockState(at).getCollisionShape(world, at).isEmpty() || !world.getBlockState(at.up()).getCollisionShape(world, at.up()).isEmpty()
+                    || !world.getFluidState(at).isEmpty() || !world.getBlockState(at.down()).isSideSolidFullSquare(world, at.down(), net.minecraft.util.math.Direction.UP)) continue;
+            far = off;
+            best = at.toImmutable();
+        }
+        return best;
+    }
+
+    /**
+     * A hand-over's step as it was sent out (F-25c4ij). Its end was booked only if the step last offered still had its ID, and that ID holds the slot its gift lies in: taken to hand as it was given, a
+     * giver's only sword had another by the time the toss ended, and a toss in eight was never booked. It went on to make the piece again.
+     */
+    private record HandOverSent(UUID step, TaskId task, String skill) { }
 
     /** F-25c4ih; turned off only by a fixture, for its control. */
     static volatile boolean forgetsUnrunHandOver = true;
 
     /** Its hand-over's last step is the one chosen, and sent out, running, or ended and not yet seen to be (F-25c4ih). */
     private static boolean handOverStepUnderWay(Entry entry) {
-        return entry.handOverStepId != null && entry.handOverStepId.equals(entry.currentTaskId)
+        return entry.handOverSent != null && entry.handOverSent.step().equals(entry.currentTaskId)
                 && (entry.nativeWorkPending || entry.runner != null && (runnerBusy(entry) || entry.runner.state() != entry.lastRunnerState));
     }
 
-    /** A hand-over's step ended: the toss done is the hand-over done; a failed step counts against it (E-40a). */
+    /** A hand-over's step ended: the toss done is the hand-over done; a failed step counts against it (E-40a). Since F-25c4ij the piece picked up is. */
     private void handOverStepEnded(Entry entry, SkillRunner.State state) {
-        TaskId taskId = entry.handOverTask;
-        String skill = entry.handOverStepSkill;
+        TaskId taskId = entry.handOverSent.task();
+        String skill = entry.handOverSent.skill();
+        entry.handOverSent = null;
         entry.handOverStepId = null;
         entry.cachedRoutineCandidates = List.of();
         entry.routineRefreshPending = true;
         if (taskId == null) return;
         var task = teamCoordinator.findTask(taskId).orElse(null);
         if (task == null || HandOvers.Piece.of(task) == null) return;
+        if (entry.handOverGift != null) return; // Standing by what it tossed, or going for it: no step of the way there (giftStep).
+        if (GiftsLeft.on && state == SkillRunner.State.COMPLETED && "native_toss".equals(skill) && entry.nativeBody != null && entry.nativeBody.giftsLeft().last() != null) {
+            entry.handOverGift = entry.nativeBody.giftsLeft().last();
+            entry.handOverGiftTask = taskId;
+            entry.handOverGiftBack = -1;
+            entry.handOversWaitUntil = 0;
+            entry.handOverGiftHeld = entry.nativeBody.entity().getInventory().count(entry.handOverGift.item);
+            return;
+        }
         // A walk to its teammate that ends with it still out of tossing reach, and no nearer than the last ended, is a failed
         // step too. A route that can get no closer ends at once as done, and was chosen again and again ahead of the goal:
         // in the live pair on a4df9b4 Sol walked so 7,389 times, for twenty of its forty-four minutes (E-40a1).
@@ -12596,13 +12709,16 @@ final class PlayerRuntime {
      * grants that teammate no piece like it: in step 8, 505 on Echo let go of an iron sword it had made for Sol 24 times,
      * each new find of iron enough to promise it again and walk for Sol again, six blocked walks at a time.
      */
-    private record LetGo(UUID to, String piece, double distance, Map<ShareOut.Slot, ShareOut.Material> kit, int held) { }
+    private record LetGo(UUID to, String piece, double distance, Map<ShareOut.Slot, ShareOut.Material> kit, int held, boolean untaken) { }
 
     /** How many blocks nearer its teammate must come than when it let go, if not back in the team's range or within reach. */
     static final double LET_GO_NEARER = 8;
 
     /** Records what stood as it let {@code task} go itself. */
-    private void letGo(Entry entry, SharedTask task) {
+    private void letGo(Entry entry, SharedTask task) { letGo(entry, task, false); }
+
+    /** As above; {@code untaken} when its teammate, within reach each time, did not pick it up (F-25c4ij). */
+    private void letGo(Entry entry, SharedTask task, boolean untaken) {
         var piece = HandOvers.Piece.of(task);
         var self = entry.nativeBody != null && entry.nativeBody.connected() ? entry.nativeBody.entity() : null;
         if (piece == null || self == null) return;
@@ -12610,7 +12726,7 @@ final class PlayerRuntime {
         double away = mate != null && mate.getWorld() == self.getWorld() ? self.distanceTo(mate) : Double.MAX_VALUE;
         var kit = mate != null ? member(piece.to(), piece.to().toString(), mate).kit() : Map.<ShareOut.Slot, ShareOut.Material>of();
         int held = self.getInventory().count(Registries.ITEM.get(net.minecraft.util.Identifier.of(piece.material())));
-        entry.handOversLetGo.put(task.id(), new LetGo(piece.to(), piece.piece(), away, kit, held));
+        entry.handOversLetGo.put(task.id(), new LetGo(piece.to(), piece.piece(), away, kit, held, untaken));
     }
 
     /** The body in the world of the player {@code id}, connected and alive, or null. */
@@ -12628,7 +12744,8 @@ final class PlayerRuntime {
     /**
      * Whether a hand-over it let go itself still waits (E-40a1a). It is taken up again once its teammate comes nearer
      * (back in the team's range, {@value #LET_GO_NEARER} blocks nearer, or within reach and in sight), once the teammate's
-     * kit changes, or, the piece not yet made, once it holds more of the material; the record is then dropped.
+     * kit changes, or, the piece not yet made, once it holds more of the material; the record is then dropped. Being within reach is no change for one that
+     * was not picked up there (F-25c4ij): it was taken up again at once, and tossed six times more a minute later, for as long as they stood together.
      */
     private boolean stillLetGo(Entry entry, SharedTask task, ServerPlayerEntity self) {
         var was = entry.handOversLetGo.get(task.id());
@@ -12641,7 +12758,7 @@ final class PlayerRuntime {
         if (self.getInventory().count(made) == 0 && held > was.held()) why = "it holds more " + piece.material();
         if (why == null && mate != null && mate.getWorld() == self.getWorld()) {
             double away = self.distanceTo(mate);
-            if (away <= TEAM_RANGE && (was.distance() > TEAM_RANGE || away <= was.distance() - LET_GO_NEARER || handsOver(self, mate))) {
+            if (away <= TEAM_RANGE && (was.distance() > TEAM_RANGE || away <= was.distance() - LET_GO_NEARER || !was.untaken() && handsOver(self, mate))) {
                 why = "its teammate " + Math.round(away) + " blocks off, " + (was.distance() == Double.MAX_VALUE ? "out of its world" : Math.round(was.distance()))
                         + " when it let go";
             } else if (!member(was.to(), was.to().toString(), mate).kit().equals(was.kit())) {
@@ -17712,6 +17829,8 @@ final class PlayerRuntime {
         final int count;
         final UUID to;
         int delivered, failures;
+        /** Its standing by what it brought, refused or not no failure of the bringing (F-25c4ij). */
+        UUID byStep;
         /** The tosses it set out to make, by task, and how many each hands over. */
         final Map<UUID, Integer> tosses = new HashMap<>();
         boolean short_;
@@ -17814,6 +17933,15 @@ final class PlayerRuntime {
         var player = body.entity();
         Item item = Registries.ITEM.get(Identifier.of(delivery.item));
         int owed = delivery.count - delivery.delivered;
+        // It stands by here too, so as not to walk over what it brought; the toss still counts as it did (F-25c4ij).
+        var brought = GiftsLeft.on && delivery.delivered > 0 ? body.giftsLeft().last() : null;
+        var by = brought != null && brought.item == item && brought.toId.equals(delivery.to) ? standsBy(brought, player) : null;
+        if (by != null) {
+            UUID stepId = UUID.nameUUIDFromBytes(("deliver:" + entry.data.id() + ":by:" + by.skill() + ":" + new java.util.TreeMap<>(by.args())).getBytes(StandardCharsets.UTF_8));
+            delivery.stepId = delivery.byStep = stepId;
+            return List.of(new NativeTaskCandidate(new dev.kindred.core.TaskPreferences.Candidate(stepId, dev.kindred.core.TaskPreferences.Priority.PROJECT, 66.0,
+                    dev.kindred.core.TaskPreferences.Affinities.none(), new dev.kindred.core.TaskPreferences.Eligibility(true, true, true, true)), by.skill(), by.args()));
+        }
         if (owed <= 0) {
             say(entry, "I brought you " + delivery.count + " " + delivery.name() + ".", "");
             KindredMod.LOGGER.info("{} handed over all {} {} it was asked to bring", entry.data.displayName(), delivery.count, delivery.name());
@@ -19898,6 +20026,25 @@ final class PlayerRuntime {
         runObserver = observer == null ? RunObserver.NONE : observer;
     }
 
+    /** A goal player's needs from its own state (F-26e3), for the record alone. */
+    private dev.kindred.core.experience.Facts needs(Entry entry) {
+        if (entry.nativeBody == null || !entry.nativeBody.connected()) return null;
+        var player = entry.nativeBody.entity();
+        boolean bed = false, armed = false;
+        for (int slot = 0; slot < player.getInventory().size(); slot++) {
+            var stack = player.getInventory().getStack(slot);
+            if (stack.isIn(ItemTags.BEDS)) bed = true;
+            if (stack.isIn(ItemTags.SWORDS) || stack.isIn(ItemTags.AXES)) armed = true;
+        }
+        var spawn = player.getSpawnPointPosition();
+        if (spawn != null && player.getSpawnPointDimension() == player.getServerWorld().getRegistryKey() && spawn.isWithinDistance(player.getBlockPos(), 64)) bed = true;
+        return dev.kindred.core.experience.Facts.builder()
+                .put("food", dev.kindred.core.experience.WantNeeds.food(player.getHealth(), player.getMaxHealth(), player.getHungerManager().getFoodLevel()))
+                .put("night", dev.kindred.core.experience.WantNeeds.night(player.getServerWorld().getTimeOfDay(), bed))
+                .put("defence", dev.kindred.core.experience.WantNeeds.defence(armed, experience.threatenedToday(entry.data.id(), server.getTicks())))
+                .unknown("past").token("for", "self").token("source", "own_state").build();
+    }
+
     /** What the record of a choice is told besides the candidates (F-26e1). Read only for the record. */
     private ExperienceTap.Standing standing(Entry entry, NativeTaskCandidate chosen) {
         var goal = goalOf(entry);
@@ -19921,7 +20068,7 @@ final class PlayerRuntime {
         };
         var campaign = entry.campaign;
         return new ExperienceTap.Standing(from, asked, open, campaign == null ? null : campaign.givenPurpose(),
-                purpose -> campaign == null ? null : campaign.endOfPurpose(purpose));
+                purpose -> campaign == null ? null : campaign.endOfPurpose(purpose), goal == dev.kindred.core.survival.SurvivalGoal.NONE ? null : needs(entry));
     }
 
     /** What the players' fights and recoveries are recorded with from now on (F-26e), its own to close; null for nothing. */
@@ -19999,6 +20146,18 @@ final class PlayerRuntime {
             entries.get(giver).cachedRoutineCandidates = List.of();
             entries.get(giver).routineRefreshPending = true;
         });
+    }
+
+    /** For a fixture: the states of the pieces {@code giver} has promised to others, as the team's record has them. */
+    List<SharedTask.TaskState> promiseStatesForTest(UUID giver) {
+        requireThread();
+        return teamCoordinator.listProjects().stream().flatMap(p -> p.tasks().values().stream()).filter(t -> HandOvers.givenBy(t, giver)).map(SharedTask::state).toList();
+    }
+
+    /** For a fixture: what {@code giver} last tossed to someone, or null. */
+    GiftsLeft.Gift giftForTest(UUID giver) {
+        requireThread();
+        return entries.get(giver).nativeBody.giftsLeft().last();
     }
 
     /** For a fixture: its promise was kept, its toss done. */
@@ -23265,10 +23424,18 @@ final class PlayerRuntime {
         private final java.util.Set<ShareOut.Material> sharing = java.util.EnumSet.noneOf(ShareOut.Material.class);
         /** The hand-over step dispatched and the task it is a step of; until when its hand-overs wait; what it told its team. */
         private UUID handOverStepId;
+        private HandOverSent handOverSent;
         private TaskId handOverTask;
         private String handOverStepSkill;
         private long handOversWaitUntil;
         private int handOverFailures;
+        /** The piece it tossed across and its teammate has not picked up yet, whose promise it is, how many such it held then, since when it goes for it itself, or -1 (F-25c4ij). */
+        private GiftsLeft.Gift handOverGift;
+        private TaskId handOverGiftTask;
+        private int handOverGiftHeld;
+        private long handOverGiftBack = -1;
+        /** How many times on end its teammate left it lying. */
+        private int handOverUntaken;
         /** How far its teammate was when its last walk to it ended, short of tossing reach (E-40a1). */
         private double handOverLastDistance = Double.MAX_VALUE;
         /** The hand-overs it let go itself, and what stood then: each waits until something changes (E-40a1a). */

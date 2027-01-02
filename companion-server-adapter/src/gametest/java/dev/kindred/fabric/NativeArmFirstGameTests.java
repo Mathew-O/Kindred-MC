@@ -254,7 +254,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
         return false;
     }
 
-    private static void place(ServerPlayerEntity player, BlockPos at) {
+    static void place(ServerPlayerEntity player, BlockPos at) {
         player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0;
@@ -264,7 +264,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
     }
 
     /** STAGED: a zombie that stands where it is set, its AI off, in the day's light unburnt. */
-    private static ZombieEntity still(ServerWorld world, BlockPos at) {
+    static ZombieEntity still(ServerWorld world, BlockPos at) {
         ZombieEntity zombie = EntityType.ZOMBIE.create(world);
         zombie.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         zombie.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
@@ -275,7 +275,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
     }
 
     /** Grass over dirt over stone, bedrock under; the field's edge walled. The structure over it is air. */
-    private static void field(ServerWorld world, BlockPos o) {
+    static void field(ServerWorld world, BlockPos o) {
         for (int x = -FIELD; x <= FIELD; x++) for (int z = -FIELD; z <= FIELD; z++) {
             boolean edge = Math.max(Math.abs(x), Math.abs(z)) == FIELD;
             for (int y = -9; y < (edge ? 4 : 0); y++) {
@@ -286,7 +286,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
     }
 
     /** An oak: five logs and its leaves. */
-    private static void oak(ServerWorld world, BlockPos trunk) {
+    static void oak(ServerWorld world, BlockPos trunk) {
         var leaves = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true);
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 3; y <= 6; y++) {
             if (Math.abs(x) + Math.abs(z) <= (y >= 5 ? 1 : 3)) world.setBlockState(trunk.add(x, y, z), leaves);
@@ -295,7 +295,7 @@ public final class NativeArmFirstGameTests implements FabricGameTest {
     }
 
     /** A 4x5 obsidian frame along Z from {@code frame}, its portal lit. */
-    private static void litFrame(ServerWorld world, BlockPos frame) {
+    static void litFrame(ServerWorld world, BlockPos frame) {
         for (int a = 0; a <= 3; a++) {
             world.setBlockState(frame.south(a), Blocks.OBSIDIAN.getDefaultState());
             world.setBlockState(frame.south(a).up(4), Blocks.OBSIDIAN.getDefaultState());
