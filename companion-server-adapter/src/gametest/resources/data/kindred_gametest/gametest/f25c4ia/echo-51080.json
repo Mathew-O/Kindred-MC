@@ -1651,5 +1651,6 @@
     "[09:50:53] [Server thread/INFO]: Echo native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Cast: walk to the lava]",
     "[09:50:53] [Server thread/INFO]: Echo native_bucket COMPLETED [Cast: fill a bucket with lava]",
     "[09:50:53] [Server thread/INFO]: Echo native_goto CANCELLED: Hazard/threat detected: urgent retreat required [Cast: stand in front of the frame site]"
-  ]
+  ],
+  "dryTicks": 80
 }

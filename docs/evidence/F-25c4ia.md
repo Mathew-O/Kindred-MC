@@ -129,3 +129,19 @@ Run 52282290253, `83d68f7ab` against main `a7ef2cc3d`:
 
 **So the mark is asked again over the next ten full games,** leaving out spells of that kind until F-25c6i38 is in (the lead, 2026-12-28).
 
+## KEPT again, with the three seconds after joining waited out
+
+2027-01-02, Simulation, at the Engineering lead's word. Written before any run of it.
+
+**Why.** The game lets nothing hurt a player for 60 ticks after it joins. KEPT was off in 3 to 9 ticks, inside them, and judges that it was never hurt. The counts above stand as they were; this one is beside them. F-25c6n34's kept moment changed when it was asked the same way.
+
+**How it waits.** `"dryTicks": 80` in the scene: the player stands 80 ticks in a dry cell beside it, then is put where it was kept, with its kept health, pack and effects. Only the scene's blocks get 80 ticks more to settle.
+
+**The count, one commit, unchanged pacing, each play a server of its own:**
+
+| Side | Plays | Bar, as above |
+| --- | --- | --- |
+| As main is, waited out | 40 | 40 of 40 |
+| This row's change taken out (the old test at the retreat's start and each tick), waited out | 20 | red in 14 or more |
+
+A play lost to the machine is told and played again. CARPET and SOUL aren't played.
