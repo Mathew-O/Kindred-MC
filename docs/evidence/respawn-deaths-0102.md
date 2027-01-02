@@ -1,10 +1,12 @@
 # F-25c4ik — Why a player with no goal dies again soon after a death
 
 Date: 2027-01-02
-Agent / branch: temporary worker for the Engineering lead, `claude/respawn-deaths-0102`, from main `f5673670`
-Status: in progress. A diagnosis, a STAGED case that fails on main, and a repair counted in four arms ([below](#the-repair-in-four-arms)).
+Agent / branch: temporary worker for the Engineering lead, `claude/respawn-deaths-0102` (diagnosis), then `claude/respawn-repair-0102`; both from main `f5673670`, and the counts of both rounds on that base. Main `c8967efe` was merged in after them
+Status: in progress. A diagnosis, a STAGED case that fails on main, and a repair counted in STAGED scenes ([below](#the-repair-in-four-arms)). No E-73 world has been run with it.
 
 **First: this is the fault of a player with no goal and nothing to fight with.** 0 of e40c22's 41 later lives ended within 600 ticks of the last death, against 374 of 460 in E-73. A player with a goal is not helped by any of this.
+
+**The repair.** With no goal and nothing to fight with, a player walks off from a mob after it, as one with a goal does. In the committed scene main died 20 of 20 and the change 0 of 40. On a shelf with a drop, water and lava by it, main was hurt in 20 of 20 and the change in 0 of 20. **It lives by leaving; nothing here shows that it then gets anything done.**
 
 ## Question
 
@@ -124,13 +126,75 @@ No play is left out or repeated. Plays are local.
 
 **Second round, written after the first was read and before any of its plays.** In the first, A alone kept nobody alive and B met the bar, which leaves open whether B needs A. So one more arm, **B without A** (the walk off; the one-block step as on main), plays every scene and guard under the same bar: NORTH 40, each other 20. If it meets the bar with every guard 20 of 20, and isn't hurt in more LEDGE or SKELETON plays than B, A is left out. Read beside it, with no bar: what each hit was, how far it walked, and how much of the time.
 
+### What the counts showed
+
+Alive at 900 ticks, of all plays. A, C and D are not in the change; they stand at `e42676a2d`.
+
+| Arm | NORTH | SOUTH | BOTH |
+| --- | --- | --- | --- |
+| Main | 0 of 20 (0 to 16%) | 0 of 20 (0 to 16%) | 0 of 20 (0 to 16%) |
+| A | **0 of 40** (0 to 9%) | 0 of 20 (0 to 16%) | 0 of 20 (0 to 16%) |
+| B | 40 of 40 (91 to 100%), none hurt | 20 of 20 (84 to 100%), none hurt | 20 of 20 (84 to 100%), none hurt |
+| C; D | each as B, none hurt | each as B | each as B |
+| **B without A, the change** | **40 of 40** (91 to 100%), none hurt | 20 of 20 (84 to 100%), none hurt | 20 of 20 (84 to 100%), **hurt in 3, 12.5 at most** |
+
+- **A did nothing for anyone.** A step of one block away is gained back at once. B doesn't need it: without it every bar and guard is met, so by the rule written before the second round it is left out. The step back stays as on main, still to the first free side from the north. Against that: with two husks the change was hurt in 3 of 20 and B in 0 of 20, and again in 3 of 20 in the check below. That may be A's doing or chance.
+- **No blow was struck in these three scenes by C or D, so nothing is shown about the bare hand there.** On the shelf C struck in 14 of 20 plays and D in 17, unhurt. That was no scene for judging it.
+
+Guards, main against the change, 20 plays each:
+
+| Guard | Main | The change |
+| --- | --- | --- |
+| SWORD; GOAL; QUIET | 20; 20; 20, none hurt | 20; 20; 20, none hurt |
+| CREEPER | 20, all hurt (9.9 in the middle, 10.8 most) | 20, none hurt |
+| HURT (five health) | **0, all 20 dead** | **20, none hurt** |
+| SKELETON | 13; 5 dead, all hurt (20.5 in the middle, 25.3 most) | 20; none dead, 14 hurt (3.5 in the middle, 11.5 most) |
+| LEDGE | 20 by the criterion | 20 by the criterion |
+
+SKELETON was a guard, so it is read as no worse, not as a gain that was set out to be shown.
+
+**LEDGE, the harm itself.** The criterion asks only whether it left the shelf by its own step, so it hides this:
+
+| 20 plays each, the same starts | Dead | Hurt | Middle | Most | Off the shelf |
+| --- | --- | --- | --- | --- | --- |
+| Main | 0 | 20 | 16.8 | 17.0 | 20, each just after a hit |
+| B | 0 | 6 | 0 | 22.0 | 4, each just after a hit |
+| **The change** | 0 | **0** | 0 | **0** | 0 |
+
+B's sources were not recorded. By their sizes, its four that left the shelf took one to five blows of 2.5 and then a fall of 7, and the other two took blows only, nine in the worst (22.0, over a full bar, with healing between). B and the change differ there by less than 20 plays settle: the change was 0 of 40 with the check below.
+
+**How much of its life is walking.** The change, 20 plays a scene (NORTH 40):
+
+| | Walked, middle | Ended from where it stood, middle | Share of ticks walking | Of the last 300 |
+| --- | --- | --- | --- | --- |
+| NORTH; SOUTH; BOTH | 117; 112; 115 blocks | 80; 75; 72 | 40%; 32%; 37% | 30%; 19%; 25% |
+| HURT | 118 | 81 | 42% | 32% |
+| SKELETON | 147 | 63 | 52% | 46% |
+| LEDGE; CREEPER | 49; 29 | 21; 27 | 19%; 11% | 9%; 2% |
+| GOAL, for comparison | 195 | 81 | 86% | 82% |
+
+It was still walking in the last 300 ticks in 30 of 40 NORTH plays. The mob was never hurt in any scene without a sword, so it may be met again.
+
+**The code as shipped** (the switch and A, C and D taken out, main `c8967efe` merged in), a check and not a count: NORTH 20, SOUTH 10, BOTH 20, HURT 10, LEDGE 20, CREEPER 10, SKELETON 10, SWORD 5, GOAL 5, QUIET 5, all 115 passed by the same criteria. In the same run the committed case and the existing classes for the step back, survival, rescue, defence, attention and combat passed: 156 of 156 required. Every play's line is in [counts.txt.gz](respawn-deaths-scripts/counts.txt.gz), read by [arms.py](respawn-deaths-scripts/arms.py).
+
+## The prediction for E-73's worlds
+
+Written 2027-01-02, before anyone ran it. The five baseline worlds (454770730, 1499433365, 191539772, 1227042752, 1276493056), Easy, 288,000 ticks, settings as in the [baseline](E-73.md), which had 374 of 460 later deaths within 600 ticks of the last.
+
+- **Expected: about 90 later deaths within 600 ticks, and no more than 120.** Left over: crowds, arrows, walks with nowhere to go, respawning among the mobs. This is a judgement, not worked out from a model.
+- **Against the repair: 188 or more** (not down by half), or half or more of later deaths still within 600 ticks. Between 121 and 187 it helps less than I think.
+- **Also against it:** more deaths by fall, lava or drowning than the baseline's 2 falls and no lava or drowning; or `native_goto` from `wayOffCandidate` filling over half of a world's ticks.
+- **Not expected:** a first log, a tool or a project. If deaths fall and nothing else changes, this bought time, and the missing goal is the next fault.
+
+These worlds have been looked at, so this tests the repair and not general play. The held-out worlds stay unopened.
+
 ## Limits
 
-- The repair is a guess until built. A bare-handed fight was not tried. The goal's own comment calls one with a zombie lost.
+- **What the scenes can't show.** Level open ground or one shelf, one or two mobs, 900 ticks (45 seconds). No night, trees, water to cross, crowd or cave. The prediction below is the test of those.
 - E-73 and e40c22 differ in more than the goal (worlds, teammates, gear, where deaths happen). The staged case is what sets the goal apart.
 - One mob in the case; 228 of the 365 had more, or another kind, near in some line.
 - The case doesn't kill and respawn its player. Respawning among the mobs that killed it is real (109 of 111) and is vanilla's, not the player's choice: the baseline has no bed.
 - Five worlds of one build. Samples are 20 ticks apart.
 - **Against the [E-73 page](E-73.md):** its "every death record has task `nothing`" is true of `eval-result.json`, whose field names a goal's task. The consoles say what ran: `native_wait` 210, `native_retreat` 136, `native_goto` 28 of the 374. Its counts otherwise agree.
 
-Next: the lead's word on the repair and its bar. Manifest changes: none.
+Next: the owner's word on the change; then the E-73 worlds, which are the lead's to run. Manifest changes: none.
