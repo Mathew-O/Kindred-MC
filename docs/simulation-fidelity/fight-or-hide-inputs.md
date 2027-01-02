@@ -84,7 +84,7 @@ So "fight when backing off is refused" isn't one line. It is two memories: backi
 
 - **NOT_KNOWN has one meaning in both:** this body has no way to tell, or hasn't looked. It is never written as false, 0 or null, and the rule says what it does with it.
 - **`targetsMe`: YES, NO or NOT_KNOWN.** No fourth value "inferred": that would mix where an answer came from with the answer. What a watcher can go on gets fields of its own, filled from sight by both bodies: comes nearer, faces me, attack pose. The rule infers from those.
-- **`inSight`: YES or NO. `placeFrom`: SEEN, REMEMBERED or SERVER,** in place of `throughWall`, which said little more than "not in sight". A mob out of sight may be known by where it was last seen, which is fair, or by where the server has it now, which isn't. SERVER marks today's unfair reads; a client never fills it.
+- **`inSight`: YES or NO. `placeFrom`: SEEN, REMEMBERED or SERVER,** in place of `throughWall`, which said little more than "not in sight". A mob out of sight may be known by where it was last seen, which is fair, or by where the server has it now, which isn't. SERVER marks today's unfair reads. **A client body never fills it by our rule, not because it can't:** a client is sent the place of every mob it tracks, walls or not (Client Body's word, not verified). So sight decides SEEN, never what the client happens to hold.
 - **Health is the believed one by our own rule,** not by a client's limit: a client is sent the real health of living mobs. To be said at the field, so that nobody "mends" it.
 - **Near a teammate and near a shelter become two fields.** Today's one reads other players only; the shelter is NOT_KNOWN until something reads it.
 - Fuse, armor and toughness fill on a client.
