@@ -1,0 +1,49 @@
+package dev.kindred.core.experience;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Set;
+import java.util.UUID;
+
+import static dev.kindred.core.experience.ChoiceBook.Source.ASSIGNED;
+import static dev.kindred.core.experience.ChoiceBook.Source.DEFAULT_ROUTINE;
+import static dev.kindred.core.experience.ChoiceBook.Source.SELECTED;
+import static dev.kindred.core.experience.ChoiceBook.Source.UNKNOWN;
+import static dev.kindred.core.experience.ExperienceEvent.GoalOrigin;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ChoiceBookTest {
+    private final UUID player = UUID.randomUUID();
+
+    @Test
+    void aSourceIsSaidOnlyWhereItCanBeTold() {
+        assertEquals(ASSIGNED, ChoiceBook.source("goal:step", GoalOrigin.ASSIGNED, null, 2));
+        assertEquals(DEFAULT_ROUTINE, ChoiceBook.source("goal:step", GoalOrigin.DEFAULT, null, 2));
+        assertEquals(UNKNOWN, ChoiceBook.source("goal:step", GoalOrigin.UNKNOWN, null, 2));
+        assertEquals(ASSIGNED, ChoiceBook.source("project:build", GoalOrigin.UNKNOWN, true, 1));
+        assertEquals(DEFAULT_ROUTINE, ChoiceBook.source("project:build", GoalOrigin.ASSIGNED, false, 1));
+        assertEquals(SELECTED, ChoiceBook.source("chore:equip", GoalOrigin.ASSIGNED, false, 2));
+        assertEquals(UNKNOWN, ChoiceBook.source("project:ranch", GoalOrigin.DEFAULT, null, 2));
+        assertEquals(UNKNOWN, ChoiceBook.source(ChoiceBook.kindOf("someOtherMethod"), GoalOrigin.ASSIGNED, false, 2));
+    }
+
+    @Test
+    void aStartIsAChangeOfKindAndSaysWhatItCutShortAndTakesUp() {
+        var open = Set.of("project:build");
+        var first = new ChoiceBook();
+        var start = first.chose(player, "project:build", open).orElseThrow();
+        assertTrue(start.interrupted().isEmpty() && start.resumes() == 0);
+        first.started(player, "project:build", 3);
+        assertTrue(first.chose(player, "project:build", open).isEmpty(), "A further step of the same thing");
+        var other = first.chose(player, "chore:equip", open).orElseThrow();
+        assertEquals(3, other.interrupted().orElseThrow().sequence());
+        first.started(player, "chore:equip", 5);
+        var back = first.chose(player, "project:build", open).orElseThrow();
+        assertTrue(back.interrupted().isEmpty(), "Nothing says the chore was still open");
+        assertEquals(3, back.resumes());
+        first.started(player, "project:build", 7);
+        assertEquals(7, first.ended(player, "project:build").orElseThrow().sequence());
+        assertTrue(first.ended(player, "project:build").isEmpty());
+    }
+}
