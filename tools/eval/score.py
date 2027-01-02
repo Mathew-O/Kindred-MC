@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import instant_repeats
+
 ROOT = Path(__file__).resolve().parents[2]
 STAGES = ["wooden_tool", "stone_tools", "iron_ingot", "iron_pickaxe", "diamond", "obsidian", "portal_lit", "nether_entered",
           "blaze_rods", "eyes", "stronghold", "end", "dragon"]
@@ -428,6 +430,12 @@ def score(build_dir, use_metrics=True):
             players[name]["blockedMinutes"] = round(sum(b["minutes"] for b in blocked.get(name, [])), 1)
             if blocked.get(name):
                 players[name]["blocks"] = blocked[name]
+        # Instant repeats (E-74): seconds lost to a step that ends as it begins, by step, apart from stuck minutes. None: no console.
+        repeats = instant_repeats.repeats_of(folder, result)
+        for name in players:
+            mine = None if repeats is None else [{k: r[k] for k in ("step", "seconds", "times")} for r in repeats if r["player"] == name]
+            players[name]["instantRepeatSeconds"] = None if mine is None else sum(r["seconds"] for r in mine)
+            players[name]["instantRepeats"] = mine
         chatter = chatter_of(log_of(folder))
         minutes = max(result["ticksRun"], 1) / 1200
         chatter["linesPerMinute"] = round((chatter["talkLines"] + chatter["unaskedLines"]) / minutes, 3)
@@ -438,6 +446,8 @@ def score(build_dir, use_metrics=True):
                                  **({"itemViolations": carried_in(result.get("items"))} if stage_batch else {}),
                                  "teamFurthest": STAGES[best] if best >= 0 else "none", "teamFurthestIndex": best,
                                  "teamDeathsPerHour": round(sum(p["deaths"] for p in players.values()) / hours, 2), "players": players}
+        lost = [p["instantRepeatSeconds"] for p in players.values()]
+        per_seed[folder.name]["teamInstantRepeatSeconds"] = None if None in lost else sum(lost)
         # E-70a: a night slept through passes in moments, so a run's ticks cover more of the world's days. The same counts
         # per game day (the Overworld's time of day's advance) beside those per game hour of ticks.
         days = result.get("days")
@@ -457,6 +467,7 @@ def score(build_dir, use_metrics=True):
         "teamDeathsPerHour": spread([s["teamDeathsPerHour"] for s in per_seed.values()]),
         "stuckSpells": spread([sum(p["stuckSpells"] for p in s["players"].values()) for s in per_seed.values()]),
         "stuckMinutes": spread([round(sum(p["stuckMinutes"] for p in s["players"].values()), 1) for s in per_seed.values()]),
+        "instantRepeatSeconds": spread([s["teamInstantRepeatSeconds"] for s in per_seed.values()]),
         "blockedForReconciliation": spread([sum(p.get("blockedForReconciliation", 0) for p in s["players"].values()) for s in per_seed.values()]),
         "blockedMinutes": spread([round(sum(p.get("blockedMinutes", 0) for p in s["players"].values()), 1) for s in per_seed.values()]),
         "rescues": spread([sum(p["rescues"] for p in s["players"].values()) for s in per_seed.values()]),
@@ -503,6 +514,8 @@ def score(build_dir, use_metrics=True):
             **({"stageBatch": stage_batch} if stage_batch else {}),
             "freeSwitches": free_runs, "kinds": sorted(kinds), "scenarios": sorted(scenarios),
             "activityCaps": sorted(caps),
+            # What instantRepeatSeconds counts from: under these it says 0, so a later change of them is not a change in play.
+            "instantRepeatLimits": {"endsPerGameSecond": instant_repeats.ENDS, "leastSeconds": instant_repeats.LEAST},
             "team": team, "deathCauses": dict(sorted(causes.items(), key=lambda kv: -kv[1])),
             "stuckKinds": stuck_kinds, "deathKinds": death_kinds, "perSeed": per_seed}
 
@@ -586,6 +599,26 @@ def distribution(summary):
     return out
 
 
+def repeat_lines(summary):
+    """The time lost to instant repeats (E-74), by player and by step: a table of its own, as some of it lies inside stuck spells."""
+    if not any("instantRepeatSeconds" in p for s in summary["perSeed"].values() for p in s["players"].values()):
+        return []
+    read = {seed: s for seed, s in summary["perSeed"].items() if s.get("teamInstantRepeatSeconds") is not None}
+    unread = [seed for seed in summary["perSeed"] if seed not in read]
+    rows = sorted(((seed, name, r) for seed, s in read.items() for name, p in s["players"].items() for r in p["instantRepeats"]),
+                  key=lambda row: -row[2]["seconds"])
+    played = sum(s["ticksRun"] * len(s["players"]) // 20 for s in read.values())
+    lines = ["## Time lost to instant repeats (E-74)", "",
+             "A step that ends as it begins and is asked for again at once, eight times or more a game second, thirty seconds or more in the run. "
+             "**%d of %d player-seconds.** Some of it may lie inside stuck spells, so the two are never added." % (sum(r["seconds"] for _, _, r in rows), played)]
+    if unread:
+        lines.append("No console, so not read: %s." % ", ".join(unread))
+    if rows:
+        lines += ["", "| Seed | Player | Game seconds | Times | The step |", "| --- | --- | --- | --- | --- |"]
+        lines += ["| %s | %s | %d | %d | %s |" % (seed, name, r["seconds"], r["times"], r["step"].replace("|", "/")) for seed, name, r in rows]
+    return lines + [""]
+
+
 def markdown(summary):
     lines = ["# Evaluation summary: %s" % summary["build"], ""]
     kind = " and ".join(summary["kinds"]) or "none"
@@ -626,6 +659,8 @@ def markdown(summary):
         lines.append("| Bridge blocks a second, the team | %s |" % fmt(t["teamBridgeBlocksPerSecond"]))
     lines.append("| Stuck spells, the team | %s |" % fmt(t["stuckSpells"]))
     lines.append("| Stuck game minutes, the team | %s |" % fmt(t["stuckMinutes"]))
+    if "instantRepeatSeconds" in t:
+        lines.append("| Game seconds lost to instant repeats, the team (0: under the limits below; beside stuck minutes, never added to them) | %s |" % fmt(t["instantRepeatSeconds"]))
     if "blockedMinutes" in t:
         lines.append("| Blocked for reconciliation, game minutes, the team (apart from stuck) | %s |" % fmt(t["blockedMinutes"]))
         lines.append("| Blocks for reconciliation, the team | %s |" % fmt(t["blockedForReconciliation"]))
@@ -652,6 +687,7 @@ def markdown(summary):
     lines += ["", "Stages: " + ", ".join("%d %s" % (i, s) for i, s in enumerate(STAGES)) + ".", "",
               "Deaths by cause, all seeds: " + (", ".join("%s %d" % kv for kv in summary["deathCauses"].items()) or "none") + ".", ""]
     lines += distribution(summary)
+    lines += repeat_lines(summary)
     lines += [
               "| Seed | Ticks run | Team furthest | Deaths/h | Per player: furthest, deaths, stuck spells, RunMetrics (done/blocked, worst repeat, recovered %, walks in vain) |",
               "| --- | --- | --- | --- | --- |"]

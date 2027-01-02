@@ -1,6 +1,6 @@
 # F-25c4il: the walk to food that fell never ends for a player with no goal
 
-2027-01-02, Intelligence. Found by Simulation (E-74): 8,837 of the 14,706 player-seconds lost to instant repeats in four eight-player games. In ten dragon games, none. A read, a STAGED case, a repair. **The case is red on main's rule; nothing is counted yet.** The row is on main's tracker by Simulation's branch.
+2027-01-02, Intelligence. Found by Simulation (E-74): 8,837 of the 14,706 player-seconds lost to instant repeats in four eight-player games. In ten dragon games, none. A read, a STAGED case, a repair. **Counted: every bar met.** The row is on main's tracker by Simulation's branch.
 
 ## What holds it
 
@@ -44,6 +44,21 @@ Both arms from one commit, `KINDRED_TEST_FOOD_CLOCK=off` for main's rule. Forty 
 
 - Every failure is read before anything is merged.
 - With the rule, three times each: `NativeLifeFirst`, `NativeRanch`, `NativeOwnRanch`, `NativeBuildNeeds`, and for play with a goal `NativeHuntDrop` and `NativeHuntCorner`. All pass, or what fails is played with main's rule too and told.
+
+## Counted, 2027-01-02: met
+
+Both arms from `37c50e207`, 60 rounds, each alone on its own server, none lost.
+
+| | Rule off, 20 | Rule on, 40 | |
+|---|---|---|---|
+| GONE: the walk given up | **0** (0 to 16%) | **40** (91 to 100%) | met |
+| THERE: eaten, and alive | 20 | 40 | met |
+
+- With main's rule 260 to 274 walks to the same spot in 800 ticks, the last at tick 799. With the repair 25 to 33, the last at tick 102 at the latest.
+- No play with the repair failed, judged or not.
+- **Left as it is:** in those five seconds it still walks some 29 times to where it stands. The time is the rule's own, as with a goal.
+
+**Neighbours with the repair:** `NativeLifeFirst`, `NativeRanch`, `NativeOwnRanch`, `NativeBuildNeeds`, `NativeHuntDrop` and `NativeHuntCorner`, three times, 34 of 34 each.
 
 **What only the server knows:** nothing new. The repair moves a clock.
 
