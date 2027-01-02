@@ -1,0 +1,38 @@
+# F-26e1: the choice record
+
+2027-01-02. Tooling only: no change to what a player does. A child of F-26e, asked for by Engineering for the open-ended play work (E-73).
+
+## What the code allows
+
+The routine producers in `PlayerRuntime.evaluateScheduledRoutineCandidates` are a first-wins chain: each returns before the next is asked. The scorer usually sees one authored project, so most "choices" are made by code order. The record says so rather than listing options nobody weighed. Asking the passed-over producers what they would offer could change play, and is not done.
+
+## Row format (agreed with Research Data)
+
+`kindred.experience.v1`, unchanged. Same switch (`KINDRED_EXPERIENCE=on`) and writer.
+
+- **Start:** a `decision` when a non-urgent step of a new kind is chosen. `intention` and each candidate's `action` are kind words (`project:build`). `candidates`: every non-urgent option that reached the scorer, with its score. `observation.choice`: only what the player knew. `privileged.choice`: `source`, `label_rule`, `offered_by`, `kind`, `seeded`, `resumes`.
+- **End:** an `outcome` with `outcomeOf`. Finished: `completed`. Interrupted: `cancelled`, naming what came instead. Given up: `blocked`. Resumed: a new `decision` with `resumes`. `observed` is true only where the effect was checked in the world. No event means unknown.
+
+## Source labels, rule `v1`
+
+The first line that fits:
+
+1. `assigned`: a step of a goal or team task a person or team gave (`goalOrigin` assigned).
+2. `default_routine`: a step of a standing goal, or the only kind that reached the scorer.
+3. `selected`: two or more kinds reached the scorer.
+4. `composed`: never written by `v1`. No code composes a project.
+5. `unknown`: anything else, including a goal whose origin is not known or a producer the table does not name.
+
+A build's variant hashed from the seed is `seeded` and is never counted as a separate choice.
+
+## Bar, written before any code
+
+| # | Measure | Bar |
+| --- | --- | --- |
+| 1 | Switch off: recording written; `NativeExperienceGameTests` | none; 3 of 3 |
+| 2 | Switch on, staged player with a goal step and unworn armour both on offer: the start names both kinds, the chosen one and the source the rule gives | 20 of 20 |
+| 3 | A reader given only the events (`goalOrigin`, `candidates`, `offered_by`) reproduces `source` | every choice event |
+| 4 | Every shard passes `tools/eval/experience.py`, no event lost | all |
+| 5 | Overhead, the recorder's own bar ([handoff](../handoffs/experience-recorder.md)): mean tick on over off; size | at most 0.5 ms; at most 50 MB a player-hour |
+
+**Against it:** a second reader cannot reproduce the labels; play differs with it on; or nearly every start reads `default_routine`, in which case the record cannot tell a later experiment anything about choosing and that is the result to report.
