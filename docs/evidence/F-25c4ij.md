@@ -28,3 +28,14 @@ Every "handed over" line in e40c9 to e40c22 and their re-runs, 154 games' consol
 
 - The 21 are in 14 games. In 3 of them the teammate picked up a piece of that kind later in the game.
 - 19 of the 21 came within 3 seconds, two after 8 and 10. The line tells the kind of piece, not which one, so a slow one could be another sword.
+
+## The case, STAGED
+
+`NativeNoStepGameTests.whatIsHandedOverItsTeammateHas`, on F-25c4ih's stage: a promised sword in the pack, the teammate held still 30 blocks off along a way one wide. Good: the teammate has the sword within 200 ticks of the toss. The rule for hand-overs is main's.
+
+| Start | Who had it |
+|---|---|
+| 0, 6, 9 | **red:** the giver again, about 35 to 40 ticks after the toss; the promise counted as kept |
+| 3 | the teammate |
+
+One play each, four in all: it can be staged, it is no count. In the three, the sword lay 0.8 to 1.0 from the teammate and 1.4 to 1.7 from the giver. A tossed piece can't be picked up for its first 40 ticks. As those ran out the giver had come to 0.4 to 0.8 of it, and had it first. In the fourth the giver had gone 3.5 off.
