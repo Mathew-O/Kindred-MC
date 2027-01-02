@@ -1,0 +1,190 @@
+package dev.kindred.fabric;
+
+import dev.kindred.core.SkillRunner;
+import dev.kindred.core.TaskPreferences;
+import dev.kindred.core.eval.EvalScenario;
+import dev.kindred.core.experience.ExperienceEpisode;
+import dev.kindred.core.experience.ExperienceEvent;
+import dev.kindred.core.experience.ExperienceRecorder;
+import dev.kindred.core.experience.Facts;
+import dev.kindred.core.experience.Pseudonyms;
+import dev.kindred.core.survival.SurvivalGoal;
+import dev.kindred.core.tactics.TacticalObservation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * In plain terms: when asked to, writes down each time a player chooses to fight, back off, eat or save itself: what it
+ * knew, what else it could have done, and how it went. The players play the same with it or without it.
+ *
+ * Technical: what joins the runtime to {@link ExperienceRecorder} (F-26e), for combat and recovery skills alone. Called on
+ * the server thread where a task is chosen, refused, started and ended, with what the runtime holds already: the tactical
+ * observation the choice was made on, and at a skill's end the player's own health and hunger. It looks at nothing else in
+ * the world, returns nothing and never throws. There is none unless {@code KINDRED_EXPERIENCE=on}.
+ */
+final class ExperienceTap {
+    /** The skills recorded, and what each is a part of. */
+    static final Set<String> COMBAT = Set.of("native_attack", "native_fight", "native_block", "native_retreat", "native_shoot"),
+            RECOVERY = Set.of("native_eat", "native_clutch", "native_lava_escape");
+    /** A choice refused is not written again while the same one is made again within this many ticks of the last. */
+    static final int REPEAT = 20;
+
+    /** One player's choice waiting to be carried out, the skill under way, and the last choice refused. */
+    private static final class Play {
+        UUID decidedTask, runningTask;
+        String decidedSkill, runningSkill, refusedSkill;
+        long decision, runningDecision, startedAt, refusedAt;
+    }
+
+    private final ExperienceRecorder recorder;
+    private final Pseudonyms pseudonyms;
+    private final Map<UUID, Play> plays = new HashMap<>();
+    private long unbuilt;
+
+    ExperienceTap(ExperienceRecorder recorder, Pseudonyms pseudonyms) {
+        this.recorder = recorder;
+        this.pseudonyms = pseudonyms;
+    }
+
+    /** One for a whole server's run, under its own folder. Whether anything in the run was given or set up is not known here, and is said so. */
+    static ExperienceTap ofServer(MinecraftServer server, EvalScenario scenario) {
+        var build = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("kindred")
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
+        var episode = new ExperienceEpisode("x" + Long.toString(System.currentTimeMillis(), 36) + "-" + ProcessHandle.current().pid(),
+                String.valueOf(server.getSaveProperties().getGeneratorOptions().getSeed()), null, build, null, "java_native",
+                scenario == null ? null : scenario.mode().name().toLowerCase(Locale.ROOT), null, ExperienceEpisode.Provenance.NATIVE, null, List.of());
+        var pseudonyms = new Pseudonyms();
+        return new ExperienceTap(ExperienceRecorder.open(server.getRunDirectory(), episode, pseudonyms, ExperienceRecorder.Limits.DEFAULT), pseudonyms);
+    }
+
+    private static boolean recorded(String skill) { return COMBAT.contains(skill) || RECOVERY.contains(skill); }
+
+    private static List<String> tag(String skill) { return List.of(COMBAT.contains(skill) ? "combat" : "recovery"); }
+
+    /** A task chosen from those it weighed, before it is sent out. */
+    void decided(UUID player, String name, TacticalObservation seen, List<PlayerRuntime.NativeTaskCandidate> weighed,
+                 PlayerRuntime.NativeTaskCandidate chosen, SurvivalGoal goal, SurvivalGoal own, boolean goalChosen, long tick) {
+        try {
+            var play = plays.computeIfAbsent(player, ignored -> new Play());
+            play.decidedTask = null;
+            if (!recorded(chosen.skill())) return;
+            if (chosen.skill().equals(play.refusedSkill) && tick - play.refusedAt <= REPEAT) {
+                play.refusedAt = tick;
+                return;
+            }
+            play.refusedSkill = null;
+            var event = ExperienceEvent.builder(pseudonyms.actor(player, name), ExperienceEvent.Kind.DECISION, tick)
+                    .intention(chosen.skill()).skills(tag(chosen.skill()));
+            if (seen != null) event.dimension(Facts.codeWord(seen.dimension())).observation(observed(seen)).privileged(unknowable(seen));
+            if (goal != null && goal != SurvivalGoal.NONE) event.goal(goal.name().toLowerCase(Locale.ROOT), own != goal ? ExperienceEvent.GoalOrigin.DEFAULT
+                    : goalChosen ? ExperienceEvent.GoalOrigin.ASSIGNED : ExperienceEvent.GoalOrigin.UNKNOWN);
+            var open = new ArrayList<ExperienceEvent.Candidate>();
+            for (var candidate : weighed) if (candidate.candidate().eligibility().available()) open.add(candidate(candidate.skill(), candidate.candidate()));
+            // More than a record holds are left unknown, for some of them would read as all.
+            if (open.size() <= ExperienceEvent.MAX_CANDIDATES) event.candidates(open);
+            play.decision = recorder.offer(event.build()).sequence();
+            play.decidedTask = chosen.candidate().id();
+            play.decidedSkill = chosen.skill();
+        } catch (RuntimeException failure) {
+            unbuilt(failure);
+        }
+    }
+
+    /** The choice last made was not carried out. */
+    void refused(UUID player, long tick) {
+        try {
+            var play = plays.get(player);
+            if (play == null || play.decidedTask == null) return;
+            play.decidedTask = null;
+            play.refusedSkill = play.decidedSkill;
+            play.refusedAt = tick;
+            recorder.offer(ExperienceEvent.builder(pseudonyms.actor(player, null), ExperienceEvent.Kind.OUTCOME, tick).intention(play.decidedSkill)
+                    .skills(tag(play.decidedSkill)).result(ExperienceEvent.Result.BLOCKED).failure("not_dispatched").outcomeOf(play.decision).build());
+        } catch (RuntimeException failure) {
+            unbuilt(failure);
+        }
+    }
+
+    /** The body took up a skill, chosen by the player itself or asked of it. */
+    void started(UUID player, UUID task, String skill, long tick) {
+        try {
+            var play = plays.computeIfAbsent(player, ignored -> new Play());
+            play.runningDecision = task.equals(play.decidedTask) && skill.equals(play.decidedSkill) ? play.decision : 0;
+            play.decidedTask = null;
+            play.refusedSkill = null;
+            play.runningTask = task;
+            play.runningSkill = skill;
+            play.startedAt = tick;
+        } catch (RuntimeException failure) {
+            unbuilt(failure);
+        }
+    }
+
+    /** The skill ended; {@code body} is the player as it then was, or null. Only its own state is read. */
+    void ended(UUID player, String name, String skill, SkillRunner.State how, long tick, ServerPlayerEntity body) {
+        try {
+            if (!recorded(skill)) return;
+            var event = ExperienceEvent.builder(pseudonyms.actor(player, name), ExperienceEvent.Kind.ACTION_END, tick).executed(skill).skills(tag(skill))
+                    .result(switch (how) {
+                        case COMPLETED -> ExperienceEvent.Result.COMPLETED;
+                        case BLOCKED -> ExperienceEvent.Result.BLOCKED;
+                        case CANCELLED -> ExperienceEvent.Result.CANCELLED;
+                        default -> null;
+                    });
+            if (body != null) event.dimension(Facts.codeWord(body.getServerWorld().getRegistryKey().getValue().toString()))
+                    .observation(Facts.builder().put("health", body.getHealth()).put("food", body.getHungerManager().getFoodLevel()).build()).observesResult();
+            var play = plays.get(player);
+            if (play != null && play.runningTask != null && skill.equals(play.runningSkill)) {
+                event.durationTicks(tick - play.startedAt);
+                if (play.runningDecision > 0) event.outcomeOf(play.runningDecision);
+                play.runningTask = null;
+            }
+            recorder.offer(event.build());
+        } catch (RuntimeException failure) {
+            unbuilt(failure);
+        }
+    }
+
+    private static ExperienceEvent.Candidate candidate(String skill, TaskPreferences.Candidate task) {
+        return new ExperienceEvent.Candidate(skill, task.priority().name().toLowerCase(Locale.ROOT), task.needScore());
+    }
+
+    /** What a player in its place could tell: itself, and the mobs it saw, their health as it believes it to be. */
+    private static Facts observed(TacticalObservation seen) {
+        var mobs = new ArrayList<Facts>();
+        for (var mob : seen.observedMobs()) if (mob.isVisible()) mobs.add(Facts.builder().tokenIfAny("type", mob.entityType())
+                .put("distance", mob.distance()).put("believed_health", mob.currentHealth()).build());
+        return Facts.builder().put("observed_at", seen.tick()).put("health", seen.companionHealth()).put("max_health", seen.companionMaxHealth())
+                .put("food", seen.foodLevel()).tokenIfAny("held", seen.heldItemId()).put("in_hazard", seen.isStandingInHazard())
+                .put("way_out", seen.hasSafeEscapeCorridor()).list("mobs", mobs).build();
+    }
+
+    /** What its policy is given of those mobs from the server's own numbers, which no player sees: kept apart, in the same order. */
+    private static Facts unknowable(TacticalObservation seen) {
+        var mobs = new ArrayList<Facts>();
+        for (var mob : seen.observedMobs()) if (mob.isVisible()) mobs.add(Facts.builder().put("armor", mob.armor()).put("toughness", mob.toughness())
+                .put("fuse_ticks", mob.fuseTicksRemaining()).put("near_teammate", mob.nearTeammateOrShelter()).build());
+        return mobs.isEmpty() ? null : Facts.builder().list("mobs", mobs).build();
+    }
+
+    private void unbuilt(RuntimeException failure) {
+        if (unbuilt++ == 0) KindredMod.LOGGER.warn("An experience event could not be made; the rest are still recorded", failure);
+    }
+
+    /** Ends the recording, waiting a little for what is left to be written, and says how it went. */
+    ExperienceRecorder.Summary close() {
+        var summary = recorder.close(Duration.ofSeconds(10));
+        KindredMod.LOGGER.info("Experience recorded: {} events written, {} lost, {} not made{}{}", summary.written(), summary.lost(), unbuilt,
+                summary.finished() ? "" : "; still writing when the server stopped", summary.failure() == null ? "" : "; stopped by " + summary.failure());
+        return summary;
+    }
+}

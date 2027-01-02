@@ -6,6 +6,13 @@
 
 > Start E-74 on current upstream main. Read AGENTS.md, the [benchmark](../research.md#kindred-50) and [merge guide](merge.md). Check open PRs and claim the first slice in the [tracker](../feature-spec.md). Measure live server cost, then implement and test one bounded optimization. Keep the existing player limit and defaults for this first PR.
 
+## State, 2027-01-02
+
+- **Baseline inputs (this PR, #1291).** The December profile could not be repeated from main: its runner options lived on the unmerged `claude/m06k-read-1226`. They are ported: the probe workflow takes `policy`, `memory` and `spark`; `run.py` takes `--extra-mod`, `--memory-start` and `--console-on`, and writes heap, added mods (with hashes) and console commands into `build.json`. The exact December line is in the [runner guide](../../tools/eval/README.md) under "A load read".
+- **Not run yet.** Next: seeds 101 and 20261030, one world at a time, first with `spark=over-200` as in December (a like-for-like repeat), then `spark=off` for timing. The profiler adds work, so the two are reported apart.
+- **Comparison point:** run 51935147532 on `241d9567`: mean 21–30 ms a tick, day p99 42–58 ms, over the 50 ms bar on 4 of 8 game days ([M-06k](../evidence/M-06k.md)). Main has moved since; a difference is a difference between builds, not proof of a cause.
+- **Against the claim:** if the repeat on current main differs from December by more than the two December seeds differ from each other, the December numbers are not a usable baseline and the first experiment starts from the repeat.
+
 ## First experiment
 
 1. Reproduce the [December 26 profile](../evidence/M-06k.md) on current main. Use seeds 101 and 20261030, eight players, three founders, bases on, sprint off, no model calls and 84,000 ticks per seed. Check the [runner options](../../tools/eval/README.md). Run one world at a time on the same host. Record the exact command, commit, JVM, heap, CPU, view and simulation distances. Keep profiling runs separate from timing runs.
