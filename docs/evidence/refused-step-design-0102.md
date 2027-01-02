@@ -53,3 +53,19 @@ How often F-22c250 happens outside CI (two reds are recorded), and whether an an
 **Against it:** other work carries the player out of reach and the pen is never returned to; or a pen with an animal that stays holds the player's ranch open for good.
 
 **What the repair has to reach:** today the routine chain returns as soon as a build or a ranch is open, so nothing behind it is offered while it waits. Letting the chain fall through for a waiting build is the larger part of the change.
+
+## Engineering's shape, and the bar restated before any code
+
+2027-01-02. It replaces the proposal and rows 1 to 3 above; row 4 stands. The routine chain is not touched.
+
+Wait up to 30 seconds for the cell to free. Then set the ranch aside with the come-back it already has (five minutes); with no ranch open, the chain offers the other work. On return the missing block is tried first. Give it up for good only after the third return, and say what stood there. The fences stay; no animal is in them yet.
+
+| # | Measure | Bar |
+| --- | --- | --- |
+| 1 | Post and gateway, the cow let go within the 30 seconds, and let go after the ranch is set aside | main fails at least 18 of 20; the repair ends with all 24 in at least 19 of 20 each |
+| 2 | The cow never leaves | given up only after the third return, saying what stood there; the waiting adds up to about two minutes in all (at most 2,600 ticks) |
+| 3 | Between returns | other work done, in every repair play |
+
+Lost animals or items are not at stake in these guards, as no animal is in the pen yet; every failure is read all the same.
+
+**The committed fixture does not yet stage this.** It builds the pen directly; setting aside is the ranch's, so the cases move onto the ranch's own run before any count.
