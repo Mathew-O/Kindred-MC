@@ -21429,8 +21429,13 @@ final class PortalRunCampaign {
      * animals {@code spare} names (those it is penning).
      */
     Optional<Task> huntFood(NativePlayerBody body, java.util.function.Predicate<PassiveEntity> spare) {
+        // With no goal its plan never runs, and the hunt's own times (the look for food that fell, what it set aside) stood still (F-25c4il).
+        if (huntKeepsTime) standing(body);
         return hunt(body, spare);
     }
+
+    /** F-25c4il; turned off only by a fixture, for its control. */
+    static volatile boolean huntKeepsTime = true;
 
     private Optional<Task> hunt(NativePlayerBody body) {
         return hunt(body, animal -> false);
