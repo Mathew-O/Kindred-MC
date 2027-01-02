@@ -24,7 +24,7 @@ pub fn join_shield(choice: Option<&str>) -> Result<i64, String> {
         other => Err(format!("{JOIN_SHIELD_SWITCH} is replay or none, not {other}")),
     }
 }
-pub const SCENE_FORMAT_VERSION: u32 = 15;
+pub const SCENE_FORMAT_VERSION: u32 = 16;
 /// The layers of stone the native replay stands an Overworld scene on, bedrock under them (`corpus_scenes.GROUND_LAYERS`).
 pub const GROUND_LAYERS: i32 = 4;
 const MAX_SNBT_BYTES: u64 = 16 * 1024 * 1024;
@@ -358,6 +358,7 @@ fn map_mob(game_id: &str) -> Option<&'static str> {
         "skeleton" | "stray" => "skeleton",
         "creeper" => "creeper",
         "spider" | "cave_spider" => "spider",
+        "hoglin" => "hoglin",
         _ => return None,
     })
 }
@@ -605,6 +606,9 @@ pub fn parse_mobs(text: &str) -> Vec<ParsedMob> {
         let Some(kind) = last_id.and_then(map_mob) else {
             continue;
         };
+        if kind == "hoglin" && nbt.contains("IsBaby: 1b") {
+            continue;
+        }
         let health = extract_health(nbt).unwrap_or("20").to_string();
         let burn = if last_id == Some("husk") {
             -1
@@ -2098,6 +2102,9 @@ entities: [
         assert_eq!(parse_mobs(&alight)[0].burn, 43);
         let husk = snbt.replace("minecraft:zombie", "minecraft:husk");
         assert_eq!(parse_mobs(&husk)[0].burn, -1);
+        let hoglin = snbt.replace("minecraft:zombie", "minecraft:hoglin");
+        assert_eq!(parse_mobs(&hoglin)[0].kind, "hoglin");
+        assert!(parse_mobs(&hoglin.replace("Health: 14.5f", "IsBaby: 1b, Health: 14.5f")).is_empty());
     }
 
     #[test]

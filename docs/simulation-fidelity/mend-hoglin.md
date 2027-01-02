@@ -2,7 +2,25 @@
 
 2027-01-02 · Simulation · part of cause 7 of [wrong-deaths.md](wrong-deaths.md)
 
-**The predictions were committed before the change was written or run.**
+**Kept, because it matches the game, not for the score:** one scene mended and one right call lost, both as named. Deaths, 28 December labels: 0.777 to 0.790, and a single failure is worth that much. The predictions were committed (`2f64f38b5`) before the change was written or run, and stand as written.
+
+## Result
+
+| | Before | After |
+| --- | --- | --- |
+| Deaths, 28 December: failures caught | 25 of 31 | **26 of 31** |
+| Passes called pass | 130 of 174 | 129 of 174 |
+| Balanced accuracy | 0.777 | **0.790** |
+| One native run in its place | 0.921 to 0.975 | the same |
+| Deaths, 22 December (no scored scene has a hoglin) | 0.786 | no change |
+| Stuck spells, 28 December | 0.546 | no change |
+| Rust and Java | 417 of 417 | 417 of 417 |
+
+- **Mended, as named:** `e40c12-6927f5d-202-sol-243424`.
+- **Lost, as named:** `e40c12-6927f5d-202-kindred-265419`: backed off once, then nowhere to go, and back to its logs with the hoglins at it. Cause 1.
+- **Named, not mended:** `e40c12-6927f5d-202-kindred-212013`. The simulated player kills the wounded hoglin and lives. The native one had fought a piglin first and lost three health to it. It wants piglins.
+
+Development scenes, not fresh ones.
 
 ## The game's rule
 

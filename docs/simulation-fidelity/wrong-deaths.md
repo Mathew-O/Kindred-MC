@@ -2,7 +2,7 @@
 
 2027-01-02 · Simulation · the simulator at `c0a84fcf`'s rules, the 28 December labels, nothing new run natively
 
-**Since then:** cause 3 is mended ([mend-burning.md](mend-burning.md)). All five of its scenes turned, and one of cause 1's. Cause 9 is mended ([mend-hunger.md](mend-hunger.md)): both of its scenes, and one that wasn't found. Cause 8 is mended ([mend-drowned.md](mend-drowned.md)): one of its two scenes, and another that wasn't found; the second of its own wants a thrown trident. The table below is as it was read before.
+**Since then:** cause 3 is mended ([mend-burning.md](mend-burning.md)). All five of its scenes turned, and one of cause 1's. Cause 9 is mended ([mend-hunger.md](mend-hunger.md)): both of its scenes, and one that wasn't found. Cause 8 is mended ([mend-drowned.md](mend-drowned.md)): one of its two scenes, and another that wasn't found; the second of its own wants a thrown trident. Of cause 7 the hoglins are in ([mend-hoglin.md](mend-hoglin.md)): one of their two scenes. The table below is as it was read before.
 
 **One cause leads: the simulator's player has no answer to a mob but to fight or to back away. 14 of the 53. Nine named causes cover 48; 5 aren't found.**
 

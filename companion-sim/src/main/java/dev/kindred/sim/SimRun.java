@@ -526,7 +526,7 @@ public final class SimRun {
      * water puts it out. True once it is dead of it. Left out: a helmet, which none of the corpus's wears, and that a skeleton looks for shade.
      */
     private boolean burned(Mob mob, int mx, int my, int mz, boolean inWater) {
-        if (mob.fire < 0 || mob.kind.equals("creeper") || mob.kind.equals("spider")) return false;
+        if (mob.fire < 0 || mob.kind.equals("creeper") || mob.kind.equals("spider") || mob.kind.equals("hoglin")) return false;
         boolean open = world.skyOpen(mx, my + 1, mz);
         if (inWater || open && weather > 0) mob.fire = 0;
         boolean dead = false;
@@ -2544,7 +2544,7 @@ public final class SimRun {
             }
             if (sheltered) continue;
             double d = distance(mob);
-            double speed = mob.kind.equals("spider") ? 0.75 : 0.5;
+            double speed = mob.kind.equals("spider") ? 0.75 : mob.kind.equals("hoglin") ? 1.0 : 0.5;
             // As vanilla's: a mob goes after a player it sees within its follow range (a zombie's/drowned's 35 blocks, the
             // others' 16) and keeps after it while it stays in range; until then it stays where it is.
             double range = mob.kind.equals("zombie") || mob.kind.equals("drowned") ? 35 : 16;
@@ -2573,6 +2573,12 @@ public final class SimRun {
                             hurt(mob.kind.equals("spider") ? spiderDamage() : zombieDamage(), "was slain by " + mobLabel);
                         }
                         mob.cooldown = 20;
+                    }
+                }
+                case "hoglin" -> {
+                    if (d <= 2 && seen && mob.cooldown <= 0) {
+                        if (!shielded(mob)) hurt(hoglinDamage(), "was slain by Hoglin");
+                        mob.cooldown = 40;
                     }
                 }
                 case "skeleton" -> {
@@ -2775,6 +2781,16 @@ public final class SimRun {
             case "easy" -> 10;
             case "hard" -> 0;
             default -> 1;
+        };
+    }
+
+    /** A hoglin's blow, 3 to 8 ({@code Hoglin.tryAttack}), as the difficulty scales it: on Easy half and one more, on Hard half as much again. */
+    private float hoglinDamage() {
+        float blow = 3 + random.nextInt(6);
+        return switch (difficulty) {
+            case "easy" -> Math.min(blow / 2 + 1, blow);
+            case "hard" -> blow * 1.5f;
+            default -> blow;
         };
     }
 

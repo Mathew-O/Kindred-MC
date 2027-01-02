@@ -186,12 +186,12 @@ def block(state):
 
 
 MOBS = {"zombie": "zombie", "husk": "zombie", "drowned": "drowned", "zombie_villager": "zombie", "skeleton": "skeleton",
-        "stray": "skeleton", "creeper": "creeper", "spider": "spider", "cave_spider": "spider"}
+        "stray": "skeleton", "creeper": "creeper", "spider": "spider", "cave_spider": "spider", "hoglin": "hoglin"}
 ENTITY = re.compile(r'\{blockPos: \[[^\]]*\], pos: \[(-?[\d.E-]+)d, (-?[\d.E-]+)d, (-?[\d.E-]+)d\], nbt: (.*)$')
 
 
 def mobs(text):
-    """The hostile mobs in the ground's entities, as the simulator's four kinds, with where they stood and their health."""
+    """The hostile mobs in the ground's entities, as the simulator's kinds, with where they stood and their health."""
     found = []
     start = text.find("entities: [")
     if start < 0:
@@ -206,7 +206,7 @@ def mobs(text):
         # The entity's own id is its compound's last key, after anything it holds or wears.
         own = re.findall(r'id: "minecraft:([a-z_]+)"', nbt)
         kind = MOBS.get(own[-1]) if own else None
-        if kind is None:
+        if kind is None or kind == "hoglin" and "IsBaby: 1b" in nbt:
             continue
         health = re.search(r"\bHealth: ([\d.]+)f", nbt)
         # How long it is still alight, in ticks; -1 for a husk, which daylight never burns.
