@@ -164,6 +164,34 @@ The neighbors passed in all three rounds, 16 cases each.
 
 **The new count plays starts 40 to 79 again.** With the rule the stopped one had no red among them, and the mend came from a play of another case, so nothing was shaped on these starts. If a scene or a start is changed after this for any reason, fresh ones from 80 up.
 
+## F-25c4ir: a mob by the kit, by what the player sees
+
+**On main** the walk back is left off while a hostile by the kit has a piece of it in *its* sight, asked from however far off the player is, armed or not. No player can know that.
+
+**The rule.** The player's own eyes, and its own hands:
+1. With a sword or an axe in its hotbar it goes in. The fight is the fight rules'.
+2. With neither, a hostile it sees by the kit keeps it away for 600 ticks after it last saw it. "A weapon first" comes next by itself. Then it looks again.
+3. It sees none: it goes.
+4. By night as well: whether a mob has the kit in sight isn't asked any more, only whether the player sees one.
+
+A second death on the way ends it for good, by F-25c4iq.
+
+**Left as it is, and still only the server's to know:** the night's walk reads how old a dropped piece is and whether its ground is loaded, and for a death without armor on, main's walk looks at the drops themselves from afar.
+
+### Bar, written before any counted play
+
+STAGED, `NativeKitMobGameTests`: open grass by day, killed by a zombie in an iron chestplate some 50 to 60 blocks off, waking with nothing, three oaks the other way. Starts 40 to 79, none used in a trial, 40 a side from one commit.
+
+| Case | Bar with the rule |
+|---|---|
+| STANDS: the zombie by the kit, let loose as the player wakes | no death in 40; the chestplate back within 5,000 ticks in at least as many plays as on main |
+| TURNS: the zombie still, by turns in the open and behind a wall, gone when the player is 24 off | the chestplate back in at least as many as on main |
+
+- Told for both, whatever they are: the ticks until it has its chestplate, and how often it left its walk. It is a change for fairness, so its cost is told.
+- `NativeKitBeforeNight`, `NativeArmFirst` and `NativeKitWay`, three times each.
+
+**Trials, for mending only,** starts 0, 13 and 27: with the rule 3 of 3 in both cases. On main 3 of 3 in TURNS and 2 of 3 in STANDS; the third fought the zombie with its bare hands and died. TURNS took 167 to 955 ticks with the rule and 201 to 213 on main: arming itself first costs time when the zombie would have gone anyway.
+
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.

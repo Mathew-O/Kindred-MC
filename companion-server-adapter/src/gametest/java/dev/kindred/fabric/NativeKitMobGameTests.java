@@ -29,7 +29,7 @@ import java.util.Locale;
  */
 public final class NativeKitMobGameTests implements FabricGameTest {
     static final int APART = 44, SEES = 80, HIDDEN = 40, GONE = 24, BACK_IN = 5000;
-    /** For a count: which of the forty starts, ten places for the kit by the zombie's four sides of it, and "off" for main's rule in the same build. */
+    /** For a count: which start, 0 to 39 the trials and 40 to 79 the count, ten places for the kit by the zombie's four sides of it, and "off" for main's rule in the same build. */
     private static final int START = System.getenv("KINDRED_TEST_KIT_START") == null ? 0 : Integer.parseInt(System.getenv("KINDRED_TEST_KIT_START").trim());
     private static final boolean OFF = "off".equals(System.getenv("KINDRED_TEST_KIT_EYES"));
 
@@ -43,7 +43,7 @@ public final class NativeKitMobGameTests implements FabricGameTest {
         PortalRunCampaign.kitByEyes = !OFF;
         FixtureGround.whenDone(context, () -> PortalRunCampaign.kitByEyes = true);
         var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true, BACK_IN + 900);
-        BlockPos o = context.getAbsolutePos(new BlockPos(60, 15, 60)), wake = o.add(16, 0, 16), kit = wake.add(-APART + START % 10, 0, -APART + START * 3 % 10);
+        BlockPos o = context.getAbsolutePos(new BlockPos(60, 15, 60)), wake = o.add(16, 0, 16), kit = wake.add(-APART + START % 10, 0, -APART + (START * 3 + START / 40 * 5) % 10);
         Direction side = new Direction[] {Direction.EAST, Direction.NORTH, Direction.WEST, Direction.SOUTH}[START / 10 % 4];
         int field = NativeArmFirstGameTests.FIELD;
         ZombieEntity[] foe = {null};
