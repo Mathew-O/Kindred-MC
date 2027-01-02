@@ -13,8 +13,8 @@ package dev.kindred.fabric;
  * bar has fallen to {@value #BURNT_TO} ({@link #ate}, {@link #looked}, {@link #fedEnough}): more looking burns the food it ate. It counts the ticks it had no task, for the line at its end.
  */
 final class CrossingHold {
-    /** The kind of step the hold took on a pass: a climb out for food, another step toward food, other work, or none. */
-    enum Step { CLIMB, OTHER, WORK, NONE }
+    /** The kind of step the hold took on a pass: a climb out for food, that climb by night (F-25c4ea5), another step toward food, other work, or none. */
+    enum Step { CLIMB, NIGHT_CLIMB, OTHER, WORK, NONE }
 
     /** A day of the world's clock, and how much of it from its start is light. */
     static final long DAY = 24_000, LIGHT = 12_000;
@@ -28,6 +28,9 @@ final class CrossingHold {
     private int topY;
     private boolean ate, looked;
     private long noLookSince = -1;
+    /** The night, by the world's day, its climb by night was last begun in, and the highest its feet have been on it since (F-25c4ea5). */
+    private long nightOf = -1;
+    private int nightTop;
 
     CrossingHold(long light, long nothing, long idle, long rest) {
         this.light = light;
@@ -112,11 +115,25 @@ final class CrossingHold {
             ate = looked = false;
             restUntil = now;
             topY = y;
+            nightOf = -1;
             last = null;
         }
         long spent = now - lastPass;
         if (last == Step.NONE) idled += spent;
-        if (step == Step.CLIMB) climbing += spent;
+        if (step == Step.CLIMB || step == Step.NIGHT_CLIMB) climbing += spent;
+        // By night its gain is from where that climb began, that night or after its last rest: up by day and down again in the same hold, it
+        // climbed block after block far below its old top, and rested all the same (F-25c4ea5). By day as it was.
+        if (step == Step.NIGHT_CLIMB) {
+            long night = Math.floorDiv(clock, DAY);
+            if (nightOf != night) {
+                nightOf = night;
+                nightTop = y;
+                climbing = 0;
+            } else if (y > nightTop) {
+                nightTop = y;
+                climbing = 0;
+            }
+        }
         // No more than the ticks that passed: a night slept through, or a clock set on, is no light it had to look in.
         // A clock that keeps pace says how much of the time was light; one held still or set back, only whether it is light now.
         long day = clock - lastClock >= spent ? Math.min(lightTo(clock) - lightTo(lastClock), spent) : Math.floorMod(clock, DAY) < LIGHT ? spent : 0;
@@ -132,8 +149,9 @@ final class CrossingHold {
         if (lit >= light) return light + " ticks of daylight held";
         if (litSinceGain >= nothing) return "nothing gained in " + nothing + " ticks of daylight";
         if (step == Step.WORK && now >= restUntil) restUntil = now + rest;
-        if (step == Step.CLIMB && climbing >= idle) {
+        if ((step == Step.CLIMB || step == Step.NIGHT_CLIMB) && climbing >= idle) {
             climbing = 0;
+            nightOf = -1;
             restUntil = now + rest;
         }
         return null;

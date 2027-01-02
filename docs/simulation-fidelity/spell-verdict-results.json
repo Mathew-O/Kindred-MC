@@ -1,0 +1,83 @@
+{
+  "verdicts": {
+    "FAILED": 52,
+    "OUT": 11,
+    "GAINED": 57
+  },
+  "old": {
+    "lives": {
+      "scenes": 86,
+      "failures_caught": "1 of 19",
+      "passes_called_pass": "63 of 67",
+      "agree": "64 of 86",
+      "majority": 67,
+      "balanced_accuracy": 0.496,
+      "balanced_accuracy_95": [
+        0.455,
+        0.557
+      ]
+    },
+    "out only": {
+      "scenes": 86,
+      "failures_caught": "16 of 19",
+      "passes_called_pass": "15 of 67",
+      "agree": "31 of 86",
+      "majority": 67,
+      "balanced_accuracy": 0.533,
+      "balanced_accuracy_95": [
+        0.42,
+        0.595
+      ]
+    },
+    "own verdict": {
+      "scenes": 86,
+      "failures_caught": "9 of 19",
+      "passes_called_pass": "46 of 67",
+      "agree": "55 of 86",
+      "majority": 67,
+      "balanced_accuracy": 0.58,
+      "balanced_accuracy_95": [
+        0.489,
+        0.718
+      ]
+    }
+  },
+  "new": {
+    "lives": {
+      "scenes": 84,
+      "failures_caught": "0 of 10",
+      "passes_called_pass": "71 of 74",
+      "agree": "71 of 84",
+      "majority": 74,
+      "balanced_accuracy": 0.48,
+      "balanced_accuracy_95": [
+        0.466,
+        0.5
+      ]
+    },
+    "out only": {
+      "scenes": 84,
+      "failures_caught": "9 of 10",
+      "passes_called_pass": "21 of 74",
+      "agree": "30 of 84",
+      "majority": 74,
+      "balanced_accuracy": 0.592,
+      "balanced_accuracy_95": [
+        0.529,
+        0.657
+      ]
+    },
+    "own verdict": {
+      "scenes": 84,
+      "failures_caught": "5 of 10",
+      "passes_called_pass": "55 of 74",
+      "agree": "60 of 84",
+      "majority": 74,
+      "balanced_accuracy": 0.622,
+      "balanced_accuracy_95": [
+        0.486,
+        0.785
+      ]
+    }
+  }
+}

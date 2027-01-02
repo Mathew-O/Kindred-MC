@@ -74,9 +74,8 @@ public final class ReplayVerdict {
      * Evaluate a finished replay strictly according to its original corpus {@code kind}.
      * <ul>
      *   <li>{@code death} / {@code respawn}: alive at end of budget ({@code deaths == 0}).</li>
-     *   <li>{@code spell}: {@link Out#verdict} using F-27a21/F-27a22 rules; returns {@link Verdict#UNAVAILABLE}
-     *       when dead? No: death fails any replay! Otherwise uses {@code Out} and reports {@code UNAVAILABLE}
-     *       when {@code gainObservable == false} and {@code !out.passes(...)}.</li>
+     *   <li>{@code spell}: passes at a gain before any death and within its time ({@code gained}); dead, fails; else {@link Out#verdict}
+     *       by F-27a21's and F-27a22's rules: {@code UNAVAILABLE} only where {@code gainObservable} is false and it is not out.</li>
      *   <li>{@code stuck}: legacy rule ({@code out.maxDistance() > 8.0 || completedSteps > 0}).</li>
      *   <li>anything else (e.g. {@code noStep} or unknown): {@link Verdict#UNAVAILABLE}.</li>
      * </ul>
@@ -91,6 +90,8 @@ public final class ReplayVerdict {
             boolean gained,
             boolean gainObservable,
             int completedSteps) {
+        // The game ends a stuck spell's replay at its first gain: what comes after, a death too, is not in it. {@code gained} is one before any death and in time.
+        if ("spell".equals(kind) && gained) return Verdict.GAINED;
         if (deaths > 0) return Verdict.FAILED;
         return switch (kind) {
             case "death", "respawn" -> Verdict.ALIVE;
@@ -104,6 +105,7 @@ public final class ReplayVerdict {
         if ("9dfe82cf".equals(baselineSha) || "8eed834e".equals(baselineSha)) {
             return "pre_f27a21_f27a22";
         }
+        if ("a7ef2cc3d".equals(baselineSha)) return "f27a21_f27a22";
         return "unknown";
     }
 }

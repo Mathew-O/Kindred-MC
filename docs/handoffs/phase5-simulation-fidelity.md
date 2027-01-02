@@ -79,6 +79,8 @@ Evidence: [`docs/simulation-fidelity/phase5-confidence-report.json`](../simulati
 - **No `Drowned` trident/ranged or aquatic swim AI:** H10 separates `Drowned` identity and daylight-water burn behavior only.
 - **High FPR (`0.518`, 28 missed native failures):** Simulator must remain advisory only and cannot replace native Minecraft release validation.
 
+- **The fresh cohort's bars are written before its capture** (2027-01-02, sealed): [fresh-cohort-prereg.md](../simulation-fidelity/fresh-cohort-prereg.md). It splits section 3's figures by kind: deaths 0.693, spells 0.497. `fresh-cohort-capture.yml` has no capture step, and 3.5 to 5 runner-hours leave out the games that make the scenes.
+
 ## 9. Reproducible commands
 
 ```sh
