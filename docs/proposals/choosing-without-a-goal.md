@@ -92,9 +92,11 @@ Asked for by the Senior Research and Development Director on 2027-01-02. Written
 **What could still give the answer away,** each to be ruled out before the count:
 
 - Pack, position, facing, trampled or broken blocks: the same bytes on both mornings.
-- Leftover timers, such as "just failed there, not again yet". They are part of the past but not a commitment. They are listed for each morning, and the finished-trip arm carries them too.
+- Leftover timers, such as "just failed there, not again yet". Those held only in memory are gone in every arm, since each morning starts from a restart. Any kept in the files are listed, and the finished-trip arm carries them too.
 - The order in which options reach the scorer: shuffled from the pair's seed.
 - Names and personality: one player, the same in all arms.
+
+**What it asks of the build** (Research Data, from the tool that will swap the files): an unfinished trip has to be kept in the player's own memory file, not in the shared database, or it can't be swapped. Today a restart loses a player's goal and its plan's timers altogether, so this test also asks whether an intention survives one.
 
 **What a pass would mean:** it takes up again what it had meant to do. It would not be learning, and the two options are still authored kinds.
 
