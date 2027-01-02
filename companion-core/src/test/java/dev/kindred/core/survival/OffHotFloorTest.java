@@ -68,4 +68,21 @@ class OffHotFloorTest {
         off.tick(true, true, false, 1);
         assertTrue(off.first(30));
     }
+
+    @Test
+    void itCrouchesOnlyWhereAFightAndTheWayOffHaveMetOrThatIsRefused() {
+        var walk = new OffHotFloor();
+        for (int n = 0; n < 20; n++) {
+            walk.tick(true, true, false, n);
+            assertFalse(walk.crouches(n), "a walk over it");
+        }
+        walk.first(20);
+        assertTrue(walk.crouches(20));
+        walk.tick(false, true, false, 21);
+        assertFalse(walk.crouches(21), "off it");
+        step(walk, 1, 1);
+        assertFalse(walk.crouches(30));
+        step(walk, 1, 1);
+        assertTrue(walk.crouches(31), "refused twice, no fight about");
+    }
 }

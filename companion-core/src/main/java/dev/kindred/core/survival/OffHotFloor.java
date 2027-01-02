@@ -38,6 +38,9 @@ public final class OffHotFloor {
     /** Whether its way off has had its turns in this spell. */
     public boolean givenUp(long now) { return refused >= REFUSED || gaveWay >= 0 && now - gaveWay >= LONGEST; }
 
+    /** Whether it stays there crouched, a cell beside it or not: a fight and the way off have met in this spell, or that has had its turns. A walk over the corner of such a floor is neither. */
+    public boolean crouches(long now) { return on && (gaveWay >= 0 || givenUp(now)); }
+
     public void reset() {
         on = stepping = false;
         gaveWay = -1;

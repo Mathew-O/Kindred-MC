@@ -3237,18 +3237,21 @@ final class NativePlayerBody implements BodyAdapter {
 
     /** Crouching because its floor is magma (F-25c6n15). */
     private boolean hotCrouch;
+    /** It stays on the hot floor it is on, a cell beside it or not (F-25c6i38). */
+    private boolean staysOnHotFloor;
+    void crouchesOnHotFloor(boolean stays) { staysOnHotFloor = stays; }
     static final float HOT_RUN_HEALTH = 10;
 
     /**
-     * On a hot floor it crouches, where magma does it no harm (F-25c6n15), until it is off it. Before F-25c6i38 only with no cell beside it to step to: e40c21's 707 Echo stood up as there was one, its step there
-     * never had its turn, and the floor killed it in 207 ticks. It stands up to jump, and to walk off
+     * On a hot floor with no cell beside it to step to it crouches, where magma does it no harm (F-25c6n15), until it is off it. With such a cell too once a fight and the way off have met there (F-25c6i38): e40c21's 707 Echo stood up
+     * as there was one, its step there never had its turn, and the floor killed it in 207 ticks. Not on a walk over the corner of such a floor. It stands up to jump, and to walk off
      * an edge it is steered over: crouched, a player does not step down, and would stand at that edge for good.
      *
      * Not under fire: crouched it walks at three tenths, so the 16 blocks its way may be take about 12 seconds in the shooter's sight. Upright they take under four and cost it
      * some seven health. So with a shooter it sees, and more than {@value #HOT_RUN_HEALTH} health, it walks upright; with less the floor itself would kill it, and it crouches.
      */
     private void crouchOnHotFloor() {
-        boolean crouch = !jump && player.isAlive() && player.isOnGround() && PlayerRuntime.hotFloorOnly(player) && !steeredOffAnEdge()
+        boolean crouch = !jump && player.isAlive() && player.isOnGround() && (PlayerRuntime.hotFloorHeld(player) || staysOnHotFloor && PlayerRuntime.hotFloorOnly(player)) && !steeredOffAnEdge()
                 && !((forward != 0 || sideways != 0) && player.getHealth() > HOT_RUN_HEALTH && PlayerRuntime.shooterSeen(player));
         if (crouch) player.setSneaking(true);
         else if (hotCrouch && !sneak && !edgeHold) player.setSneaking(false);

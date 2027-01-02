@@ -54,6 +54,46 @@ public final class NativeMagmaFightGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "magmaFightRefused", tickLimit = 3000)
     public void withItsStepOffRefusedItFightsOnCrouched(TestContext context) { run(context, "Magmashut", Case.REFUSED); }
 
+    /**
+     * A guard: with no fight on, a walk over one block of magma goes upright, as before, and is not slowed. On the test's own plot, a walled way one wide of stone, its third cell magma, walked to the end.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "magmaWalk", tickLimit = 1200)
+    public void withNoFightOnAWalkOverMagmaGoesUpright(TestContext context) {
+        String name = "Magmawalk";
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        long[] set = {-1};
+        int[] on = {0}, crouched = {0};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    context.getWorld().setTimeOfDay(1000);
+                    for (int x = 0; x <= 7; x++) for (int z = 2; z <= 4; z++) for (int y = 1; y <= 7; y++)
+                        context.setBlockState(x, y, z, z != 3 || x < 1 || x > 6 || y < 3 ? Blocks.STONE : y > 3 ? Blocks.AIR : x == 3 ? Blocks.MAGMA_BLOCK : Blocks.STONE);
+                    BlockPos at = context.getAbsolutePos(new BlockPos(1, 4, 3)), end = context.getAbsolutePos(new BlockPos(6, 4, 3));
+                    var player = f.player();
+                    player.refreshPositionAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -90, 0);
+                    player.setVelocity(Vec3d.ZERO);
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    f.runtime.nativeTaskForFixtures(f.source, f.id, "native_goto", java.util.Map.of("x", String.valueOf(end.getX()), "y", String.valueOf(end.getY()), "z", String.valueOf(end.getZ()), "range", "0.5", "partial", "true"));
+                    set[0] = context.getTick();
+                })
+                .createAndAdd(() -> {
+                    var player = f.player();
+                    if (onMagma(player)) { on[0]++; if (player.isSneaking()) crouched[0]++; }
+                    context.assertTrue(player.getX() >= context.getAbsolutePos(new BlockPos(5, 4, 3)).getX(), "On its way over it");
+                })
+                .createAndAdd(() -> {
+                    KindredMod.LOGGER.info("Magma-fight fixture ({}, WALK): {} ticks to the far side, {} on the magma, {} of them crouched", name, context.getTick() - set[0], on[0], crouched[0]);
+                    context.assertTrue(on[0] > 0, "STAGING: never on the magma");
+                    context.assertTrue(crouched[0] == 0, "Crouched for " + crouched[0] + " ticks of " + on[0]);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private static boolean onMagma(net.minecraft.server.network.ServerPlayerEntity player) {
         return player.getServerWorld().getBlockState(PlayerRuntime.supportOf(player)).isOf(Blocks.MAGMA_BLOCK);
     }

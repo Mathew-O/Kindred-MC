@@ -4992,7 +4992,7 @@ final class PlayerRuntime {
         }
         if (isHazardousSituation(player) && !alightAlone) {
             String direction = retreatDirection(player);
-            // Off a hot floor its step or walk has had its turns there: a fight on offer goes before it now, all else after it as ever (F-25c6i38).
+            // Off a hot floor its step or walk has had its turns there: all else that is urgent goes before it now, and is not cut there (F-25c6i38).
             double outRank = hotFloorOnly(player) && entry.offHotFloor.givenUp(server.getTicks()) ? 90.0 : 99.0;
             if (direction != null) {
 
@@ -9786,6 +9786,9 @@ final class PlayerRuntime {
         if (!hot && body.entity().isOnGround()) entry.hotFightTold = 0;
         if (hot && usable && busy && !offHotFloor && ("native_fight".equals(entry.skillId) || PortalRunCampaign.combatTask(entry.activeCampaignTask)))
             offHotFloor = offHotFloorFirst(entry, body.entity(), entry.activeCampaignTask == null ? entry.skillId : entry.activeCampaignTask.label()) == null;
+        // Nor whatever it does there once its way off has had its turns: that ranks behind it now, and cut for the hazard it would only be given again.
+        offHotFloor |= hot && entry.offHotFloor.givenUp(server.getTicks());
+        body.crouchesOnHotFloor(hot && entry.offHotFloor.crouches(server.getTicks()));
         // Nor the block it sets into the lava to climb out on (F-25c6n36).
         boolean settingLavaBlock = entry.lavaBlockTaskId != null && entry.lavaBlockTaskId.equals(entry.currentTaskId) && "native_place".equals(entry.skillId);
         boolean settingInLava = settingLavaBlock
