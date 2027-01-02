@@ -3,10 +3,13 @@
 
     python3 walks.py CONSOLE [CONSOLE ...]        (plain or .gz)
 
-A walk begins at "F-25c4iq: WHO sets out from". It ends at the first of: armor picked up; "lets go of"; the player's death; the console's end.
-Counted against the rule, by its page: two deaths or more going back for one kit; deaths on the walk, two or more in ten walks; armor had in fewer than half of the walks; a place found empty
+A walk begins at "F-25c4iq: WHO sets out from". It ends at the first of: armor picked up (HAD); its place found with nothing there (EMPTY); let go for another reason, told by itself; the
+player's death (DIED); set out anew; the console's end. AFTER is a death within 600 ticks of HAD or EMPTY: the walk took the player there, so it is counted with DIED.
+Beside the walks stand the wakings after a death with no walk, and how many of each died again within 3,000 ticks of waking. The two aren't alike: a walk needs armor at the death and the Overworld.
+
+Counted against the rule, by its page, from ten walks on: DIED and AFTER together in one walk of five or more; armor had in fewer than half; two deaths going back for one kit; a place found empty
 walked to again. A place is the same within 8 blocks. A game with no walk says nothing of the rule: UNVERIFIED, not a pass. Every line printed is to be read in its console.
-Not told apart: armor picked up on the way that is not its own, and a kit some of which was had before.
+Not told apart: armor picked up on the way that is not its own. Ticks of a pickup are the last the console gave before it, so right to some hundred.
 """
 import collections
 import gzip
@@ -16,32 +19,52 @@ import sys
 OUT = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) sets out from (-?\d+), (-?\d+), (-?\d+) for what it dropped at (-?\d+), (-?\d+), (-?\d+), (\d+) off, (.*) \(tick (\d+)\)')
 GO = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) lets go of what it dropped at .*?-?\d+, -?\d+, -?\d+: (.*) \(tick (\d+)\)')
 ARMOR = re.compile(r'(\w+) picked up \d+ minecraft:\w+_(?:helmet|chestplate|leggings|boots)\b')
+WOKE = re.compile(r'\]:? (?:\(Kindred\) )?F-25c4iq: (\w+) woke at .* \(tick (\d+)\)')
+TICK = re.compile(r'\bat tick (\d+)|\(tick (\d+)[),]')
+AFTER, AGAIN = 600, 3000
 DIED = re.compile(r'\b(\w+) died at (-?\d+), (-?\d+), (-?\d+): (.*?) \(tick (\d+),')
 
 
 def read(name):
-    walks, open_ = [], {}
+    walks, open_, lives, arrived, now = [], {}, [], {}, 0
 
     def end(who, how, number, tick=None):
         walk = open_.pop(who, None)
         if walk:
             walk.update(how=how, end=number, ticks=tick and tick - walk['tick'])
+            if how in ('HAD', 'EMPTY'):
+                arrived[who] = (tick, walk)
 
     with gzip.open(name, 'rt', errors='replace') if name.endswith('.gz') else open(name, errors='replace') as lines:
         for number, line in enumerate(lines, 1):
-            if m := OUT.search(line):
+            if m := TICK.search(line):
+                now = int(m[1] or m[2])
+            if m := WOKE.search(line):
+                lives.append({'who': m[1], 'tick': int(m[2]), 'walk': False, 'again': False})
+            elif m := OUT.search(line):
+                for life in reversed(lives):
+                    if life['who'] == m[1]:
+                        life['walk'] = True
+                        break
                 end(m[1], 'CUT: set out anew', number)
                 walk = {'who': m[1], 'to': tuple(map(int, m.group(5, 6, 7))), 'off': int(m[8]), 'way': m[9], 'tick': int(m[10]), 'line': number, 'how': "the console's end", 'end': None, 'ticks': None}
                 open_[m[1]] = walk
                 walks.append(walk)
             elif m := DIED.search(line):
+                for life in reversed(lives):
+                    if life['who'] == m[1]:
+                        life['again'] = int(m[6]) - life['tick'] <= AGAIN
+                        break
+                tick, walk = arrived.pop(m[1], (None, None))
+                if walk and m[1] not in open_ and int(m[6]) - tick <= AFTER:
+                    walk['after'] = f'{int(m[6]) - tick} ticks after, line {number}: {m[5][:80]}'
                 end(m[1], 'DIED: ' + m[5][:80], number, int(m[6]))
             elif m := GO.search(line):
                 # Said as it dies, before the line of its death.
-                end(m[1], ('DIED: ' if 'died a second time' in m[2] else 'LET GO: ') + m[2], number, int(m[3]))
+                end(m[1], 'EMPTY' if 'nothing more of it lies there' in m[2] else ('DIED: ' if 'died a second time' in m[2] else 'LET GO: ') + m[2], number, int(m[3]))
             elif m := ARMOR.search(line):
-                end(m[1], 'HAD', number)
-    return walks
+                end(m[1], 'HAD', number, now)
+    return walks, lives
 
 
 def near(a, b):
@@ -49,25 +72,34 @@ def near(a, b):
 
 
 def main(names):
-    every, met = [], 0
+    every, every_life, met = [], [], 0
     for name in names:
-        walks = read(name)
+        walks, lives = read(name)
+        every_life += lives
         met += bool(walks)
         print(f'{name}: {len(walks)} walks')
         for w in walks:
-            print(f"  {w['who']}, line {w['line']} to {w['end']}: {w['off']} off, {w['way']}; {w['how']}" + (f", {w['ticks']} ticks on" if w['ticks'] is not None else ''))
+            print(f"  {w['who']}, line {w['line']} to {w['end']}: {w['off']} off, {w['way']}; {w['how']}" + (f", {w['ticks']} ticks on" if w['ticks'] is not None else '') + (f"; DIED AFTER IT, {w['after']}" if 'after' in w else ''))
             same = [o for o in walks if o is not w and o['who'] == w['who'] and o['line'] < w['line'] and near(o['to'], w['to'])]
-            if any('nothing more of it lies there' in o['how'] for o in same):
+            if any(o['how'] == 'EMPTY' for o in same):
                 print('    AGAINST: walked again to a place found empty')
             if w['how'].startswith('DIED') and any(o['how'].startswith('DIED') for o in same):
                 print('    AGAINST: a second death going back for one kit')
         every += walks
+    for walk, what in ((True, 'with a walk'), (False, 'with none')):
+        some = [life for life in every_life if life['walk'] == walk]
+        print(f"wakings after a death {what}: {len(some)}; dead again within {AGAIN} ticks: {sum(life['again'] for life in some)}")
     if not every:
         print(f'F-25c4iq: UNVERIFIED, no walk in {len(names)} games')
         return
-    ends = collections.Counter(w['how'].split(':')[0] for w in every)
-    print(f"F-25c4iq: met in {met} of {len(names)} games, {len(every)} walks: " + ', '.join(f'{k} {v}' for k, v in sorted(ends.items())))
-    print(f"  deaths on the walk {ends['DIED']} of {len(every)} (against it: 2 or more in ten); armor had {ends['HAD']} of {len(every)} (against it: fewer than half)")
+    ends = collections.Counter(w['how'].split(',')[0] if w['how'].startswith('LET GO') else w['how'].split(':')[0] for w in every)
+    ends = collections.Counter({re.sub(r'-?\d+', 'N', k) if k.startswith('LET GO') else k: 0 for k in ends}) + collections.Counter(re.sub(r'-?\d+', 'N', k) for k in ends.elements())
+    after = sum('after' in w for w in every)
+    print(f"F-25c4iq: met in {met} of {len(names)} games, {len(every)} walks")
+    for k, v in sorted(ends.items()):
+        print(f'  {v} {k}')
+    print(f"  died on the walk {ends['DIED']}, within {AFTER} ticks of getting there {after}: {ends['DIED'] + after} of {len(every)} (against it: one in five or more, from ten walks on)")
+    print(f"  armor had {ends['HAD']} of {len(every)} (against it: fewer than half); there and nothing left {ends['EMPTY']}")
 
 
 if __name__ == '__main__':

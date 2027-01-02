@@ -214,6 +214,15 @@ STAGED, `NativeKitMobGameTests`: open grass by day, killed by a zombie in an iro
 
 **Trials, for mending only,** starts 0, 13 and 27: with the rule 3 of 3 in both cases. On main 3 of 3 in TURNS and 2 of 3 in STANDS; the third fought the zombie with its bare hands and died. TURNS took 167 to 955 ticks with the rule and 201 to 213 on main: arming itself first costs time when the zombie would have gone anyway.
 
+### What I expect of the reference games, written before any was read
+
+It sends a player back 150 blocks to where it has just died, and the staged scenes can't say what that costs. The reader tells, for the 120 games: walks set out; armor had; there and nothing left; let go, by each reason; and **died on the walk or within 600 ticks of getting there.** Beside them, how many died again within 3,000 ticks of waking, with a walk and with none.
+
+- **I call it a loss at one walk in five or more that ends in such a death,** from ten walks on. That takes in the earlier mark, 2 deaths on the walk in ten, and is stricter, as it counts the 600 ticks too. Also a loss: armor had in fewer than half of the walks.
+- **I expect** about one in eight to die so, armor had in about six of ten, and the rest mostly let go for want of a way down. Two of the four nearer walks in e40c22 ended for that. This is a guess from four walks.
+- **Nothing left there** more than once in five means that ten minutes is too long a time to set out in: pieces lie five minutes where the ground is loaded.
+- The two kinds of waking aren't alike, so their deaths are told side by side and not tested against each other.
+
 ## How it was read
 
 [`lives.py`](kit-after-death-scripts/lives.py) over the consoles and results of `claude/corpus-data-e40c22-0102`. A chestplate counts as had again when one is crafted; one found would be missed. Iron is counted as it is picked up. Distances are in a straight line, height included. The time a life's steps took is from the goal's own lines, each held to a minute at most.
