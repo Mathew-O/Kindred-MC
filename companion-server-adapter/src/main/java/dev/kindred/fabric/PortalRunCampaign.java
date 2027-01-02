@@ -2269,8 +2269,10 @@ final class PortalRunCampaign {
         if (!"native_break".equals(task.skill()) || task.label().contains(BRUSH_OFF)) return task;
         BlockPos cell = position(task.args());
         // Nor on a vine or a ladder: the first thing in its line may be what it hangs on, or hang from it (the lead).
-        if (cell == null || body.entity().isClimbing()) return task;
+        if (cell == null || body.entity().isClimbing() && !standsInPlant(body.entity())) return task;
         BlockPos cover = coverOnLine(body, cell);
+        // Standing in a vine it is the one in its own cells alone: one beside it may be its way up (F-25c4ig).
+        if (body.entity().isClimbing() && cover != null && !ownCell(body.entity(), cover)) return task;
         // One that would not go is set aside, as any cell of a dig is: the block is asked for as before. And so it is after so many off for one block, as a vine
         // grows back (the lead).
         if (cover == null || blocked(cover)) return task;
@@ -2305,6 +2307,9 @@ final class PortalRunCampaign {
 
     /** For the fixture: the step given out for {@code task}. */
     Task coverFirstForTest(NativePlayerBody body, Task task) { return coverFirst(body, task); }
+
+    /** For the fixture: the plant in the line to {@code cell}. */
+    BlockPos coverOnLineForTest(NativePlayerBody body, BlockPos cell) { return coverOnLine(body, cell); }
 
     /** Its spells low in the Nether and unable to heal, for their lines (F-25c6i17c); log only, read by no rule. */
     private final dev.kindred.core.survival.LowSpell lowSpell = new dev.kindred.core.survival.LowSpell();
@@ -8502,7 +8507,7 @@ final class PortalRunCampaign {
 
     private boolean breakableNow(NativePlayerBody body, BlockPos pos, boolean guarded) {
         var player = body.entity();
-        if (eyeDistance(player, pos) > REACH || !body.miningEligible(pos)) return false;
+        if (eyeDistance(player, pos) > REACH || !body.miningEligible(pos) && !hiddenByOwnPlant(body, pos)) return false;
         if (RoamingEdits.breakDenial(player, pos, policy, guarded) != null) return false;
         return NativeBreakAction.bestTool(body, player.getServerWorld().getBlockState(pos)) != -2;
     }
@@ -8520,6 +8525,34 @@ final class PortalRunCampaign {
      * the way is anything else; not a looser sight check, as the cell itself is dug only once it is seen.
      */
     private BlockPos bedCoverSaid;
+
+    /** Whether a plant in its own cells is brushed off for a dig while it stands in it (F-25c4ig). Off for a fixture's control alone. */
+    static volatile boolean ownPlantOff = true;
+
+    /** In a vine or the like, but on its own feet: nothing it hangs on. */
+    private static boolean standsInPlant(ServerPlayerEntity player) {
+        BlockPos under = player.getBlockPos().down();
+        var world = player.getServerWorld();
+        return ownPlantOff && player.isOnGround() && world.getBlockState(under).isSideSolidFullSquare(world, under, Direction.UP);
+    }
+
+    private static boolean ownCell(ServerPlayerEntity player, BlockPos cell) {
+        return cell.equals(player.getBlockPos()) || cell.equals(player.getBlockPos().up());
+    }
+
+    /**
+     * Whether {@code cell} is out of its sight only for a plant in one of its own cells, on its own feet (F-25c4ig): that is brushed off first, as the dig goes out
+     * ({@link #coverFirst}), so the dig is one it may plan. Shut in behind its own dirt with a cave vine before its eyes, e40c22's 20261030 Echo had every block about
+     * it "out of sight", no dig to plan, and stood there for 139 minutes to the game's end.
+     */
+    private boolean hiddenByOwnPlant(NativePlayerBody body, BlockPos cell) {
+        var player = body.entity();
+        if (!standsInPlant(player) || ownCell(player, cell)) return false;
+        var world = player.getServerWorld();
+        if (!wildCover(world.getBlockState(player.getBlockPos().up())) && !wildCover(world.getBlockState(player.getBlockPos()))) return false;
+        BlockPos first = body.firstOnLine(cell);
+        return first != null && ownCell(player, first) && !blocked(first) && player.canInteractWithBlockAt(cell, 0) && mayWork(player, cell) && coverOnLine(body, cell) != null;
+    }
 
     private BlockPos coverOnLine(NativePlayerBody body, BlockPos cell) {
         if (body.miningEligible(cell)) return null;
@@ -8599,7 +8632,7 @@ final class PortalRunCampaign {
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.size(); slot++) if (inventory.getStack(slot).isIn(ItemTags.PICKAXES)) return false;
         BlockState state = world.getBlockState(pos);
-        if (state.getHardness(world, pos) > HAND_HARDNESS || eyeDistance(player, pos) > REACH || !body.miningEligible(pos)) return false;
+        if (state.getHardness(world, pos) > HAND_HARDNESS || eyeDistance(player, pos) > REACH || !body.miningEligible(pos) && !hiddenByOwnPlant(body, pos)) return false;
         return RoamingEdits.breakDenial(player, pos, policy, false) == null;
     }
 
@@ -11058,6 +11091,50 @@ final class PortalRunCampaign {
         int below = way != null && !way.isEmpty() ? way.getFirst().y() - player.getBlockY() : depthSeen(player).depth();
         KindredMod.LOGGER.info("{} climbs on by night from {}, {} below the open sky it knows (F-25c6k16a)",
                 player.getName().getString(), player.getBlockPos().toShortString(), below);
+    }
+
+    /** The world's day in whose night, held at its portal for food, it last climbed on for some (F-25c4ea5). */
+    private long foodClimbNight = -1;
+    /** Off for a fixture's control alone, in the same build. */
+    static volatile boolean heldNightClimb = true;
+
+    /**
+     * In plain terms: held at its portal with nothing to eat and nothing else to do, a player deep in the ground spends the night
+     * climbing toward where the animals are, and waits for day shut in near the top. Before, it stood at the bottom till morning and
+     * spent the day's light on the climb.
+     *
+     * Technical: F-25c4ea5, by F-25c6k16a's rule for logs: only the way up, only from more than {@value #NIGHT_NEAR_SKY} blocks under
+     * the open sky it knows, never out of tonight's shelter. Once up there, it shuts itself in. From nearer the sky, with none known, or
+     * by day it gives nothing, and the hold goes on as it did. Asked by the hold alone, for a step it has nothing else for.
+     */
+    Optional<Task> climbsForHeldFood(NativePlayerBody body) {
+        if (!heldNightClimb) return Optional.empty();
+        var player = body.entity();
+        if (!night(player.getServerWorld()) || !underground(player)) return Optional.empty();
+        long day = player.getServerWorld().getTimeOfDay() / 24_000;
+        boolean deep = deepBelowSky(player);
+        if (deep && !(nightShelterAt != null && inNightShelter(player))) {
+            climbingByNight = true;
+            Optional<Task> up;
+            try {
+                up = wayUp(body, "Climb out to look for animals");
+            } finally {
+                climbingByNight = false;
+            }
+            if (up.isPresent() && day != foodClimbNight) {
+                foodClimbNight = day;
+                var way = waysIn.get(player.getServerWorld().getRegistryKey());
+                KindredMod.LOGGER.info("F-25c4ea5: {} held for food climbs on by night from {}, {} below the open sky it knows, health {}, food {} (tick {})",
+                        player.getName().getString(), player.getBlockPos().toShortString(),
+                        way != null && !way.isEmpty() ? way.getFirst().y() - player.getBlockY() : depthSeen(player).depth(),
+                        String.format(java.util.Locale.ROOT, "%.1f", player.getHealth()), player.getHungerManager().getFoodLevel(), lastTick);
+            }
+            return up;
+        }
+        // Up from the deep tonight: shut in till day, as the climb for logs is. Never where it has not climbed: near the sky the hold waits as before.
+        if (deep || day != foodClimbNight) return Optional.empty();
+        Optional<Task> seal = player.isOnGround() && !closingIn(player) ? seal(body) : Optional.empty();
+        return seal.isPresent() ? seal : closeIn(body);
     }
 
     // ---- its own way back (F-25c6k16)

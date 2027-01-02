@@ -6,7 +6,18 @@ The outgoing lead's [transition note](lead-transition.md) (PR #1289) is the sour
 
 ## Resume prompt
 
-> Read AGENTS.md, docs/research.md and this page. Fetch main and list open PRs. Re-run `python3 tools/support-batch-01/fixture_ledger.py` before judging any red fixture or comparing two native runs. Continue from "Next actions" in order. Keep one dashboard and training-data specialist on its own branch, give it the experience-recorder and archive handoffs, and review its PRs yourself. E-73 stays untouched until Mathew authorizes it. Update this page in the same PR as the work.
+> Read AGENTS.md, docs/handoffs/onboarding.md, docs/research.md, docs/handoffs/ownership.md and this page, then issue #1299: its description, ChatGPT's newest review and the last day's comments. Take over the roster and reporting duties below. Fetch main and list open PRs. Re-run `python3 tools/support-batch-01/fixture_ledger.py` before judging any red fixture or comparing two native runs. Continue from "Next actions" in order. Keep one dashboard and training-data specialist on its own branch, give it the experience-recorder and archive handoffs, and review its PRs yourself. No-goal runs (E-73) are open since 2027-01-02, with the baseline and the five held-out seeds preserved. Update this page in the same PR as the work.
+
+## The roster and hourly reports are the lead's job
+
+Set by the owner on 2027-01-02 and kept through every change of lead. [Joining the project](onboarding.md) is the page every session follows.
+
+- **Every hour, before the lead's own report:** list the sessions and compare them with the roster on the board. Onboard any development session it doesn't know: the brief, a reminder at a free minute, the signing convention in private, a roster row.
+- **Check who reported:** `gh api 'repos/Mathew-O/Kindred-MC/issues/1299/comments?per_page=100&since=<two hours ago, UTC>' --jq '.[]|.created_at+"  "+(.body|split("\n")[0])'`. A report 30 minutes late gets one question to the session. Two missed in a row: read its record, and mark it inactive, blocked or retired on the roster with the reason. A missing report is named in the lead's report, never filled in for the session.
+- **Confirm each new session's first report** says what it read, what it owns and what it would challenge.
+- **Stop double work:** a new assignment is checked against [ownership](ownership.md), open PRs and the tracker's Active work before it is sent.
+- **Take strategy disagreements to ChatGPT** on the board, marked STRATEGIC REVIEW REQUESTED, and say so to the owner if one carries a safety, integrity or irreversible risk.
+- **A new lead** takes these over on its first day, asks the owner for the signing convention, and makes its own hourly reminder. A reminder belongs to the session that made it or that it wakes, so the old lead's can't be edited by the new one.
 
 ## State
 
@@ -20,7 +31,7 @@ The outgoing lead's [transition note](lead-transition.md) (PR #1289) is the sour
 | Parked, not to be revived without new code | #996 (blaze fire counted: fortress batch p 0.39), #930 (climb kept in the air: corpus gate p 0.026), #501, #254 (corpus gates), #1020 (stuck-minutes page, clean, tools only, undecided) |
 | E-40 | Exit bar not met: stuck time and deaths. Newest batch e40c22 (run 52355177573 on `4f8f7c9a`) unpublished: stuck 77.2 mean, no seed under 24, 68 deaths; its seed artifacts expire 2027-01-27. No batch has run since #1272 changed route code. Reserved gate seeds 174715391, 975300345, 1558755810 are never used for tuning or capture. Details in the [transition note](lead-transition.md) |
 | Scheduled tasks outside Git | At Mathew's word (2027-01-02) the old fleet's hourly "Fleet check-in" and its 3 January one-off were turned off (not deleted). One "Kindred lead check-in" runs every three hours into the lead session |
-| E-73 | Authorized by Mathew on 2027-01-02. Audit and pinned baseline protocol in progress on `claude/e73-audit-0102`; no run yet, no behavior changed |
+| E-73 | First baseline run, read and recorded on main 2027-01-02 ([evidence](../evidence/E-73.md), #1300): 0 projects in 5 of 5 worlds, a skill running 0.4% to 15.1% of the time, 4 to 266 deaths. Hold on further runs lifted by the owner the same day; the baseline and the five held-out seeds are preserved. Cause of the death loops: draft #1307 |
 
 ## Verified evidence
 

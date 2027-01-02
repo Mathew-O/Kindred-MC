@@ -25,6 +25,11 @@ FILES = {"build.json", "run.json", "episode.jsonl", "eval-result.json",
 MAX_SELECTED = 2 * 1024**3
 MAX_META = 8 * 1024**2
 DEFAULT_CAP = 80_000_000_000
+ROW_SCHEMA = "kindred.archive.episode.v2"
+# What v2 changed. A relabel may alter these and nothing else in a row.
+RELABELLED = {"schema", "kind", "reportedKind", "jarSha256"}
+# Kept in a relabelled row beside the value that replaced it.
+CORRECTED = ("kind", "jarSha256")
 
 
 def digest(path):
@@ -72,6 +77,14 @@ def nearest_build(z, root):
     return {}
 
 
+def label(result, reported, stage_batch):
+    """What a row may be called, as score.py calls a batch: a stage batch or free travel or items is never earned."""
+    if stage_batch:
+        return "stage batch, non-qualifying"
+    policy = result.get("policy") or {}
+    return "staged" if policy.get("teleport") or policy.get("freeItems") else reported
+
+
 def episode_row(z, root, source, names):
     run_name = root.name
     rr = json_member(z, str(root / "run.json"))
@@ -94,8 +107,13 @@ def episode_row(z, root, source, names):
         status = "missing_run_metadata"
     evidence = sorted(n for n in names if PurePosixPath(n).is_relative_to(root))
     key = source["key"] + "/" + str(root)
+    reported = result.get("kind") or old.get("kind")
+    stage_batch = bool(stage or old.get("stageBatch"))
+    jars = {x for x in (old.get("jarSha256"), rr.get("jarSha256")) if x}
+    if len(jars) > 1:
+        raise ValueError("run.json and episode.jsonl name different jars")
     return {
-        "schema": "kindred.archive.episode.v1",
+        "schema": ROW_SCHEMA,
         "episodeId": old.get("episodeId") or (f"gh-{source['artifactId']}-{run_name}" if source["kind"] == "github" else key),
         "sourceKey": key,
         "archiveSource": source["kind"],
@@ -103,10 +121,11 @@ def episode_row(z, root, source, names):
         "build": build.get("build") or old.get("build"),
         "worldSeed": str(world) if world is not None else None,
         "sourceWorldSha256": source_world,
-        "stageBatch": bool(stage or old.get("stageBatch")),
+        "stageBatch": stage_batch,
         "scenario": build.get("scenario") or old.get("scenario") or result.get("scenario"),
-        "kind": result.get("kind") or old.get("kind"),
-        "jarSha256": old.get("jarSha256"),
+        "kind": label(result, reported, stage_batch),
+        "reportedKind": reported,
+        "jarSha256": jars.pop() if jars else None,
         "ticks": rr.get("ticksRun", result.get("ticksRun")),
         "exit": exit_code,
         "status": status,
@@ -165,6 +184,42 @@ def package(raw, bundle, catalog_file, source):
         catalog["bundleBytes"] = bundle.stat().st_size
         catalog_file.write_text(json.dumps(catalog, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     return catalog
+
+
+class Bundled:
+    """An archived bundle read under the member names its source artifact had."""
+
+    def __init__(self, z):
+        self.z = z
+        self.NameToInfo = {n[len("evidence/"):]: i for n, i in z.NameToInfo.items() if n.startswith("evidence/")}
+
+    def getinfo(self, name):
+        return self.NameToInfo[name]
+
+    def read(self, name):
+        return self.z.read(self.NameToInfo[name])
+
+
+def relabelled(catalog, bundle):
+    """The catalog with its rows rebuilt from its own bundle, or None when every row is current."""
+    old = catalog["episodes"]
+    if all(r.get("schema") == ROW_SCHEMA for r in old):
+        return None
+    if digest(bundle) != catalog["bundleSha256"]:
+        raise ValueError("archived bundle does not match its catalog")
+    source = catalog["source"]
+    with zipfile.ZipFile(bundle) as z:
+        view = Bundled(z)
+        keep = set(view.NameToInfo)
+        rows = []
+        for row in old:
+            root = PurePosixPath(row["sourceKey"][len(source["key"]) + 1:])
+            new = episode_row(view, root, source, keep)
+            if {k: v for k, v in new.items() if k not in RELABELLED} != {k: v for k, v in row.items() if k not in RELABELLED}:
+                raise ValueError("rebuilt row differs beyond its labels")
+            new.update({f + "V1": row.get(f) for f in CORRECTED if row.get(f) != new[f]})
+            rows.append(new)
+    return {**catalog, "episodes": rows}
 
 
 def github_api(endpoint, target=None, paginate=False):
@@ -270,6 +325,43 @@ class Hub:
             raise ValueError("incomplete remote archive pair")
         return all(states)
 
+    def verify(self, path, local):
+        """The committed file at path holds the bytes of local."""
+        if self.files.get(path) != local.stat().st_size:
+            raise ValueError("remote archive verification failed")
+        remote = self.entries[path]
+        lfs = getattr(remote, "lfs", None)
+        if lfs is not None:
+            if lfs.sha256 != digest(local):
+                raise ValueError("remote LFS digest mismatch")
+        else:
+            with local.open("rb") as f:
+                h = hashlib.sha1(f"blob {local.stat().st_size}\0".encode())
+                while chunk := f.read(1024 * 1024):
+                    h.update(chunk)
+            if getattr(remote, "blob_id", None) != h.hexdigest():
+                raise ValueError("remote Git blob digest mismatch")
+
+    def fetch(self, path, folder):
+        from huggingface_hub import hf_hub_download
+        return Path(hf_hub_download(self.repo, path, repo_type="dataset", revision=self.head,
+                                    token=self.api.token, local_dir=folder))
+
+    def replace(self, catalogs):
+        """Rewrites catalogs already archived. Bundles are never touched; earlier revisions keep the old rows."""
+        from huggingface_hub import CommitOperationAdd
+        size = sum(p.stat().st_size - self.files[path] for path, p in catalogs)
+        if self.bytes + size > self.cap:
+            raise ValueError("archive storage ceiling reached; no upload attempted")
+        self.api.create_commit(self.repo, repo_type="dataset",
+                               operations=[CommitOperationAdd(path_in_repo=path, path_or_fileobj=p) for path, p in catalogs],
+                               commit_message=f"Relabel {len(catalogs)} Kindred evidence catalogs",
+                               parent_commit=self.head)
+        self.refresh()
+        for path, p in catalogs:
+            self.verify(path, p)
+        return len(catalogs)
+
     def commit(self, batch):
         from huggingface_hub import CommitOperationAdd
         self.refresh()
@@ -286,28 +378,64 @@ class Hub:
                                parent_commit=self.head)
         self.refresh()
         for base, z, j in batch:
-            if not self.present(base) or self.files[base + ".zip"] != z.stat().st_size or self.files[base + ".json"] != j.stat().st_size:
+            if not self.present(base):
                 raise ValueError("remote archive verification failed")
-            for ext, local in ((".zip", z), (".json", j)):
-                remote = self.entries[base + ext]
-                lfs = getattr(remote, "lfs", None)
-                if lfs is not None:
-                    if lfs.sha256 != digest(local):
-                        raise ValueError("remote LFS digest mismatch")
-                else:
-                    with local.open("rb") as f:
-                        h = hashlib.sha1(f"blob {local.stat().st_size}\0".encode())
-                        while chunk := f.read(1024 * 1024):
-                            h.update(chunk)
-                    if getattr(remote, "blob_id", None) != h.hexdigest():
-                        raise ValueError("remote Git blob digest mismatch")
+            self.verify(base + ".zip", z)
+            self.verify(base + ".json", j)
         return len(batch)
+
+
+def relabel(hub, work):
+    """Brings every archived catalog to the current row schema, reading only its own bundle."""
+    stats = {"relabelled": 0, "alreadyCurrent": 0, "rows": 0, "failed": 0,
+             **{f + "Changed": 0 for f in CORRECTED}, "revisionBefore": hub.head}
+    batch = []
+
+    def flush():
+        if batch:
+            stats["relabelled"] += hub.replace(batch)
+            for _, p in batch:
+                p.unlink()
+            batch.clear()
+
+    for path in sorted(p for p in hub.files if p.startswith(("github/", "local/")) and p.endswith(".json")):
+        try:
+            with tempfile.TemporaryDirectory(dir=work) as fetched:
+                catalog = json.loads(hub.fetch(path, fetched).read_text(encoding="utf-8"))
+                if all(r.get("schema") == ROW_SCHEMA for r in catalog["episodes"]):
+                    stats["alreadyCurrent"] += 1
+                    continue
+                new = relabelled(catalog, hub.fetch(path[:-5] + ".zip", fetched))
+            local = work / PurePosixPath(path).name
+            local.write_text(json.dumps(new, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+            batch.append((path, local))
+            stats["rows"] += len(new["episodes"])
+            for f in CORRECTED:
+                stats[f + "Changed"] += sum(f + "V1" in r for r in new["episodes"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile) as exc:
+            print(f"Could not relabel {path}: {type(exc).__name__}", flush=True)
+            stats["failed"] += 1
+        if len(batch) >= 100:
+            flush()
+    flush()
+    stats["revisionAfter"] = hub.head
+    return stats
+
+
+def report(title, stats):
+    print(json.dumps(stats, indent=2), flush=True)
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(f"## {title}\n\n")
+            for k, v in stats.items():
+                f.write(f"- {k}: {v}\n")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local-build", type=Path, help="archive one finalized local build instead of GitHub")
     parser.add_argument("--inventory-only", action="store_true", help="list eligible GitHub artifacts without Hub access")
+    parser.add_argument("--relabel", action="store_true", help="rewrite archived catalogs to the current row schema")
     parser.add_argument("--cap-bytes", type=int, default=DEFAULT_CAP)
     args = parser.parse_args()
     if args.local_build and args.inventory_only:
@@ -324,6 +452,13 @@ def main():
     if not (0 < args.cap_bytes <= DEFAULT_CAP):
         parser.error("cap must be positive and at most 80 GB")
     hub = Hub(repo, token, args.cap_bytes)
+    if args.relabel:
+        with tempfile.TemporaryDirectory() as temp:
+            stats = relabel(hub, Path(temp))
+        report("Private training evidence relabel", stats)
+        if stats["failed"]:
+            raise SystemExit(1)
+        return
     stats = {"archived": 0, "alreadyArchived": 0, "expiredMissing": 0, "failed": 0,
              "newEpisodes": 0, "newSourcesWithIssues": 0}
     with tempfile.TemporaryDirectory() as temp:
@@ -380,20 +515,7 @@ def main():
         flush()
     hub.refresh()
     stats["hubBytes"] = hub.bytes
-    # The prior independently recovered Library snapshot, if present, is a
-    # backup only; do not count its episodes again in the per-artifact inventory.
-    snapshot = hub.entries.get("Kindred-Evidence.zip")
-    stats["historicalSnapshotVerified"] = bool(
-        snapshot and snapshot.size == 390572901
-        and getattr(getattr(snapshot, "lfs", None), "sha256", None)
-        == "e9227b5a1b8074791543771d7daa464f4080c8101e3290de241b5745e5a9a365"
-    )
-    print(json.dumps(stats, indent=2), flush=True)
-    if os.getenv("GITHUB_STEP_SUMMARY"):
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-            f.write("## Private training evidence archive\n\n")
-            for k, v in stats.items():
-                f.write(f"- {k}: {v}\n")
+    report("Private training evidence archive", stats)
     if stats["failed"] or stats["newSourcesWithIssues"]:
         raise SystemExit(1)
 
