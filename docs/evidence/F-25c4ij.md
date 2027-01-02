@@ -144,9 +144,9 @@ A fault of its own, in main before this row and before F-25c4ih.
 
 | Arm | Plays | Bar |
 |---|---|---|
-| Before the mend, `56182cefa` | 60 | red in 3 or more. At 7 in 54 that comes about 99 times in 100; with fewer the check doesn't show the fault and judges nothing |
+| The same code with the mend alone taken out | 60 | red in 3 or more. At 7 in 54 that comes about 99 times in 100; with fewer the check doesn't show the fault and judges nothing |
 | With the mend | 60 | red in none. Without a repair that would come about once in 4,000 |
-| With the mend, F-25c4ih's rule on and off | 40 a side | told, not judged: the half of the question left open above |
+| With the mend, F-25c4ih's rule on and off | 60 a side, two servers of thirty | told, not judged: the half of the question left open above |
 
 ## Joined with F-25c4ih
 

@@ -6903,6 +6903,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (build.done()) {
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:build", build.complete() ? "done" : "blocks_left", true, server.getTicks());
                 if (build == entry.baseBuild) baseBuilt(entry, build);
                 if (build == entry.hallBuild) hallBuilt(entry, build);
                 entry.build = null;
@@ -6934,6 +6935,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), seeding.progress(player));
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:seeds", seeding.ending(), false, server.getTicks());
             entry.seeding = null;
             entry.buildTasks.clear();
             entry.ranchNote = seeding.outcome();
@@ -7001,6 +7003,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} horse: {}", entry.data.displayName(), stable.progress());
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:stable", null, false, server.getTicks());
             entry.stable = null;
             entry.buildTasks.clear();
             entry.ranchNote = stable.outcome();
@@ -7102,6 +7105,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (ranch.done()) {
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:ranch", ranch.ending(), false, server.getTicks());
                 entry.ranch = null;
                 entry.buildTasks.clear();
                 // Its own ranch has run its course (M-01a): kept so it is not begun twice.
@@ -7133,6 +7137,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (field.done()) {
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:field", field.ending(), false, server.getTicks());
                 entry.field = null;
                 entry.buildTasks.clear();
                 keepWork(entry, null);
@@ -7715,6 +7720,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), growing.progress());
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:plot", null, false, server.getTicks());
             entry.growing = null;
             entry.buildTasks.clear();
             entry.ranchNote = growing.outcome();
@@ -9300,6 +9306,7 @@ final class PlayerRuntime {
      * again every tick and never respawn.
      */
     private void deathOf(Entry entry, NativePlayerBody body) {
+        if (experience != null) experience.died(entry.data.id(), server.getTicks());
         if (!catchArmed()) {
             onNativeDeath(entry, body);
             return;
@@ -9937,6 +9944,8 @@ final class PlayerRuntime {
                 NativeTaskCandidate candidateToDispatch = match.get();
                 if (experience != null) experience.decided(entry.data.id(), entry.data.displayName(), entry.lastTacticalObservation, taskCandidates,
                         candidateToDispatch, goalOf(entry), entry.goal, entry.goalChosen, server.getTicks());
+                if (experience != null) experience.choice(entry.data.id(), entry.data.displayName(), entry.lastTacticalObservation, taskCandidates,
+                        candidateToDispatch, goalOf(entry), standing(entry, candidateToDispatch), server.getTicks());
                 bindBodyBlockScanBudget(body);
                 if (!validateCandidateStillExecutable(entry, body, candidateToDispatch)) {
                     netheriteUnsent(entry, taskCandidates, "no longer executable");
@@ -19866,6 +19875,30 @@ final class PlayerRuntime {
     void observeRun(RunObserver observer) {
         requireThread();
         runObserver = observer == null ? RunObserver.NONE : observer;
+    }
+
+    /** What the record of a choice is told besides the candidates (F-26e1). Read only for the record. */
+    private ExperienceTap.Standing standing(Entry entry, NativeTaskCandidate chosen) {
+        var goal = goalOf(entry);
+        var from = entry.goal != goal ? dev.kindred.core.experience.ExperienceEvent.GoalOrigin.DEFAULT
+                : entry.goalChosen ? dev.kindred.core.experience.ExperienceEvent.GoalOrigin.ASSIGNED
+                : dev.kindred.core.experience.ExperienceEvent.GoalOrigin.UNKNOWN;
+        var open = new java.util.HashSet<String>();
+        if (entry.build != null) open.add("project:build");
+        if (entry.ranch != null) open.add("project:ranch");
+        if (entry.seeding != null) open.add("project:seeds");
+        if (entry.stable != null) open.add("project:stable");
+        if (entry.growing != null) open.add("project:plot");
+        if (entry.field != null) open.add("project:field");
+        if (goal != dev.kindred.core.survival.SurvivalGoal.NONE) open.add("goal:step");
+        String kind = ExperienceTap.startKind(chosen);
+        // A build of its own base or hall is its own; any other was asked for. Whether a ranch or a field was is not held.
+        Boolean asked = kind == null ? null : switch (kind) {
+            case "project:build" -> entry.build != entry.baseBuild && entry.build != entry.hallBuild;
+            case "project:ranch", "project:seeds", "project:stable", "project:plot", "project:field" -> null;
+            default -> false;
+        };
+        return new ExperienceTap.Standing(from, asked, open);
     }
 
     /** What the players' fights and recoveries are recorded with from now on (F-26e), its own to close; null for nothing. */

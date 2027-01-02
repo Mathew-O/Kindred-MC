@@ -33,3 +33,29 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/corpus-gate.yml/dispatches" -f ref=main -f "inputs[ref]=$now" -f "inputs[confirm_ref]=$last" \
             -f 'inputs[paired_runs]=20' -F 'inputs[same_replay]=true'
           echo "Started: main ${now:0:8} against last week's ${last:0:8}, 20 runs a side" | tee -a "$GITHUB_STEP_SUMMARY"
+  # How often the full suite was green at the first try in the seven whole days before, and how often when no game code changed.
+  # The second is the figure to follow; the first count is docs/evidence/ci-intermittents-0102.md. Reads results files, starts nothing.
+  first-try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Count the week's first tries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          since=$(date -u -d '7 days ago' +%F); until=$(date -u -d yesterday +%F)
+          echo "Build and test, $since to $until" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/support-batch-01/green_rate.py --since "$since" --until "$until" --out green-rate.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: green-rate
+          path: green-rate.json
+          retention-days: 90
