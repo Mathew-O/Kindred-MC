@@ -1,4 +1,4 @@
-# Throwaway (World & Social): F-26e1 experience class x40 on the head to land. Never merged.
+# Throwaway (World & Social): F-26e2 experience class x40. Never merged.
 name: f25c4ia count
 on:
   push:
@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: exp-1, ref: 378aa4bcc26a58b2c07a480de5380fb1e17505e6, cls: NativeExperienceGameTests, runs: 20}
-          - {name: exp-2, ref: 378aa4bcc26a58b2c07a480de5380fb1e17505e6, cls: NativeExperienceGameTests, runs: 20}
+          - {name: goal-1, ref: 391058dca5838106b7aaaf3952bde84e4bda3155, cls: NativeExperienceGameTests, runs: 20}
+          - {name: goal-2, ref: 391058dca5838106b7aaaf3952bde84e4bda3155, cls: NativeExperienceGameTests, runs: 20}
     steps:
       - uses: actions/checkout@v4
         with:
