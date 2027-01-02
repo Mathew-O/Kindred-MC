@@ -75,6 +75,14 @@ All six ran their 288,000 ticks. None was run again.
 - The jars, in the order Kindred, Sol, Echo: sha256 `37c10191…`, `39c4cde3…`, `3d677c4f…`. The same commit, built three times.
 - These six deaths are for the scatter alone. They say nothing of how the players do, and are not used again.
 
+**Engineering's decision, 2027-01-02 11:52 UTC, before any counted game: 120 games.** This departs from the rule above, which gives 60, and it is said here as a departure.
+
+- The rule's answer turns on *s* from six games, which the page itself says is known only to within 0.6 to 2.5 times. N = 58.8 against a limit of 60 is decided by chance as much as by the players.
+- The other estimate we have, fifty three-player games, gives N = 125. If it is nearer the truth, 60 games would miss a real fall of 3 in 10 about half the time, and every later build would be compared at that number.
+- Raising the number before any counted game cannot favour an answer. It is never changed again: later builds are compared at 120.
+- The cost is about 22 more runner hours on the repository's own runners, once for the reference and again for each build compared. That is why builds are compared rarely, and several repairs at a time.
+- One jar for all 120: the pilot built the same commit three times and got three different files. The counted games use the first batch's jar for every game, and its hash is recorded.
+
 ## What earlier pairs already say
 
 Twelve times, two batches of one build were played on the same ten worlds (two game hours, goal Nether). `python3 docs/evidence/eval/same-build/pairs.py` reads them from the kept summaries.
