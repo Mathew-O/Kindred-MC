@@ -1828,6 +1828,7 @@ final class PortalRunCampaign {
         var kitNext = kitWalks && worthAWalk && world.getRegistryKey() == net.minecraft.world.World.OVERWORLD
                 ? new dev.kindred.core.route.KitWalk(wayThere == null ? List.of() : List.copyOf(wayThere), cell(pos), tick) : null;
         worthAWalk = false;
+        keepWayToDeath(pos, world, tick); // F-25c4iq, log only: before its way in is forgotten, below.
         errandLookout.died(tick);
         lowRoof.clear();
         handClimb.died();
@@ -2295,8 +2296,9 @@ final class PortalRunCampaign {
         coverHides = cell.toImmutable();
         String what = Registries.BLOCK.getId(body.entity().getServerWorld().getBlockState(cover).getBlock()).getPath().replace('_', ' ');
         if (lastTick - coverFirstAt > BRUSH_SPELL) {
-            KindredMod.LOGGER.info("F-25c4go: {} at {} brushes the {} off at {} first, which hides {} [{}]", body.entity().getName().getString(),
-                    body.entity().getBlockPos().toShortString(), what, cover.toShortString(), cell.toShortString(), task.label());
+            KindredMod.LOGGER.info("F-25c4go: {} at {} brushes the {} off at {} first, which hides {} [{}]{}", body.entity().getName().getString(),
+                    body.entity().getBlockPos().toShortString(), what, cover.toShortString(), cell.toShortString(), task.label(),
+                    body.entity().isClimbing() ? " (F-25c4ig: it stands in a vine itself)" : "");
         }
         coverFirstAt = lastTick;
         return clearAt(cover, task.label() + BRUSH_OFF + what + " at " + cover.toShortString());
@@ -11304,6 +11306,46 @@ final class PortalRunCampaign {
         if (world.getFluidState(feet).isIn(FluidTags.WATER) || world.getFluidState(feet.down()).isIn(FluidTags.WATER)
                 || world.getBlockState(feet).isIn(net.minecraft.registry.tag.BlockTags.CLIMBABLE)) footing.put(cell(feet), dev.kindred.core.route.WayBack.Footing.HELD);
         else if (!passable(world, feet.down())) footing.putIfAbsent(cell(feet), dev.kindred.core.route.WayBack.Footing.GROUND);
+    }
+
+    /** Where it died last, and its own way in there as it remembered it: the line of its waking alone reads it (F-25c4iq). */
+    private record DeathWay(BlockPos died, net.minecraft.registry.RegistryKey<net.minecraft.world.World> world, long tick, Cell daylight, int steps, int lastOff) { }
+    private DeathWay deathWay;
+    /** For a test: off, nothing is kept and nothing said, as before the line. */
+    static volatile boolean tellsWayToDeath = true;
+
+    private void keepWayToDeath(BlockPos died, ServerWorld world, long tick) {
+        if (!tellsWayToDeath) return;
+        var way = waysIn.get(world.getRegistryKey());
+        if (way == null || way.isEmpty()) {
+            deathWay = new DeathWay(died.toImmutable(), world.getRegistryKey(), tick, null, 0, 0);
+            return;
+        }
+        // Its own copy: the way itself is neither joined nor shortened here.
+        int steps = way.size() < 2 ? 0 : dev.kindred.core.route.WayBack.shortest(new java.util.ArrayList<>(way), List.of()).size() - 1;
+        deathWay = new DeathWay(died.toImmutable(), world.getRegistryKey(), tick, way.getFirst(), steps, (int) Math.sqrt(way.getLast().squaredDistance(cell(died))));
+    }
+
+    /**
+     * Once a waking after a death (F-25c4iq, log only): how far off it died, and whether it had a way of its own in there, from where it last stood under the open sky. Of what it remembered
+     * itself: no route is searched, no ground read. It says what a walk back would have to go by; nothing acts on it.
+     */
+    void tellWayToDeath(ServerPlayerEntity player, long tick) {
+        var was = deathWay;
+        deathWay = null;
+        if (was == null || !tellsWayToDeath) return;
+        BlockPos at = player.getBlockPos();
+        String name = player.getName().getString(), to = was.died().toShortString();
+        if (!was.world().equals(player.getServerWorld().getRegistryKey())) {
+            KindredMod.LOGGER.info("F-25c4iq: {} woke at {}, {} ticks after it died at {} in another dimension, {} (tick {})", name, at.toShortString(), tick - was.tick(), to, was.world().getValue().getPath(), tick);
+            return;
+        }
+        String way = was.daylight() == null ? "no way of its own in there known" : was.steps() == 0 ? "it died under the open sky or a step from it"
+                : "its own way in there " + was.steps() + " steps from daylight at " + was.daylight().x() + ", " + was.daylight().y() + ", " + was.daylight().z() + ", "
+                + Math.round(Math.sqrt(was.daylight().squaredDistance(cell(at)))) + " off" + (was.lastOff() > 2 ? ", ending " + was.lastOff() + " short of it" : "");
+        KindredMod.LOGGER.info("F-25c4iq: {} woke at {}, {} ticks after it died at {}, {} off on the level and {} {}, by {}: {} (tick {})", name, at.toShortString(), tick - was.tick(), to,
+                Math.round(Math.hypot(was.died().getX() - at.getX(), was.died().getZ() - at.getZ())), Math.abs(at.getY() - was.died().getY()), was.died().getY() <= at.getY() ? "down" : "up",
+                night(player.getServerWorld()) ? "night" : "day", way, tick);
     }
 
     private void endWayBack() {

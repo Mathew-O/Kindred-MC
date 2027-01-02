@@ -176,6 +176,7 @@
       "dev.kindred.fabric.NativeRetraceLowerGameTests",
       "dev.kindred.fabric.NativeNightClimbGameTests",
       "dev.kindred.fabric.NativeWayBackGameTests",
+      "dev.kindred.fabric.NativeWayToDeathGameTests",
       "dev.kindred.fabric.NativeWayUpDepthGameTests",
       "dev.kindred.fabric.NativeWalkBackGainsGameTests",
       "dev.kindred.fabric.NativeObsidianSiteSeenGameTests",
