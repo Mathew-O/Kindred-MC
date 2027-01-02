@@ -22,6 +22,7 @@ Branch `claude/experience-recorder-0102`, draft PR against main. Nothing is merg
 - **Decision and result are two events**, joined by `outcomeOf`. The result carries the next observation, and `nextObservation` is then its own sequence. A decision with no such event has no known outcome.
 - **Losses are in the record.** Every event offered takes a number. `droppedBefore` owns to the gap before an event, and the last footer to those after it, by cause. After a crash the shard ends `truncated` and its `dropped` is a lower bound.
 - **Identity.** Actor ids come from `Pseudonyms`, for one episode. Strings are lower-case code words; capitals, spaces, UUIDs and shortened UUIDs are refused when the event is built. A name that looks like a code word is refused only if `Pseudonyms` was told of it, so tell it of every person a new event could mention.
+- **Other people on a server: nothing about them is kept.** No name, id, word, action, place or count of theirs, and no record of a server Kindred joins. Anything beyond that is privacy and the owner's decision alone; who wants it asks Research Data first (Engineering, 2027-01-02).
 - **`privileged` is not an observation.** Leave it out of any training input.
 
 ## Evidence and decisions
