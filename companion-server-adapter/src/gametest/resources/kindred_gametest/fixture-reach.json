@@ -363,6 +363,26 @@
    380,
    40
   ],
+  "nativehomeforpickaxegametests.stuckwithnopickaxeitwalkshomebyitstunnel": [
+   104,
+   72
+  ],
+  "nativehomeforpickaxegametests.withitswayhomeshutitmoveselsewhereasbefore": [
+   104,
+   72
+  ],
+  "nativehomeforpickaxegametests.withthemakingsitmakesoneanddoesnotturnback": [
+   104,
+   72
+  ],
+  "nativehomeforpickaxegametests.withapickaxeitdoesnotturnback": [
+   104,
+   72
+  ],
+  "nativehomeforpickaxegametests.withahoglinafterititdoesnotturnback": [
+   104,
+   72
+  ],
   "nativenetherwayhomegametests.hurtunderitsportalitmakesitswayup": [
    140,
    40
@@ -722,6 +742,26 @@
   "nativeloadedlookgametests.withawallbetweentheblazeanditsfarportalitgoeshome": [
    380,
    40
+  ],
+  "nativebyitstoesgametests.comingdownbyitstoesitstepsbackontotheparapet": [
+   48,
+   48
+  ],
+  "nativebyitstoesgametests.besideawallitdoesnotslideofftheparapet": [
+   48,
+   48
+  ],
+  "nativebyitstoesgametests.onitsownstairitdoesnotwalkoffafteritsfoe": [
+   48,
+   48
+  ],
+  "nativebyitstoesgametests.onasingleblockitgivesthefightup": [
+   48,
+   48
+  ],
+  "nativebyitstoesgametests.onopengrounditgoesforitsfoe": [
+   48,
+   48
   ],
   "nativeoffthedropgametests.itwalksdownthemiddleofafortresssdeck": [
    48,
@@ -1331,6 +1371,18 @@
    20
   ],
   "nativelowroofelsegametests.onetooneartobelookedintheeyeisstruckforitspearl": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.onethatstepsnearasitislookedatisstruck": [
+   20,
+   21,
+   21,
+   20
+  ],
+  "nativelowroofelsegametests.onethatstepsoffagainislookedatagain": [
    20,
    21,
    21,
@@ -3531,6 +3583,8 @@
   "nativelowroofelsegametests.withazombifiedpiglininreachitdoesasitdid": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofelsegametests.toohurttohuntitgetsapearlsendermanfromunderaroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofelsegametests.onetooneartobelookedintheeyeisstruckforitspearl": "F-25c6i17f: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.onethatstepsnearasitislookedatisstruck": "F-25c6i17f: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
+  "nativelowroofelsegametests.onethatstepsoffagainislookedatagain": "F-25c6i17f: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofalonggametests.underalongerroofitgoesalongtowhereitreachestheenderman": "F-25c6i17d: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofalonggametests.itneverstepstoacelllesscovered": "F-25c6i17d: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",
   "nativelowroofgametests.losingatfiveitkillstheendermanfromunderalowroof": "F-25c6i17a: a closed box 23 each way round where it stands, 105 above the floor, wide enough for an enderman past the fight's 24-block reach",

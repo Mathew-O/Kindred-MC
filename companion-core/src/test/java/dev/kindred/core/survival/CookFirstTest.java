@@ -146,4 +146,27 @@ final class CookFirstTest {
         cook.ate();
         assertTrue(cook.holds(at(6), 40));
     }
+
+    /** Log only: it says why for each look that begins nothing, nothing for each that begins, and asked first it changes no answer. */
+    @Test
+    void whatItSaysARawMealIsEatenForIsWhatRefusedIt() {
+        int begun = 0;
+        for (int bits = 0; bits < 1 << 11; bits++) for (int raw = 0; raw <= 2; raw++) for (int bar : new int[] {4, 12}) {
+            var look = new Look(on(bits, 0), on(bits, 1), on(bits, 2), on(bits, 3), on(bits, 4), bar, raw, on(bits, 5), on(bits, 6), on(bits, 7), on(bits, 8), on(bits, 9), on(bits, 10));
+            CookFirst asked = new CookFirst(), not = new CookFirst();
+            String why = asked.why(look, 0);
+            assertEquals(not.holds(look, 0), asked.holds(look, 0));
+            assertEquals(not.on(), asked.on());
+            assertEquals(why.isEmpty(), asked.on(), why + ": " + look);
+            if (asked.on()) begun++;
+        }
+        assertTrue(begun > 0);
+        cook.blow(0);
+        assertEquals("a blow", cook.why(at(12), 1));
+        cook.holds(at(12), CookFirst.QUIET);
+        cook.over(CookFirst.End.REFUSED, CookFirst.QUIET);
+        assertEquals("rests", cook.why(at(12), CookFirst.QUIET + 1));
+    }
+
+    private static boolean on(int bits, int at) { return (bits >> at & 1) != 0; }
 }

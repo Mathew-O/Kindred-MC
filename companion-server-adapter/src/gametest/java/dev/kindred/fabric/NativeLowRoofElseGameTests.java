@@ -40,10 +40,12 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
     }
 
     private static final float LOW = 9;
+    /** Ticks in which one that steps near as it is looked at is to be struck (F-25c6i17i): a swing takes 13, a look is given up after 100. */
+    private static final int STRUCK_IN = 60;
 
     /** What was seen: ticks watched, the player's death, the first enderman killed, a roof ever its answer, and that beside another mob. */
     static final class Seen {
-        int ticks = -1, died = -1, killed = -1, roofed = -1, roofedBeside, beside, harmed = -1;
+        int ticks = -1, died = -1, killed = -1, roofed = -1, roofedBeside, beside, harmed = -1, stepped = -1, struck = -1, off = -1, came = -1;
         Vec3d harmedAt;
         float lowest = 20, roofedAt;
         boolean turned;
@@ -69,6 +71,33 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofPearlNear", tickLimit = 3600)
     public void oneTooNearToBeLookedInTheEyeIsStruckForItsPearl(TestContext context) {
         run(context, new Scene("Nearpearl", false, 13, false, Items.STONE_SWORD, 0, false, 2), 1200, NativeLowRoofElseGameTests::killedAndAlive);
+    }
+
+    /**
+     * F-25c6i17i. STAGED: as Pearler with one enderman, and two ticks after its look at it has begun that one stands 3 blocks off, where its
+     * roof hides its eyes, its AI off till it is struck, 300 ticks at most: seen in a full CI run, where one stood there by itself. Struck
+     * within {@link #STRUCK_IN} ticks of that, before the look is given up.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofPearlStep", tickLimit = 3600)
+    public void oneThatStepsNearAsItIsLookedAtIsStruck(TestContext context) {
+        run(context, new Scene("Steppearl", false, 13, false, Items.STONE_SWORD, 0, false, 1), 1200, (context1, seen, name) -> {
+            context1.assertTrue(seen.stepped > 0, "STAGING: " + name + ": none stepped near while looked at");
+            context1.assertTrue(seen.struck > 0 && seen.struck - seen.stepped <= STRUCK_IN, name + ": near at " + seen.stepped + ", struck at " + seen.struck);
+            killedAndAlive(context1, seen, name);
+        });
+    }
+
+    /**
+     * F-25c6i17i's other way. STAGED: as Steppearl, and with the first blow landed the enderman stands 5 off in its sight, its AI on and not after
+     * the player: looked at again, it comes. It is after the player within 120 ticks: 60 of a fight with none in reach, and a look.
+     */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofPearlOff", tickLimit = 3600)
+    public void oneThatStepsOffAgainIsLookedAtAgain(TestContext context) {
+        run(context, new Scene("Offpearl", false, 13, false, Items.STONE_SWORD, 0, false, 1), 1200, (context1, seen, name) -> {
+            context1.assertTrue(seen.stepped > 0 && seen.off > 0, "STAGING: " + name + ": near at " + seen.stepped + ", off again at " + seen.off);
+            context1.assertTrue(seen.came > 0 && seen.came - seen.off <= 120, name + ": off again at " + seen.off + ", after it at " + seen.came);
+            killedAndAlive(context1, seen, name);
+        });
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "lowRoofWins", tickLimit = 2600)
@@ -122,7 +151,7 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
         List<EndermanEntity> mobs = new ArrayList<>();
         MobEntity[] others = new MobEntity[1];
         Seen seen = new Seen();
-        int[] back = {0}, near = {0};
+        int[] back = {0}, near = {0}, looks = {0};
         boolean[] told = {false};
         context.createTimedTaskRunner()
                 .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Ready"))
@@ -225,6 +254,7 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
                             if (seen.ticks == 6) player.setHealth(LOW);
                             seen.turned = seen.ticks >= 6;
                         }
+                        if (name.equals("Steppearl") || name.equals("Offpearl")) stepsNear(scene, f, mobs.getFirst(), seen, looks);
                         seen.lowest = Math.min(seen.lowest, player.getHealth());
                         boolean roof = f.runtime.panelBots(Actor.console()).getFirst().goalProgress().toLowerCase(java.util.Locale.ROOT).contains("low roof");
                         if (roof && seen.roofed < 0) {
@@ -262,6 +292,37 @@ public final class NativeLowRoofElseGameTests implements FabricGameTest {
                 .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
                 .createAndAdd(() -> judge.of(context, seen, name))
                 .completeIfSuccessful();
+    }
+
+    /** STAGED (F-25c6i17i): once, two ticks into its fight from under its roof and the enderman not after it yet, that stands 3 off with its AI off till struck. */
+    private static void stepsNear(Scene scene, NativePaidSkillsGameTests.Fixture f, EndermanEntity mob, Seen seen, int[] looks) {
+        var player = f.player();
+        if (seen.stepped < 0) {
+            looks[0] = f.runtime.panelBots(Actor.console()).getFirst().goalProgress().contains(LowRoofStand.FIGHT) && mob.getTarget() == null ? looks[0] + 1 : 0;
+            if (looks[0] < 2) return;
+            seen.stepped = seen.ticks;
+            double side = mob.getX() > player.getX() ? 1 : -1;
+            mob.setAiDisabled(true);
+            mob.refreshPositionAndAngles(player.getX() + side * 3, player.getY(), player.getZ(), side > 0 ? 90 : -90, 0);
+            KindredMod.LOGGER.info("LOWROOFELSE Stepped at tick {}: one steps to {} off, its eyes {}", seen.ticks, String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)), player.canSee(mob) ? "in sight" : "hidden");
+            return;
+        }
+        if (seen.struck < 0 && mob.getHealth() < mob.getMaxHealth()) seen.struck = seen.ticks;
+        if (scene.name().equals("Offpearl") && seen.struck > 0 && seen.off < 0) {
+            seen.off = seen.ticks;
+            double side = mob.getX() > player.getX() ? 1 : -1;
+            mob.refreshPositionAndAngles(player.getX() + side * 5, player.getY(), player.getZ(), side > 0 ? 90 : -90, 0);
+            mob.setAttacker(null); // Not after it for the blow: struck out of its sight one doesn't turn on the player.
+            mob.setTarget(null);
+            KindredMod.LOGGER.info("LOWROOFELSE Offpearl at tick {}: it steps off to {}, its eyes {}", seen.ticks, String.format(java.util.Locale.ROOT, "%.1f", player.distanceTo(mob)), player.canSee(mob) ? "in sight" : "hidden");
+        } else if (seen.off > 0 && seen.came < 0 && mob.getTarget() == player) {
+            seen.came = seen.ticks;
+            KindredMod.LOGGER.info("LOWROOFELSE Offpearl at tick {}: it is after the player", seen.ticks);
+        }
+        if (mob.isAlive() && mob.isAiDisabled() && (seen.struck > 0 || seen.ticks > seen.stepped + 300)) {
+            mob.setAiDisabled(false);
+            KindredMod.LOGGER.info("LOWROOFELSE Stepped at tick {}: its AI on again, {} health", seen.ticks, mob.getHealth());
+        }
     }
 
     /** One after the player beside it; one of two not after it at either end. */
