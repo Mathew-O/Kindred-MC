@@ -174,6 +174,9 @@ cast and the portal's lighting as they complete; a frame's obsidian is cast wher
   each seed's `run.json` keeps them (`factions`) and says whether the server read them (`factionsSettings`: `read`, or
   `refused` when it fell back to the defaults), and the build's `build.json` keeps them too. The border is the mode's
   own, round 0, 0 (`FactionsService.applyBorders`): a seed's spawn must lie inside it.
+- The world's difficulty: `--difficulty peaceful|easy|normal|hard` writes `difficulty=` into each server's
+  `server.properties` and `difficulty` into `build.json`. Not given, neither is written and the server's default (easy)
+  holds. It changes the world's rules, not the player; the probe workflow's `difficulty` input passes it.
 
 ```
 tools/eval/run.py --ref HEAD --seeds 101,102,103,104,105,106,107,108,109,110 --scenario "goal=none; mode=factions; ticks=288000" --parallel 2
