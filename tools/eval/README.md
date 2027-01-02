@@ -308,6 +308,8 @@ All rows begin with trainingApproved false. Review consent, trace integrity and 
 
 `scoreboard.py read` turns one full batch's unpacked seed artifacts into that panel's numbers in `docs/scoreboard.json` and writes [docs/scoreboard.md](../../docs/scoreboard.md); with no argument it writes the page again. Its header has the commands. It is told how many worlds were started, and refuses a batch with fewer results. The readers of consoles (`stuck_options.py`, `way_to_death.py`, `docs/evidence/marks-0102/read.py`) take `--started N` and name each game without its closing line as FAILED (`ended.py`). Only aggregates and each world's figures are kept.
 
+`one_player.py` reads F-26f's one-player games, the 120 of the reference and the 60 or 120 of a build compared with it. It averages each world's games first and takes every interval over the ten worlds. It prints nothing of the play until every planned game is there, on one jar.
+
 ## Private evidence archive (F-26-index)
 
 The [private Kindred dataset](https://huggingface.co/datasets/Mathew-K/Kindred-MC-experience) stores reviewed-for-access evidence, pending separate training approval. The Actions workflow `Archive training evidence` runs after E-40 probe completion (including failed runs), once daily for catch-up, and on manual dispatch. It scans the repository's retained artifacts with names `e40-seed-*`, `e40-trial-*`, `e40-summary-*`, `e40-plan`, `episode-verification` and `kindred-eval-*` from this repository, oldest expiry first. Other evaluation workflows must publish a `kindred-eval-*` artifact containing the finalized build/seed directory structure. Do not send gameplay recordings to the archive job via shell interpolation. The collector reads data only.

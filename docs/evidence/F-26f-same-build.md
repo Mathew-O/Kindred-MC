@@ -16,7 +16,8 @@ Decided 2027-01-02 by Engineering. The question is now what one player does alon
 | Build | One commit, one jar for all: #1324, #1305, the respawn repair (#1319; no effect on a player with a goal), F-25c4ij if it passes, and E-75a's two fairness repairs. Its SHA is written here before the first counted game |
 | When | Nights and quiet hours, in jobs that leave at least six runners free for a suite. Merges come first. They wait for E-75a's repairs, which change goal play, and not for #1319 |
 | Halves | Two, each with every world and every name equally often. Neither is read before both are complete |
-| Unit | The world. Its plays in a half are averaged, so the result is ten differences |
+| Unit | The world. **Its twelve games are averaged first and count as one, so every interval is over ten worlds, never 120 games.** Between the halves it is six games a world each, and ten differences |
+| Read by | `tools/eval/one_player.py`, written before the first game. The scoreboard couldn't do it: it refuses a batch with the same world twice, and so has never averaged any |
 | First measure | Deaths a game, one player |
 | Shown, with no claim | Minutes stuck, and how far the player gets: first iron pickaxe, portal, the Nether, dragon |
 | Left out | Nothing. An unfinished game is run again under its own name and reported; if it fails again it is listed as missing |
@@ -81,7 +82,33 @@ All six ran their 288,000 ticks. None was run again.
 - The other estimate we have, fifty three-player games, gives N = 125. If it is nearer the truth, 60 games would miss a real fall of 3 in 10 about half the time, and every later build would be compared at that number.
 - Raising the number before any counted game cannot favour an answer. It is never changed again: later builds are compared at 120.
 - The cost is about 22 more runner hours on the repository's own runners, once for the reference and again for each build compared. That is why builds are compared rarely, and several repairs at a time.
-- One jar for all 120: the pilot built the same commit three times and got three different files. The counted games use the first batch's jar for every game, and its hash is recorded.
+- One jar for all 120: the pilot built the same commit three times and got three different files. The counted games use the first batch's jar for every game, and its hash is recorded. The reader refuses the whole set if any game ran another.
+
+**How they are sent:** twelve batches of ten worlds, each one player's one play, named `f26f-ref-<player>-p<1 to 4>`. Plays 1 and 2 are the first half, 3 and 4 the second. A game that doesn't finish is played again in a batch ending `-again`; both are reported. The site publishes each batch's figures as it ends, so "not read before both are complete" means that nobody here looks them up, says them or acts on them before then.
+
+## A "before" beside the reference: sixty games on the build before today's repairs
+
+Asked for by Design, accepted in part by Engineering, 2027-01-02. **Written before any game of either build.** Played after the 120, when runners are free, and before the [memory pilot](F-26h-pilot.md).
+
+| | Fixed at |
+| --- | --- |
+| Build | `c8967efe`, main just before #1314, one jar for all sixty |
+| Games | 60: the same ten worlds × Kindred, Sol, Echo × two, with the same scenario line. Batches `f26f-before-<player>-p<1 or 2>` |
+| Statistic | The mean over the ten worlds of this build's deaths a game less the reference's in the same world |
+| Claim | Only if its 95% interval lies wholly on one side of zero. Otherwise "not shown", and never "no change" |
+| Also shown | Minutes stuck by the official clock, with no claim. That build has none of the lines the other readers need |
+| Looks | One, when all sixty are in |
+
+**Prediction (Engineering's, and mine): no difference is shown.**
+
+**What it can show.** With sixty games against 120, a difference of about 26% in deaths if games scatter as the pilot's six did, or about 38% if they scatter as the fifty three-player games did. That is at 80% power.
+
+**What it can't:**
+- **Which repair did it.** Everything merged between the two builds is in the one difference.
+- **That the repairs did nothing, if none is shown.** Two of the changes take advantages away from the players (E-75a and E-75b), which should cost deaths, while the repairs should save them. They can cancel out.
+- **That the players got better or worse at a fair game.** The older build still has the two advantages.
+- **More than these ten worlds,** which have been worked on for weeks.
+- The two builds aren't played side by side, but one after the other. A game's length is counted in ticks, so a slower runner shouldn't matter to it, but that isn't tested here.
 
 ## What earlier pairs already say
 
