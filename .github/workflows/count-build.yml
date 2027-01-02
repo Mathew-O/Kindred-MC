@@ -1,0 +1,47 @@
+# Throwaway (Intelligence): every new or changed gametest class of #1331 together, forty servers, as it lands, no switch set. Never merged.
+# Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
+name: The reference build's new and changed cases, forty servers (#1331, build mend held back)
+on:
+  push:
+    branches: [claude/intel-build-count4-0102]
+permissions:
+  contents: read
+jobs:
+  reps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 936437194b0a11c6ea97679e6ef2a29cbc83cd5a}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {cache-read-only: true}
+      - name: Rounds
+        run: |
+          set -u; PART=${{ matrix.part }}; mkdir -p out; A=companion-server-adapter; git rev-parse HEAD | tee out/head.txt
+          cat > /tmp/only.py <<'P'
+          import json,sys
+          p='companion-server-adapter/src/gametest/resources/fabric.mod.json'; d=json.load(open(p))
+          d['entrypoints']['fabric-gametest']=['dev.kindred.fabric.Native%sGameTests'%n for n in sys.argv[1:]]; json.dump(d,open(p,'w'),indent=2)
+          P
+          bash ./gradlew --max-workers=2 :$A:gametestClasses > out/build.log 2>&1 || { tail -40 out/build.log; exit 1; }
+          find companion-*/build/classes -name '*.class' | LC_ALL=C sort | xargs sha256sum | sha256sum | tee out/classes.sha256
+          play() { # tag, classes
+            t=$1; shift; python3 /tmp/only.py "$@"
+            rm -rf $A/build/gametest/world $A/build/gametest/kindred $A/build/gametest-results.xml
+            bash ./gradlew --max-workers=2 :$A:runGametest > out/$t.log 2>&1 || true
+            cp $A/build/gametest-results.xml out/$t.xml 2>/dev/null || echo "$t NO RESULT"
+            echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
+            grep -a 'KIT WAY\|KIT FAR\|KIT MOB\|GIFT \|No step' out/$t.log | cut -c1-700 | tee -a out/lines.txt; gzip -f out/$t.log
+          }
+          for i in $(seq 0 $((8 - 1))); do
+            s=$((PART * 8 + i)); play build-$s GiftLeft NoStep KitFar KitWay KitMob ArmFirst Experience
+          done; true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'ho-${{ matrix.part }}', path: out/, retention-days: 14}
