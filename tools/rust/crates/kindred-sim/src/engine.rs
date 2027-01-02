@@ -5,7 +5,7 @@ use std::time::Instant;
 pub const MIN_Y: i32 = -64;
 pub const OUT_ROUND: f64 = 8.0;
 /// Differential trace schema emitted by `SimRun` when `-Dkindred.sim.trace` is set.
-pub const TRACE_FORMAT_VERSION: u32 = 2;
+pub const TRACE_FORMAT_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -122,6 +122,10 @@ pub struct VerdictInput<'a> {
 }
 
 pub fn evaluate_verdict(input: &VerdictInput<'_>) -> Verdict {
+    // The game ends a stuck spell's replay at its first gain, before any death and in time.
+    if input.kind == "spell" && input.gained {
+        return Verdict::Gained;
+    }
     if input.deaths > 0 {
         return Verdict::Failed;
     }
@@ -168,6 +172,8 @@ pub enum SimAction {
     Chest { tier: i32 },
     /// Marks one completed AI task step.
     StepCompleted,
+    /// Its goal's first gain, before any death and within its time, as Java observed it.
+    Gained,
 }
 
 /// Per-step Java state checkpoint (`st ...`) used to locate the first divergent tick.
@@ -301,6 +307,7 @@ pub fn parse_trace_file(text: &str) -> Result<ParsedTrace, String> {
                 });
             }
             "done" => actions.push(SimAction::StepCompleted),
+            "gain" => actions.push(SimAction::Gained),
             // Summary line written by Java for differential verification is parsed separately.
             "end" => {}
             _ => return Err(err("unknown op")),
@@ -471,6 +478,7 @@ pub struct RustWorldEngine {
     pub budget: i64,
     pub deaths: i32,
     pub completed_steps: i32,
+    pub gained: bool,
     pub last_hurt_by: String,
     pub last_hurt_tick: i64,
     pub last_hurt_amount: f32,
@@ -503,6 +511,7 @@ impl RustWorldEngine {
             budget: 0,
             deaths: 0,
             completed_steps: 0,
+            gained: false,
             last_hurt_by: String::new(),
             last_hurt_tick: -100,
             last_hurt_amount: 0.0,
@@ -536,6 +545,7 @@ impl RustWorldEngine {
         self.budget = cfg.budget;
         self.deaths = 0;
         self.completed_steps = 0;
+        self.gained = false;
         self.last_hurt_by.clear();
         self.last_hurt_tick = -100;
         self.last_hurt_amount = 0.0;
@@ -621,6 +631,9 @@ impl RustWorldEngine {
             }
             SimAction::StepCompleted => {
                 self.completed_steps += 1;
+            }
+            SimAction::Gained => {
+                self.gained = true;
             }
         }
     }
@@ -928,8 +941,9 @@ impl RustWorldEngine {
             played,
             budget: cfg.budget,
             out: &self.out,
-            gained: false,
-            gain_observable: false,
+            gained: self.gained,
+            // Java says it in its trace; played by Rust alone nothing does.
+            gain_observable: matches!(mode, ExecutionMode::TraceReplay),
             completed_steps: self.completed_steps,
         });
         RustSimResult {
@@ -1327,5 +1341,30 @@ end 0 20.000000 20 5.000000 0.000000 300 0 0 0 0.000000 0 0 RUNNING 4 4 4
         let (r, div) = run_trace_replay_checked(g, &cfg, &parsed.actions, &parsed.states, 0);
         assert!(div.is_none(), "{div:?}");
         assert_eq!((r.x, r.y, r.z), (4, 4, 4));
+    }
+
+    #[test]
+    fn a_stuck_spell_is_judged_by_its_gain_and_never_left_open_in_a_replay() {
+        let out = OutTracker::new(0.0, 0.0, 0.0);
+        let judge = |kind: &str, deaths: i32, gained: bool, gain_observable: bool| {
+            evaluate_verdict(&VerdictInput {
+                kind,
+                deaths,
+                end_tick: 3605,
+                played: 3605,
+                budget: 3600,
+                out: &out,
+                gained,
+                gain_observable,
+                completed_steps: 5,
+            })
+        };
+        assert_eq!(judge("spell", 0, false, true), Verdict::Failed);
+        assert_eq!(judge("spell", 0, true, true), Verdict::Gained);
+        assert_eq!(judge("spell", 1, true, true), Verdict::Gained);
+        assert_eq!(judge("spell", 1, false, true), Verdict::Failed);
+        assert_eq!(judge("spell", 0, false, false), Verdict::Unavailable);
+        assert_eq!(judge("death", 1, true, true), Verdict::Failed);
+        assert_eq!(parse_trace("gain\n").unwrap(), vec![SimAction::Gained]);
     }
 }
