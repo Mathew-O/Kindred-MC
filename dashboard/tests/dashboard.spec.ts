@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { serve, solo, team } from "./fixture";
 const titles = [
   "Overview",
   "Evaluations",
@@ -45,6 +46,7 @@ for (const width of [1440, 390]) {
   });
 }
 test("components and comparison export", async ({ page }) => {
+  await serve(page, team);
   await page.route("https://api.github.com/**", (r) =>
     r.fulfill({ json: { workflow_runs: [] } }),
   );
@@ -64,6 +66,38 @@ test("components and comparison export", async ({ page }) => {
   await page.goto("./#/infrastructure");
   await page.getByLabel("Seeds", { exact: true }).fill("0");
   await expect(page.getByText(/Enter positive integers/)).toBeVisible();
+});
+test("a game of one player shows that player and no one else", async ({
+  page,
+}) => {
+  await serve(page, solo);
+  await page.route("https://api.github.com/**", (r) => r.abort());
+  await page.goto("./");
+  await expect(page.getByText(/Comparable baseline unavailable/)).toBeVisible();
+  await expect(page.locator(".death-row")).toHaveCount(1);
+  await expect(page.locator(".death-row")).toContainText("Kindred");
+  await page.goto("./#/players");
+  await expect(page.locator(".roster button")).toHaveCount(1);
+  await expect(page.getByText("Kindred · milestone timeline")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Compare team" })).toHaveCount(
+    0,
+  );
+  await page.goto("./#/dragon-progression");
+  await expect(page.getByLabel("Scope").locator("option")).toHaveText([
+    "Team",
+    "Kindred",
+  ]);
+});
+test("another world keeps a player on the page", async ({ page }) => {
+  const mixed = structuredClone(team);
+  const worlds = mixed.batches[0].worlds;
+  delete worlds[1].players.Sol;
+  await serve(page, mixed);
+  await page.route("https://api.github.com/**", (r) => r.abort());
+  await page.goto("./#/players");
+  await page.getByRole("button", { name: /Sol/ }).click();
+  await page.getByLabel("World", { exact: true }).selectOption(worlds[1].seed);
+  await expect(page.getByText("Kindred · milestone timeline")).toBeVisible();
 });
 test("live jobs and completed evidence remain separate", async ({ page }) => {
   await page.route("https://api.github.com/**", (route) =>

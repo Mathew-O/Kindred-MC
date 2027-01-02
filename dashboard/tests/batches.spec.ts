@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { change, historyFor, objective } from "../src/batches";
 import type { Batch } from "../src/data";
+import { serve, team } from "./fixture";
 
 test("metric arrows show raw direction and interpret lower-is-better", () => {
   expect(change(6, 8, true)).toMatchObject({ text: "↓ 25%", tone: "good" });
@@ -38,6 +39,7 @@ test("match the most recent earlier completed cohort only", () => {
 test("batch objectives and changes stay visible and searchable", async ({
   page,
 }) => {
+  await serve(page, team);
   await page.route("https://api.github.com/**", (r) => r.abort());
   await page.goto("./");
   await expect(page.locator(".hero")).toContainText("Objective");
@@ -63,21 +65,18 @@ test("experiment findings are searchable and separate from the scenario", async 
   page,
 }) => {
   await page.route("https://api.github.com/**", (r) => r.abort());
-  await page.route("**/data.json*", async (r) => {
-    const response = await r.fetch();
-    const data = await response.json();
-    const b = data.batches.find(
-      (x: Batch) => !x.incomplete && x.kind === "earned",
-    );
-    b.experiment = {
-      purpose: "Reduce repeat digs",
-      change: "Changed tunnel sealing",
-      verdict: "Target missed",
-      result: "One refill",
-      marks: [["F-1", "None", "1", "Review"]],
-    };
-    await r.fulfill({ response, json: data });
-  });
+  const data = structuredClone(team);
+  const b = data.batches.find(
+    (x: Batch) => !x.incomplete && x.kind === "earned",
+  );
+  b.experiment = {
+    purpose: "Reduce repeat digs",
+    change: "Changed tunnel sealing",
+    verdict: "Target missed",
+    result: "One refill",
+    marks: [["F-1", "None", "1", "Review"]],
+  };
+  await serve(page, data);
   await page.goto("./");
   await expect(page.locator(".hero")).toContainText("Reduce repeat digs");
   await expect(page.locator(".study")).toContainText("One refill");
@@ -98,6 +97,7 @@ for (const width of [1440, 390, 320]) {
     "Signal B batch selection and team views at " + width,
     async ({ page }) => {
       await page.setViewportSize({ width, height: 980 });
+      await serve(page, team);
       await page.route("https://api.github.com/**", (r) => r.abort());
       await page.goto("./");
       const brand = page.locator(width <= 980 ? ".mobile-brand" : ".brand img");

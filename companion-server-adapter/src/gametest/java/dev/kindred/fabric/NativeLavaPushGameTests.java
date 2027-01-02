@@ -22,7 +22,7 @@ import java.util.Locale;
  * STAGED by hand (F-25c6n34a): a pool of lava one deep in a stone floor, no mob. The player is let go in the air over the pool's edge, past its first ticks, in a small hop toward the bank, as one that has just jumped out of it.
  * <ul>
  *   <li><b>PUSHED</b>: as its step to the bank begins, an arrow is let fly at it from the bank. Good: out of the lava {@value #CLEAR} ticks on end, alive, within {@value #OUT_IN}.</li>
- *   <li><b>OVER</b>, a guard: no arrow. Its step is finished, and none is cut for the way out of lava.</li>
+ *   <li><b>OVER</b>, a guard: no arrow. Never in the lava, its step is finished and none is cut for the way out. Its step given only once it has fallen in by itself: out alive, as DIP. Which of the two it was is told.</li>
  *   <li><b>LEVEL</b>, a guard: in the lava, beside it a cell on its own level that a sign keeps dry. That step is the way out: finished, none cut.</li>
  *   <li><b>DIP</b>, a guard: no arrow, let go lower and further out, so that its step dips into the lava by itself, and with main's rule is finished all the same. Good: as PUSHED.</li>
  * </ul>
@@ -68,7 +68,7 @@ public final class NativeLavaPushGameTests implements FabricGameTest {
         Vec3d bank = new Vec3d[] {new Vec3d(-1, 0, 0), new Vec3d(1, 0, 0), new Vec3d(0, 0, -1), new Vec3d(0, 0, 1)}[START % 4];
         Vec3d along = new Vec3d(-bank.z, 0, bank.x);
         double aside = -1.8 + 0.4 * (START / 4);
-        int[] t = {0}, inLava = {0}, clear = {0}, out = {-1}, shot = {-1}, waited = {0};
+        int[] t = {0}, inLava = {0}, clear = {0}, out = {-1}, shot = {-1}, waited = {0}, began = {-1}, fell = {-1};
         String[] verdict = {null};
         StringBuilder way = new StringBuilder();
         context.createTimedTaskRunner()
@@ -119,15 +119,20 @@ public final class NativeLavaPushGameTests implements FabricGameTest {
                         }
                         if (now <= 25) way.append(String.format(Locale.ROOT, " %.2f/%.2f", player.getPos().subtract(Vec3d.ofBottomCenter(context.getAbsolutePos(new BlockPos(MID, 2, MID)))).dotProduct(bank), player.getY() - context.getAbsolutePos(new BlockPos(MID, 2, MID)).getY()));
                         boolean lava = !died && player.isInLava();
+                        // In this order: a step given in the same tick as it falls in was asked for while it was out of it.
+                        if (began[0] < 0 && "native_retreat".equals(f.runtime.runningSkillForTest(f.id))) began[0] = now;
+                        if (began[0] < 0 && lines.stream().anyMatch(l -> l.startsWith(name + " native_retreat "))) began[0] = now;
+                        if (lava && fell[0] < 0) fell[0] = now;
                         if (lava) inLava[0]++;
                         boolean judged = switch (kind) { case PUSHED -> shot[0] >= 0 && inLava[0] > 0; case LEVEL, DIP -> inLava[0] > 0; case OVER -> true; };
                         clear[0] = died || lava || !judged ? 0 : clear[0] + 1;
                         if (out[0] < 0 && clear[0] >= CLEAR) out[0] = now - CLEAR + 1;
                         if (!died && out[0] < 0 && now < OUT_IN) throw new GameTestException("Watching: " + now);
                         long finished = lines.stream().filter(l -> l.startsWith(name + " native_retreat COMPLETED")).count(), ended = lines.stream().filter(l -> l.startsWith("F-25c6n34")).count();
+                        boolean fellFirst = kind == Case.OVER && fell[0] >= 0 && (began[0] < 0 || fell[0] < began[0]), whole = kind == Case.LEVEL || kind == Case.OVER && !fellFirst;
                         String end = kind == Case.PUSHED && (shot[0] < 0 || inLava[0] == 0) || kind == Case.DIP && inLava[0] == 0 ? "NOT TESTED: " + (kind == Case.PUSHED && shot[0] < 0 ? "no step aside" : "never in the lava")
-                                : died ? "died" : out[0] < 0 ? "not out of the lava" : (kind == Case.OVER || kind == Case.LEVEL) && ended > 0 ? "its step was cut for the way out" : (kind == Case.OVER || kind == Case.LEVEL) && finished == 0 ? "no step finished" : "";
-                        String told = String.format(Locale.ROOT, "%d ticks, the arrow at %d, %d in lava, out of it at %d, health %.1f; steps finished %d, ended for the way out %d, now %s; way%s; %s", now, shot[0], inLava[0], out[0],
+                                : died ? "died" : out[0] < 0 ? "not out of the lava" : whole && ended > 0 ? "its step was cut for the way out" : whole && finished == 0 ? "no step finished" : "";
+                        String told = String.format(Locale.ROOT, "%s%d ticks, its step begun at %d, first in lava at %d, the arrow at %d, %d in lava, out of it at %d, health %.1f; steps finished %d, ended for the way out %d, now %s; way%s; %s", kind != Case.OVER ? "" : fellFirst ? "FELL IN FIRST, " : "stayed over it till its step, ", now, began[0], fell[0], shot[0], inLava[0], out[0],
                                 died ? 0 : player.getHealth(), finished, ended, doing, way, lines);
                         KindredMod.LOGGER.info("LAVA PUSH {} (start {}, rule {}) {}: {}", kind, START, OFF ? "off" : "on", end.isEmpty() ? "held" : "FAILED: " + end, told);
                         verdict[0] = end.isEmpty() ? "" : GameTestMessages.cap(end + ": " + told);

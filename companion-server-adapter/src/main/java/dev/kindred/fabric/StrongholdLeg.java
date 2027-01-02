@@ -1,5 +1,6 @@
 package dev.kindred.fabric;
 
+import dev.kindred.core.survival.StuckOptions.Refused;
 import dev.kindred.core.EditPolicy;
 import dev.kindred.core.guide.Need;
 import dev.kindred.core.guide.Objective;
@@ -1069,6 +1070,7 @@ final class StrongholdLeg {
         Objective gate = stage == StrongholdRunPlanner.Stage.PREPARE ? Objective.NETHER_TRIP
                 : stage == StrongholdRunPlanner.Stage.PROVISION ? Objective.END_FIGHT : null;
         refused.setLength(0);
+        campaign.options().begin(); // F-22c281, log only, with each line of it below.
         var steps = StrongholdRunPlanner.plan(s, provisions, hungryHome(player, s));
         // Once a life each (F-25c4he), what main would have asked for and this rule does not, by name: held back for its
         // chestplate, or a place it already has a piece for. The gate and RUNNER 2 read by these lines.
@@ -1112,6 +1114,7 @@ final class StrongholdLeg {
             if (piglin != null && ONWARD.contains(step.action())) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): a piglin ")
                         .append(piglin.how()).append(", no gold worn");
+                campaign.options().refused(step.action().name(), step.why(), Refused.HELD_PIGLIN, piglin.how(), campaign.lastTick());
                 long now = player.getServerWorld().getTime();
                 if (now - piglinHeldSaid >= 20) {
                     piglinHeldSaid = now;
@@ -1129,6 +1132,7 @@ final class StrongholdLeg {
                     : atItsFoot(player) ? atFoot : null; // Nor on its way across (F-25c6k24), nor from the foot of its dig (F-25c6k24b).
             if (holding != null && step.action() == StrongholdRunPlanner.Action.FOLLOW_UP) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): not on its way down");
+                campaign.options().refused(step.action().name(), step.why(), Refused.HELD_DESCENT, "", campaign.lastTick());
                 if (!holding.equals(errandHeldFor)) {
                     errandHeldFor = holding;
                     KindredMod.LOGGER.info("{} on its way {} at {}: no errand taken up, first {} ({})", player.getName().getString(),
@@ -1146,6 +1150,7 @@ final class StrongholdLeg {
             if (task.isPresent() && (step.action() == StrongholdRunPlanner.Action.FIGHT_BLAZE || step.action() == StrongholdRunPlanner.Action.FIGHT_ENDERMAN)
                     && passesOver(task.get())) {
                 refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): set aside");
+                campaign.options().refused(step.action().name(), step.why(), Refused.SET_ASIDE, task.get().label(), campaign.lastTick());
                 if (campaign.lastTick() - fightPassedAt >= 200) {
                     KindredMod.LOGGER.info("F-25c6i34: {} passes over \"{}\", set aside, for the plan's next step ({} health, tick {})", player.getName().getString(), task.get().label(),
                             String.format(Locale.ROOT, "%.1f", player.getHealth()), campaign.lastTick());
@@ -1165,9 +1170,14 @@ final class StrongholdLeg {
             if (task.isPresent() && step.action() != StrongholdRunPlanner.Action.ENTER_PORTAL) {
                 leaveDescent(player.getBlockPos(), "another step, " + step.action());
             }
-            if (task.isEmpty()) refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): no task");
+            if (task.isEmpty()) {
+                refused.append(refused.length() == 0 ? "" : "; ").append(step.action()).append(" (").append(step.why()).append("): no task");
+                campaign.options().noTask(step.action().name(), step.why(), "", campaign.lastTick());
+            }
             if (task.isPresent()) {
                 progress = "End: " + label(stage) + ": " + step.why() + " - " + task.get().label();
+                campaign.options().gave(step.action().name(), step.why(), campaign.lastTick());
+                for (var later : steps.subList(steps.indexOf(step) + 1, steps.size())) campaign.options().notAsked(later.action().name(), later.why(), campaign.lastTick());
                 if (gate != null) followUps.idle(gate, player, true);
                 // The task given for a step on toward the fortress or its blazes, by its step, not its words (F-25c6p1): the
                 // one the hold stops once a piglin is seen with no gold worn. Any other task given in its place clears it.
