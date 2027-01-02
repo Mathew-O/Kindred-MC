@@ -4101,6 +4101,13 @@ final class PortalRunCampaign {
         return portalSite;
     }
 
+    /** As after three walks refused where it stands, just now (fixtures only, F-25c4io). */
+    void strandedForTest(BlockPos at) {
+        strandedAt = at.toImmutable();
+        strandedWalks = STRANDED;
+        strandedTick = lastTick;
+    }
+
     /** A move elsewhere toward {@code target}, begun now as the watchdog begins one (fixtures only). */
     void relocateForTest(BlockPos target) {
         stuckSpells++;

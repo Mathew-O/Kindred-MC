@@ -2,7 +2,7 @@
 
 Date: 2027-01-02
 Agent / branch: Claude (Simulation), `claude/f25c4io-nether-table-0102`, at the Engineering lead's word
-Status: **change 1 is built and looked at once; not counted. Change 2 is design only,** and comes after F-25c6n49's table taken back. The design was read by Intelligence on 2027-01-02 and changed at its word and the lead's. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
+Status: **change 1 missed a bar in its first count (PASSING, 37 of 40), is mended, and is counted again from zero. Change 2 is built on its own page, F-25c4ir.** The design was read by Intelligence on 2027-01-02 and changed at its word and the lead's. From [e40c22's lost time](eval/e40c22-lost-time.md), where the row's own account is.
 
 ## What it is for
 
@@ -44,6 +44,26 @@ Three players in the last twenty games went up their own pillar to the Nether's 
 
 Five neighboring classes with it in (`NetherWayHome`, `PickaxeFirst`, `PickaxeBeforePortal`, `FortressWalk`, `EndLegWatchdog`): 26 of 26, and its line in none of them.
 
+## The first count, 2027-01-02: missed by PASSING
+
+[Run 53288669732](https://github.com/Mathew-O/Kindred-MC/actions/runs/53288669732) on `4ee85013d`, 40 rounds with it and 20 without, no play lost.
+
+| Case | With it | The change out | Bars |
+| --- | --- | --- | --- |
+| ECHO | 40 of 40, no death | 0 of 20 | met |
+| STEM, FULL | 40, 40 | 0, 0 | met |
+| HAS, LAVA, HOGLIN | 40, 40, 40 | 20, 20, 20 | met |
+| ENDERMAN | 40 | **16** | the guard met; its other side missed, 18 wanted |
+| **PASSING** | **37** | 0 (told) | **missed, 40 wanted** |
+
+**PASSING's three failures are one fault.** All three stood at the hall's east wall, fifteen blocks from the stem, when the hoglin was no longer minded. Three walks of its trip had just been refused there, and a player in such a place sets out for no tree until it is more than three blocks off (`stranded`). That was taken for "no stem in reach": it stood still for its 100 ticks, and gave the pickaxe up for good.
+
+**Mended:** where it is stranded so, its trip goes on and the wait's clock stands still; once off that spot it is asked again. **CORNER** is the new case that always meets it: with the mend it has its pickaxe, with the mend alone taken out it has none (one play each).
+
+**ENDERMAN's other side says something of main, not of this change:** without it the trip's own walks angered the enderman in 4 of 20, as the player looks about 1,200 ticks there. So it can't serve as a bar for "nothing else changed", and is only told from here on. Set before the second count's first play.
+
+**The second count starts from zero** on the mended code, nine cases, 40 and 20 as before. The first is not added to it.
+
 ## Change 2: a climb with an end
 
 **The rule.** "Climb away from here", with no pickaxe, in the Nether, under a block it may not dig: the climb is over there. In its place a dig by hand: across toward where the move was going, and a step down wherever it can, through what a hand breaks soon (`handClearable`), its own blocks over a gap.
@@ -60,7 +80,7 @@ Five neighboring classes with it in (`NetherWayHome`, `PickaxeFirst`, `PickaxeBe
 
 A guard is 40 plays and the other side 20 ([the rule](README.md)). **Counted by rounds, at the lead's word before the first play:** a round is the whole class on one server of its own, as the suite plays it, 40 rounds with the change and 20 without. **Each case is judged by its own 40 and 20,** never by the round. Every case begins past the 60 ticks after joining in which nothing can hurt it. "Main" is the same case with the change out.
 
-**Change 1, all eight in `NativeNetherStemGameTests`,** one commit, two builds:
+**Change 1, all nine in `NativeNetherStemGameTests`,** one commit, two builds:
 
 | Case | Passes when | With it, 40 rounds | The change out, 20 rounds |
 | --- | --- | --- | --- |
@@ -71,7 +91,8 @@ A guard is 40 plays and the other side 20 ([the rule](README.md)). **Counted by 
 | **LAVA,** a guard: lava three wide between | never in it, alive, on its trip at 2,400 | 40 | 18 or more pass |
 | **HOGLIN,** a guard: one by the stem, in sight, not after it | no log cut in 1,200, alive | 40 | 18 or more pass |
 | **PASSING:** as STEM, a hoglin in its sight for 60 ticks as it sets out, then gone | a pickaxe in hand, alive, within 3,660 ticks | 40 | told |
-| **ENDERMAN,** a guard: one by the stem, its own mind | not angry, and alive, till it is on its trip again or 1,200 | 40 | 18 or more pass |
+| **CORNER,** since the first count: as PASSING, held where three walks were just refused, as the hoglin is no longer minded | the same | 40 | fails 14 or more |
+| **ENDERMAN,** a guard: one by the stem, its own mind | not angry, and alive, till it is on its trip again or 1,200 | 40 | told (first count: 18 or more pass) |
 
 A play lost to the machine is told and played again. A failure is read, mended, and everything counted again from zero.
 
