@@ -1924,6 +1924,7 @@ final class PortalRunCampaign {
         kitWalk = dropSite == null ? null : kitNext;
         kitWalkTold = false;
         dropsGuarded = killedByMob;
+        mobByKitSeen = Long.MIN_VALUE / 2;
         unreachedDrops.clear();
         recoverMisses = 0;
         if (killedByMob) markDanger(pos, tick + DANGER_TICKS);
@@ -7162,7 +7163,7 @@ final class PortalRunCampaign {
     private Optional<Task> recoverDrops(ServerPlayerEntity player, long tick) {
         if (dropSite == null) return Optional.empty();
         var world = player.getServerWorld();
-        if (kitWalk != null && !kitInSight(player)) return kitWalkStep(player, tick);
+        if (kitWalk != null && !kitInSight(player)) return kitByEyes && dropsGuarded && mobByKit(player) ? Optional.empty() : kitWalkStep(player, tick);
         if (tick > dropSiteUntil || !world.isChunkLoaded(dropSite) || player.getBlockPos().getSquaredDistance(dropSite) > 140 * 140) {
             dropSite = null;
             return Optional.empty();
@@ -7175,7 +7176,7 @@ final class PortalRunCampaign {
             return Optional.empty();
         }
         ItemEntity nearest = drops.stream().min(java.util.Comparator.comparingDouble(player::squaredDistanceTo)).orElseThrow();
-        if (watched(world, nearest)) return Optional.empty(); // It waits for the mob to go, the site kept meanwhile.
+        if (watched(player, nearest)) return Optional.empty(); // It waits for the mob to go, the site kept meanwhile.
         return Optional.of(go(nearest.getBlockPos(), 0.8, true, "Recover dropped items near " + dropSite.toShortString()));
     }
 
@@ -7183,7 +7184,7 @@ final class PortalRunCampaign {
      * At night, a walk back to the nearest piece of its own kit (armour or a pickaxe) dropped at its last death, before the
      * night's shelter, only when that piece lies within {@value #KIT_WALK_MOST} blocks of it, {@value #KIT_WALKS_LEFT} such
      * walks fit in what is left of its life on the ground, and no hostile within {@value #KIT_HOSTILE_SIGHT} of it or of the
-     * kit is in its sight or has the kit in sight. Its own: what lies round the spot the campaign marked at its own death,
+     * kit is in its sight (what a mob has in sight isn't asked, F-25c4ir). Its own: what lies round the spot the campaign marked at its own death,
      * as {@link #recoverDrops} goes back for. Otherwise empty, and the night goes on as before. Labelled "Recover", so a walk
      * that ends short passes that drop over, as {@link #recoverDrops}'s do.
      */
@@ -7199,7 +7200,7 @@ final class PortalRunCampaign {
         if (blocks > KIT_WALK_MOST) return Optional.empty();
         if ((DROP_LIFE - nearest.getItemAge()) < KIT_WALKS_LEFT * KIT_TICKS_A_BLOCK * Math.max(1, blocks)) return Optional.empty();
         Box round = player.getBoundingBox().union(nearest.getBoundingBox()).expand(KIT_HOSTILE_SIGHT, 8, KIT_HOSTILE_SIGHT);
-        if (!Threats.in(world, round, mob -> mob.isAlive() && (player.canSee(mob) || mob.canSee(nearest)), player, "kit").isEmpty()) {
+        if (!Threats.in(world, round, mob -> mob.isAlive() && (player.canSee(mob) || !kitByEyes && mob.canSee(nearest)), player, "kit").isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(go(nearest.getBlockPos(), 0.8, true, "Recover its kit before the night near " + dropSite.toShortString()));
@@ -7210,14 +7211,33 @@ final class PortalRunCampaign {
         return stack.getItem() instanceof net.minecraft.item.ArmorItem || stack.isIn(ItemTags.PICKAXES);
     }
 
+    /** Whether the mob by its things is told by its own eyes (F-25c4ir). Off for a fixture's control alone. */
+    static volatile boolean kitByEyes = true;
+    /** With nothing to fight with, how long it keeps from its things after it saw a hostile by them; then it looks again. */
+    static final int MOB_BY_KIT = 600;
+    private long mobByKitSeen = Long.MIN_VALUE / 2;
+
     /**
-     * After a mob kill, whether a hostile mob has this drop of its in sight, as whatever killed it stands over them:
-     * neither it nor anything round it is gone back for meanwhile. Mobs in caves behind the rock do not count; a fixture
-     * by caves at Y=-60 had two dozen within twelve blocks of its drops.
+     * After a mob kill, whether it leaves what it dropped there for now: nothing in its hotbar to fight with, and it saw a hostile mob by the place itself, now or in the last {@value #MOB_BY_KIT}
+     * ticks (F-25c4ir). Armed it goes in, and the fight is the fight rules'. It was: whether a mob there had the drop in <em>its</em> sight, asked from wherever the player was, which no player can
+     * know. Mobs in caves behind the rock aren't seen; a fixture by caves at Y=-60 had two dozen within twelve blocks of its drops.
      */
-    private boolean watched(ServerWorld world, ItemEntity drop) {
-        return dropsGuarded && dropSite != null && drop.getBlockPos().getSquaredDistance(dropSite) <= 12 * 12
-                && !Threats.in(world, new Box(dropSite).expand(16, 8, 16), mob -> mob.isAlive() && mob.canSee(drop)).isEmpty();
+    private boolean watched(ServerPlayerEntity player, ItemEntity drop) {
+        if (!dropsGuarded || dropSite == null || drop.getBlockPos().getSquaredDistance(dropSite) > 12 * 12) return false;
+        if (!kitByEyes) return !Threats.in(player.getServerWorld(), new Box(dropSite).expand(16, 8, 16), mob -> mob.isAlive() && mob.canSee(drop)).isEmpty();
+        return mobByKit(player);
+    }
+
+    private boolean mobByKit(ServerPlayerEntity player) {
+        if (armed(player)) return false;
+        long now = player.getServerWorld().getServer().getTicks();
+        var seen = Threats.in(player.getServerWorld(), new Box(dropSite).expand(16, 8, 16), mob -> mob.isAlive() && player.canSee(mob));
+        if (!seen.isEmpty()) {
+            if (now - mobByKitSeen >= MOB_BY_KIT) KindredMod.LOGGER.info("F-25c4ir: {} at {} sees a {} by what it dropped at {}, and has nothing to fight with: not there for now (tick {})", player.getName().getString(),
+                    player.getBlockPos().toShortString(), Registries.ENTITY_TYPE.getId(seen.getFirst().getType()).getPath(), dropSite.toShortString(), now);
+            mobByKitSeen = now;
+        }
+        return now - mobByKitSeen < MOB_BY_KIT;
     }
 
     private String stageLabel(PortalRunPlanner.Stage stage) {
@@ -21146,7 +21166,7 @@ final class PortalRunCampaign {
                 drop -> (keep(drop.getStack(), saplings) && near.contains(drop.getPos()) || worthTheWay(player, drop, holding))
                         // In sight, or a drop of its own break out of sight where it fell (F-22c94a): in the hole its lava
                         // left, under the shore, the obsidian it mined was never seen again and was left behind.
-                        && (player.canSee(drop) || body.ownDrop(drop.getUuid())) && !blocked(drop.getBlockPos()) && !watched(world, drop) && !underBubbles(player, drop)
+                        && (player.canSee(drop) || body.ownDrop(drop.getUuid())) && !blocked(drop.getBlockPos()) && !watched(player, drop) && !underBubbles(player, drop)
                         && (world.getFluidState(drop.getBlockPos()).isEmpty() || world.getFluidState(drop.getBlockPos()).isStill()) && !left.test(drop));
         // What doesn't go in is no walk's to fetch (F-25c6i35a): room for it first, or it is left, or passed by.
         ItemEntity nearest = null;
@@ -21356,7 +21376,7 @@ final class PortalRunCampaign {
             KindredMod.LOGGER.info("{} leaves {} lying at {} ({}): in sight {}, blocked {}{}, watched {}, in water {}{}, settle wait {}, within the wait's reach {}; the obsidian site {}; the player at {}; its history: {}",
                     player.getName().getString(), drop.getStack(), drop.getBlockPos().toShortString(),
                     String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", drop.getX(), drop.getY(), drop.getZ()),
-                    player.canSee(drop), blocked(drop.getBlockPos()), why, watched(world, drop), !fluid.isEmpty(), fluid.isEmpty() ? "" : fluid.isStill() ? " (still)" : " (flowing)",
+                    player.canSee(drop), blocked(drop.getBlockPos()), why, watched(player, drop), !fluid.isEmpty(), fluid.isEmpty() ? "" : fluid.isStill() ? " (still)" : " (flowing)",
                     since == null ? "none" : (lastTick - since) + " ticks", player.getBoundingBox().expand(5, 3, 5).contains(drop.getPos()),
                     obsidianSite == null ? "none" : obsidianSite.lava().toShortString(),
                     String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", player.getX(), player.getY(), player.getZ()), dropHistory.take(dropKey));
@@ -21667,7 +21687,7 @@ final class PortalRunCampaign {
         var world = player.getServerWorld();
         return world.getEntitiesByClass(ItemEntity.class, player.getBoundingBox().expand(8, 4, 8),
                 drop -> drop.getStack().contains(DataComponentTypes.FOOD) && safeFood(drop.getStack()) && player.canSee(drop)
-                        && !blocked(drop.getBlockPos()) && !watched(world, drop));
+                        && !blocked(drop.getBlockPos()) && !watched(player, drop));
     }
 
     // ------------------------------------------------------------------ where it saw animals (F-25c4ey)
