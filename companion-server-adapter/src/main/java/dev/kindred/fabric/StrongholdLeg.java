@@ -4094,8 +4094,9 @@ final class StrongholdLeg {
         Optional<PortalRunCampaign.Task> step = made;
         if (step.isEmpty() && need.stone() >= 3) {
             if (stemFrom == null) stemFrom = player.getBlockPos().toImmutable();
+            // Begun, its trip's own walk may have carried it on: looked for from there as far again. Within sixteen of itself alone, a stem 16.3 off was none (CORNER, one of 30).
             // Its pack full, a slot for the log first: cut without one, it lies there.
-            if (!need.makes()) step = campaign.logFor(body, policy, stemFrom, STEM_WITHIN).map(log -> need.full() ? campaign.roomForWood(player).orElse(log) : log);
+            if (!need.makes()) step = campaign.logFor(body, policy, stemFrom, STEM_WITHIN, stemWait.on() ? 2 * STEM_WITHIN : STEM_WITHIN).map(log -> need.full() ? campaign.roomForWood(player).orElse(log) : log);
             // Cut, and its table refused where it stands, or its pack full: as before the portal (F-25c6n31). Only once it went for the stem; before that as it was.
             else if (stemWait.on()) step = campaign.towardPickaxe(body, PICKAXE_TABLE_WITHIN).or(() -> campaign.makingsFor(body, policy, "stone_pickaxe").map(Map.Entry::getValue)
                     .filter(task -> PortalRunCampaign.ROOM_FOR_STATION.equals(task.label())));
