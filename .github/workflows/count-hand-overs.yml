@@ -1,7 +1,7 @@
 # Throwaway (Intelligence): F-25c4ij's and F-25c4ih's cases on the joined code they land with, 40 rounds, rule on. Never merged.
-# 'old': the same case three times on the rule before the mend.
+# 'repeat': TEAM at start 0, thirty times in one server, twice.
 # Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
-name: Hand-over cases, forty rounds, second (F-25c4ij, F-25c4ih)
+name: Hand-over cases, forty rounds, third (F-25c4ij, F-25c4ih)
 on:
   push:
     branches: [claude/intel-hand-over-count-0102]
@@ -14,10 +14,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, old]
+        part: [0, 1, 2, 3, repeat]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ matrix.part == 'old' && '8e33f8a8fc97ccfd6d86c5b726ee8a5b3de5ccbe' || '56182cefadd322f2523f7ba6c03e909b2e1b6e5a' }}"}
+        with: {ref: "${{ matrix.part == 'repeat' && 'e4b2cd40feeb0a3110ecfcde77cbc2b6764c3a7e' || '54d44657dd0b1f847148d02f2fb07d8e968a3364' }}"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
@@ -40,7 +40,7 @@ jobs:
             echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
             grep -a 'GIFT [A-Z]* (start\|No step hand-over' out/$t.log | cut -c1-420 | tee -a out/lines.txt; gzip -f out/$t.log
           }
-          if [ "${{ matrix.part }}" = old ]; then for s in 0 13 26; do export KINDRED_TEST_GIFT_START=$s; play gift-$s GiftLeft; done; exit 0; fi
+          if [ "$PART" = repeat ]; then for r in 1 2; do play repeat-$r GiftLeft; done; exit 0; fi
           for i in $(seq 0 9); do
             s=$((PART * 10 + i)); export KINDRED_TEST_GIFT_START=$s KINDRED_TEST_NO_STEP_START=$s
             play gift-$s GiftLeft; play nostep-$s NoStep
