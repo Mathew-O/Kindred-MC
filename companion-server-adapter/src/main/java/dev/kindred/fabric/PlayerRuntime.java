@@ -6901,7 +6901,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (build.done()) {
-                if (experience != null) experience.projectEnded(entry.data.id(), "project:build", build.complete(), server.getTicks());
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:build", build.complete() ? "done" : "blocks_left", true, server.getTicks());
                 if (build == entry.baseBuild) baseBuilt(entry, build);
                 if (build == entry.hallBuild) hallBuilt(entry, build);
                 entry.build = null;
@@ -6933,6 +6933,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), seeding.progress(player));
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:seeds", seeding.ending(), false, server.getTicks());
             entry.seeding = null;
             entry.buildTasks.clear();
             entry.ranchNote = seeding.outcome();
@@ -7000,6 +7001,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} horse: {}", entry.data.displayName(), stable.progress());
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:stable", null, false, server.getTicks());
             entry.stable = null;
             entry.buildTasks.clear();
             entry.ranchNote = stable.outcome();
@@ -7101,6 +7103,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (ranch.done()) {
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:ranch", ranch.ending(), false, server.getTicks());
                 entry.ranch = null;
                 entry.buildTasks.clear();
                 // Its own ranch has run its course (M-01a): kept so it is not begun twice.
@@ -7132,6 +7135,7 @@ final class PlayerRuntime {
         }
         if (task.isEmpty()) {
             if (field.done()) {
+                if (experience != null) experience.projectEnded(entry.data.id(), "project:field", field.ending(), false, server.getTicks());
                 entry.field = null;
                 entry.buildTasks.clear();
                 keepWork(entry, null);
@@ -7714,6 +7718,7 @@ final class PlayerRuntime {
             KindredMod.LOGGER.info("{} ranch: {}", entry.data.displayName(), growing.progress());
         }
         if (task.isEmpty()) {
+            if (experience != null) experience.projectEnded(entry.data.id(), "project:plot", null, false, server.getTicks());
             entry.growing = null;
             entry.buildTasks.clear();
             entry.ranchNote = growing.outcome();
@@ -9299,6 +9304,7 @@ final class PlayerRuntime {
      * again every tick and never respawn.
      */
     private void deathOf(Entry entry, NativePlayerBody body) {
+        if (experience != null) experience.died(entry.data.id(), server.getTicks());
         if (!catchArmed()) {
             onNativeDeath(entry, body);
             return;

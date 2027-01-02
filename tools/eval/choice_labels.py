@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Relabel the starts of a choice record (F-26e1, rule v1) from its events alone, and count disagreements.
+"""Relabel the starts of a choice record (F-26e1, rule v2) from its events alone, and count disagreements.
 
 Written from the rule in docs/evidence/choice-record-0102.md, not from the Java that writes the record.
 Takes files of JSON lines: shards, or game logs holding them after a prefix. Exit 1 if any label differs,
@@ -16,12 +16,12 @@ KINDS = {
     "brew_candidates": "project:brew", "enchant_candidates": "project:enchant", "equip_candidate": "chore:equip",
     "gold_candidate": "chore:gold", "life_candidates": "need:life", "night_candidates": "need:night",
 }
-ORIGINS = {"assigned": "assigned", "default_routine": "default", "selected": "self_selected",
+ORIGINS = {"assigned": "assigned", "default_routine": "default", "ranked_first": "unknown",
            "composed": "self_selected", "unknown": "unknown"}
 
 
 def label(event):
-    """The source rule v1 gives a start."""
+    """The source rule v2 gives a start."""
     choice = event["privileged"]["choice"]
     kind = KINDS.get(choice.get("offered_by"), "project:other")
     if kind == "project:other":
@@ -32,7 +32,7 @@ def label(event):
         return "unknown"
     if choice["asked"]:
         return "assigned"
-    return "selected" if len({c["action"] for c in event["candidates"]}) >= 2 else "default_routine"
+    return "ranked_first" if len({c["action"] for c in event["candidates"]}) >= 2 else "default_routine"
 
 
 def starts(lines):

@@ -47,6 +47,8 @@ final class ExperienceTap {
         UUID decidedTask, runningTask;
         String decidedSkill, runningSkill, refusedSkill;
         long decision, runningDecision, startedAt, refusedAt;
+        /** The task that a chore's start was: its end is the chore's. */
+        UUID choreTask;
     }
 
     private final ExperienceRecorder recorder;
@@ -98,6 +100,7 @@ final class ExperienceTap {
             var change = choices.chose(player, kind, standing.open()).orElse(null);
             if (change == null) return;
             var actor = pseudonyms.actor(player, name);
+            if (change.unseen().isPresent()) over(player, change.unseen().get(), null, null, false, tick);
             if (change.interrupted().isPresent()) {
                 var cut = change.interrupted().get();
                 recorder.offer(ExperienceEvent.builder(actor, ExperienceEvent.Kind.OUTCOME, tick).intention(cut.kind())
@@ -128,29 +131,51 @@ final class ExperienceTap {
             if (standing.asked() == null) how.unknown("asked");
             else how.put("asked", standing.asked().booleanValue());
             if (change.resumes() > 0) how.put("resumes", change.resumes());
+            if (source == ChoiceBook.Source.RANKED_FIRST) how.put("rank", 1).put("of", kinds.size());
             var event = ExperienceEvent.builder(actor, ExperienceEvent.Kind.DECISION, tick).intention(kind).candidates(open)
                     .privileged(Facts.builder().facts("choice", how.build()).build());
             if (seen != null) event.dimension(Facts.codeWord(seen.dimension())).observation(observed(seen));
             if (goal != null && goal != SurvivalGoal.NONE) event.goal(goal.name().toLowerCase(Locale.ROOT), source.origin());
             choices.started(player, kind, recorder.offer(event.build()).sequence());
+            if (kind.startsWith("chore:")) plays.computeIfAbsent(player, ignored -> new Play()).choreTask = chosen.candidate().id();
         } catch (RuntimeException failure) {
             unbuilt(failure);
         }
     }
 
-    /** A project's own producer is done with it: finished, or given up with it unfinished. */
-    void projectEnded(UUID player, String kind, boolean finished, long tick) {
+    /**
+     * A project's own producer is done with it. {@code ending} is {@code done}, the code word for why it was given up,
+     * or null where the code cannot tell; {@code observed}, whether the world was read for it.
+     */
+    void projectEnded(UUID player, String kind, String ending, boolean observed, long tick) {
         try {
             var open = choices.ended(player, kind).orElse(null);
             if (open == null) return;
-            var event = ExperienceEvent.builder(pseudonyms.actor(player, null), ExperienceEvent.Kind.OUTCOME, tick).intention(kind)
-                    .result(finished ? ExperienceEvent.Result.COMPLETED : ExperienceEvent.Result.BLOCKED).outcomeOf(open.sequence())
-                    .privileged(Facts.builder().facts("choice", Facts.builder().put("observed", true).build()).build());
-            if (!finished) event.failure("gave_up");
-            recorder.offer(event.build());
+            if (ending == null) over(player, open, null, null, false, tick);
+            else if (ending.equals("done")) over(player, open, ExperienceEvent.Result.COMPLETED, null, observed, tick);
+            else over(player, open, ExperienceEvent.Result.BLOCKED, ending, observed, tick);
         } catch (RuntimeException failure) {
             unbuilt(failure);
         }
+    }
+
+    /** The player died: whatever it was at is over. */
+    void died(UUID player, long tick) {
+        try {
+            for (var open : choices.died(player)) over(player, open, ExperienceEvent.Result.BLOCKED, "died", true, tick);
+        } catch (RuntimeException failure) {
+            unbuilt(failure);
+        }
+    }
+
+    private void over(UUID player, ChoiceBook.Open open, ExperienceEvent.Result result, String failure, boolean observed, long tick) {
+        var how = Facts.builder().put("observed", observed);
+        if (result == null) how.token("ended", "unknown");
+        var event = ExperienceEvent.builder(pseudonyms.actor(player, null), ExperienceEvent.Kind.OUTCOME, tick).intention(open.kind())
+                .outcomeOf(open.sequence()).privileged(Facts.builder().facts("choice", how.build()).build());
+        if (result != null) event.result(result);
+        if (failure != null) event.failure(failure);
+        recorder.offer(event.build());
     }
 
     /** A method's name as a code word: {@code buildCandidates} is {@code build_candidates}. */
@@ -224,6 +249,14 @@ final class ExperienceTap {
     /** The skill ended; {@code body} is the player as it then was, or null. Only its own state is read. */
     void ended(UUID player, String name, String skill, SkillRunner.State how, long tick, ServerPlayerEntity body) {
         try {
+            var chore = plays.get(player);
+            if (chore != null && chore.choreTask != null && chore.choreTask.equals(chore.runningTask)) {
+                chore.choreTask = null;
+                for (String kind : new String[]{"chore:equip", "chore:gold"}) {
+                    choices.ended(player, kind).ifPresent(open -> over(player, open, how == SkillRunner.State.COMPLETED ? ExperienceEvent.Result.COMPLETED
+                            : how == SkillRunner.State.CANCELLED ? ExperienceEvent.Result.CANCELLED : ExperienceEvent.Result.BLOCKED, null, false, tick));
+                }
+            }
             if (!recorded(skill)) return;
             var event = ExperienceEvent.builder(pseudonyms.actor(player, name), ExperienceEvent.Kind.ACTION_END, tick).executed(skill).skills(tag(skill))
                     .result(switch (how) {

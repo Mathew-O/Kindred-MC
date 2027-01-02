@@ -7,7 +7,7 @@ import java.util.UUID;
 
 import static dev.kindred.core.experience.ChoiceBook.Source.ASSIGNED;
 import static dev.kindred.core.experience.ChoiceBook.Source.DEFAULT_ROUTINE;
-import static dev.kindred.core.experience.ChoiceBook.Source.SELECTED;
+import static dev.kindred.core.experience.ChoiceBook.Source.RANKED_FIRST;
 import static dev.kindred.core.experience.ChoiceBook.Source.UNKNOWN;
 import static dev.kindred.core.experience.ExperienceEvent.GoalOrigin;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,7 +23,7 @@ class ChoiceBookTest {
         assertEquals(UNKNOWN, ChoiceBook.source("goal:step", GoalOrigin.UNKNOWN, null, 2));
         assertEquals(ASSIGNED, ChoiceBook.source("project:build", GoalOrigin.UNKNOWN, true, 1));
         assertEquals(DEFAULT_ROUTINE, ChoiceBook.source("project:build", GoalOrigin.ASSIGNED, false, 1));
-        assertEquals(SELECTED, ChoiceBook.source("chore:equip", GoalOrigin.ASSIGNED, false, 2));
+        assertEquals(RANKED_FIRST, ChoiceBook.source("chore:equip", GoalOrigin.ASSIGNED, false, 2));
         assertEquals(UNKNOWN, ChoiceBook.source("project:ranch", GoalOrigin.DEFAULT, null, 2));
         assertEquals(UNKNOWN, ChoiceBook.source(ChoiceBook.kindOf("someOtherMethod"), GoalOrigin.ASSIGNED, false, 2));
     }
@@ -45,5 +45,19 @@ class ChoiceBookTest {
         first.started(player, "project:build", 7);
         assertEquals(7, first.ended(player, "project:build").orElseThrow().sequence());
         assertTrue(first.ended(player, "project:build").isEmpty());
+    }
+
+    @Test
+    void whatIsReplacedUnseenIsSaidAndADeathEndsAll() {
+        var book = new ChoiceBook();
+        book.chose(player, "project:build", Set.of());
+        book.started(player, "project:build", 1);
+        var next = book.chose(player, "need:night", Set.of()).orElseThrow();
+        assertEquals(1, next.unseen().orElseThrow().sequence());
+        book.started(player, "need:night", 2);
+        book.chose(player, "goal:step", Set.of("need:night"));
+        book.started(player, "goal:step", 3);
+        assertEquals(2, book.died(player).size());
+        assertTrue(book.died(player).isEmpty());
     }
 }

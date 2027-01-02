@@ -93,3 +93,18 @@ Sources: `assigned` 60, `selected` 32, `default_routine` 8 (all night, alone on 
 **What it says:** in these plays there was no choosing to record. Every pair that met often enough always went the same way, so `selected` marks a fixed order, not a choice.
 
 **What the record does not say:** the only outcomes written are interruptions (45, as many as the resumed starts). No start here has a finished or abandoned outcome, since only a build reports one and none was built. Steps a scorer never saw are not listed.
+
+## Rule `v2` and endings, before any count of them
+
+2027-01-02, Engineering and Research Data, after the five plays.
+
+- **No `selected` from one record.** A start with two or more kinds on offer is `ranked_first`, with `goalOrigin` unknown. Whether a pair is a choice is the reader's to say, over many plays.
+- **Every start gets an ending**, from the recorder: `completed`, `blocked` with a code (`pen_not_built`, `doorway_not_opened`, `no_wood`, `no_grass`, `not_enough_seeds`, `nothing_sown`, `nothing_at_hand`, `blocks_left`, `died`), `cancelled` where something else was started, or an outcome that says `ended: unknown` where the code cannot tell. The plot, the stable, night needs and the goal's own step are mostly of that last kind.
+
+| Measure | Bar |
+| --- | --- |
+| The same five seeds: starts with no outcome event, leaving out those still open at the stop | at most 1 in 10 |
+| The staged case, on the code it lands with | 40 of 40 on Actions |
+| One seed, recorder off and on: the same steps | to be staged |
+
+The share of `ended: unknown` is reported beside the first row: an outcome that says nothing is not an ending learnt.
