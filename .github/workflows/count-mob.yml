@@ -1,6 +1,6 @@
-# Throwaway (Intelligence): F-25c4ir's two scenes, starts 40 to 79, by the player's eyes and by main's rule, the night class forty times, and the other neighbors three times. Never merged.
+# Throwaway (Intelligence): F-25c4ir's scenes and the night class, forty rounds with the rule, on #1331's head with it. Never merged.
 # Rule: docs/evidence/README.md, "A new gametest case joins CI". Fixed before the first round; every round is reported, none is run again.
-name: A mob by its kit, from zero, forty starts a side (F-25c4ir)
+name: A mob by its kit, on the code it lands with (F-25c4ir)
 on:
   push:
     branches: [claude/intel-mob-count-0102]
@@ -13,10 +13,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4]
+        part: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-        with: {ref: c16730406a59fdad2713d5fdd2e4ec04e29a81c2}
+        with: {ref: 75f97971beacc45d72eb42b333175e447b3c42cf}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21'}
       - uses: gradle/actions/setup-gradle@v4
@@ -39,8 +39,8 @@ jobs:
             echo "$t $(grep -a -m1 -o 'All [0-9]* required tests passed\|[0-9]* required tests failed' out/$t.log)" | tee -a out/plays.txt "$GITHUB_STEP_SUMMARY"
             grep -a 'KIT MOB' out/$t.log | cut -c1-700 | tee -a out/lines.txt; gzip -f out/$t.log
           }
-          for i in $(seq 0 $((8 - 1))); do
-            s=$((PART * 8 + i)); s=$((s + 40)); export KINDRED_TEST_KIT_START=$s; play on-$s KitMob; KINDRED_TEST_KIT_EYES=off play off-$s KitMob; play night-$s KitBeforeNight; [ $i = 0 ] && [ $PART -lt 3 ] && play near-$PART ArmFirst KitWay
+          for i in $(seq 0 $((10 - 1))); do
+            s=$((PART * 10 + i)); s=$((s + 40)); export KINDRED_TEST_KIT_START=$s; play on-$s KitMob; play night-$s KitBeforeNight; [ $i = 0 ] && [ $PART -lt 3 ] && play near-$PART ArmFirst KitWay
           done; true
       - if: always()
         uses: actions/upload-artifact@v4
