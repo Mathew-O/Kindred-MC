@@ -7661,7 +7661,8 @@ final class PortalRunCampaign {
         // after a walk beside it failed was not "nearby", so the plan sent it for logs to make another and the table was
         // picked straight back up, 113 times in one live run (B7's second pairs).
         return knowledge.nearest(player.getServerWorld(), kind, feet, p -> p.getSquaredDistance(feet) <= radius * radius
-                && ownWorkstations.contains(p.asLong()) && (eyeDistance(player, p) <= 4.5 || !blocked(p) && !unreachable(p)));
+                && ownWorkstations.contains(p.asLong()) && lastTick >= furnaceAside.getOrDefault(p.asLong(), 0L)
+                && (eyeDistance(player, p) <= 4.5 || !blocked(p) && !unreachable(p)));
     }
 
     // ------------------------------------------------------------------ steps
@@ -8617,9 +8618,84 @@ final class PortalRunCampaign {
         return NativeBreakAction.bestTool(body, state) != -2;
     }
 
-    private Optional<Task> atWorkstation(ServerPlayerEntity player, BlockPos station, Task use) {
-        if (eyeDistance(player, station) <= 4.0) return Optional.of(use);
-        return Optional.of(go(station, 2.5, false, "Walk to the workstation"));
+    Optional<Task> atWorkstation(ServerPlayerEntity player, BlockPos station, Task use) {
+        if (eyeDistance(player, station) > 4.0) return Optional.of(go(station, 2.5, false, "Walk to the workstation"));
+        // A furnace is used only in sight (E-75a); what is mined, it looks at for itself.
+        if (!use.skill().equals("native_smelt")) return Optional.of(use);
+        if (lastTick < furnaceAside.getOrDefault(station.asLong(), 0L)) return Optional.empty();
+        var world = player.getServerWorld();
+        if (seenFrom(world, player.getEyePos(), station, net.minecraft.block.ShapeContext.of(player))) {
+            if (station.equals(furnaceSought)) furnaceSought = null;
+            return Optional.of(use);
+        }
+        return toFurnaceStand(player, world, station);
+    }
+
+    /** The furnace it seeks a sight of, the cells walked to for it, and the walk last asked with how far it then was. */
+    private BlockPos furnaceSought, furnaceStand;
+    private final Set<Long> furnaceStandsFailed = new HashSet<>();
+    private int furnaceWalks;
+    private double furnaceStandFrom;
+    private final Map<Long, Long> furnaceAside = new HashMap<>();
+    private static final int FURNACE_WALK_TRIES = 6;
+    private static final long FURNACE_ASIDE = 2400;
+
+    /**
+     * To a cell it can stand in, within reach of its furnace and with the furnace seen from it, as {@link #toBedStand}
+     * goes to its bed (E-75a). A walk that brought it no nearer is not asked again. With no such cell, or after
+     * {@value #FURNACE_WALK_TRIES} walks, the furnace is set aside a while and what is done without one has the turn.
+     */
+    private Optional<Task> toFurnaceStand(ServerPlayerEntity player, ServerWorld world, BlockPos station) {
+        if (!station.equals(furnaceSought)) {
+            furnaceSought = station.toImmutable();
+            furnaceStand = null;
+            furnaceStandsFailed.clear();
+            furnaceWalks = 0;
+        }
+        if (furnaceStand != null && Math.sqrt(player.getBlockPos().getSquaredDistance(furnaceStand)) > furnaceStandFrom - 0.5) {
+            furnaceStandsFailed.add(furnaceStand.asLong());
+        }
+        BlockPos stand = null;
+        double best = Double.MAX_VALUE;
+        for (BlockPos cell : BlockPos.iterate(station.add(-3, -2, -3), station.add(3, 1, 3))) {
+            if (!world.isChunkLoaded(cell) || !standable(world, cell) || cell.equals(player.getBlockPos())
+                    || furnaceStandsFailed.contains(cell.asLong())) continue;
+            Vec3d eyes = Vec3d.ofBottomCenter(cell).add(0, 1.62, 0);
+            if (eyes.squaredDistanceTo(Vec3d.ofCenter(station)) > 4.0 * 4.0
+                    || !seenFrom(world, eyes, station, net.minecraft.block.ShapeContext.absent())) continue;
+            double d = cell.getSquaredDistance(player.getBlockPos());
+            if (d < best) {
+                best = d;
+                stand = cell.toImmutable();
+            }
+        }
+        if (stand == null || ++furnaceWalks > FURNACE_WALK_TRIES) {
+            String why = stand == null ? "nowhere in sight of it to stand" : "no sight of it after its walks";
+            furnaceAside.put(station.asLong(), lastTick + FURNACE_ASIDE);
+            furnaceSought = null;
+            event("its furnace at " + station.toShortString() + " set aside a while: " + why);
+            return Optional.empty();
+        }
+        furnaceStand = stand;
+        furnaceStandFrom = Math.sqrt(player.getBlockPos().getSquaredDistance(stand));
+        return Optional.of(go(stand, 0.5, false, "Walk to where its furnace is in sight"));
+    }
+
+    /** Whether some part of {@code block} is seen from {@code eyes}: its middle, or a face turned that way, as mining asks. */
+    private static boolean seenFrom(ServerWorld world, Vec3d eyes, BlockPos block, net.minecraft.block.ShapeContext shapes) {
+        Vec3d middle = Vec3d.ofCenter(block);
+        var points = new java.util.ArrayList<Vec3d>();
+        points.add(middle);
+        for (Direction face : Direction.values()) {
+            Vec3d point = middle.add(face.getOffsetX() * 0.45, face.getOffsetY() * 0.45, face.getOffsetZ() * 0.45);
+            if (point.subtract(eyes).dotProduct(Vec3d.of(face.getVector())) < 0) points.add(point);
+        }
+        for (Vec3d point : points) {
+            var hit = world.raycast(new net.minecraft.world.RaycastContext(eyes, point, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, shapes));
+            if (hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(block)) return true;
+        }
+        return false;
     }
 
     /**

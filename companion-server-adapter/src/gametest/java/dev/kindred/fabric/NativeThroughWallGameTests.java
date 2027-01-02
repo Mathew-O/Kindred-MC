@@ -45,6 +45,86 @@ public final class NativeThroughWallGameTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 350)
     public void aChestInSightIsSorted(TestContext context) { sort(context, false, "SeenSort"); }
 
+    // The campaign's way to its furnace (E-75a): what it asks for is asked of the body, as its goal would.
+
+    /** A wall one block this side of the furnace, open past its end: it goes round and uses it. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 700)
+    public void behindAWallWithAWayRoundItGoesRound(TestContext context) {
+        atFurnace(context, "Rounder", () -> {
+            for (int z = 2; z <= 4; z++) for (int y = 2; y <= 5; y++) context.setBlockState(5, y, z, Blocks.STONE);
+        }, (f, asked) -> {
+            context.assertTrue(f.player().getInventory().count(Items.IRON_INGOT) == 1, "Not yet: " + asked);
+            context.assertTrue(asked.stream().anyMatch(task -> task.startsWith("native_goto")), "No walk: " + asked);
+        });
+    }
+
+    /** Walled in on every side: no walk is asked, nothing is taken, and the furnace is set aside. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void walledInOnEverySideItIsSetAside(TestContext context) {
+        atFurnace(context, "Giver", () -> {
+            BlockPos at = context.getAbsolutePos(TARGET);
+            for (var side : net.minecraft.util.math.Direction.values()) {
+                if (side != net.minecraft.util.math.Direction.DOWN) context.getWorld().setBlockState(at.offset(side), Blocks.STONE.getDefaultState());
+            }
+        }, (f, asked) -> {
+            context.assertTrue(context.getTick() > 100, "Watching");
+            context.assertTrue(asked.isEmpty(), "Asked: " + asked);
+        });
+    }
+
+    /** In view and in reach it asks for the use at once, and for nothing else. */
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void inViewItIsUsedAtOnce(TestContext context) {
+        atFurnace(context, "Viewer", () -> { }, (f, asked) -> {
+            context.assertTrue(f.player().getInventory().count(Items.IRON_INGOT) == 1, "Not yet: " + asked);
+            context.assertTrue(asked.size() == 1 && asked.getFirst().startsWith("native_smelt"), "Asked: " + asked);
+        });
+    }
+
+    private void atFurnace(TestContext context, String name, Runnable walls,
+                           BiConsumer<NativePaidSkillsGameTests.Fixture, java.util.List<String>> check) {
+        var f = new NativePaidSkillsGameTests.Fixture(context, writer -> writer, true);
+        var campaign = new PortalRunCampaign();
+        var asked = new java.util.ArrayList<String>();
+        var min = context.getAbsolutePos(new BlockPos(0, 0, 0));
+        var max = context.getAbsolutePos(new BlockPos(7, 5, 7));
+        BlockPos at = context.getAbsolutePos(TARGET);
+        boolean[] going = {false};
+        context.createTimedTaskRunner()
+                .createAndAdd(() -> context.assertTrue(f.runtime.isReady(), "Runtime ready"))
+                .createAndAdd(() -> f.runtime.createNative(f.source, name))
+                .createAndAdd(() -> f.established(context))
+                .createAndAdd(() -> {
+                    context.getWorld().setBlockState(at, Blocks.FURNACE.getDefaultState());
+                    ((AbstractFurnaceBlockEntity) context.getWorld().getBlockEntity(at)).setStack(2, new ItemStack(Items.IRON_INGOT, 1));
+                    walls.run();
+                    f.runtime.nativePatch(f.source, f.id, min, max, "minecraft:stone");
+                })
+                .createAndAdd(() -> context.assertTrue(!f.runtime.nativeSetupStatus(Actor.console(), f.id).pending(), "Patch acknowledged"))
+                .createAndAdd(() -> {
+                    f.runtime.nativeLifecycle(f.source, "resume", f.id);
+                    // Its own choices held off: only what the campaign asks is done.
+                    f.runtime.holdAutonomyForTest(f.id, 2000);
+                    going[0] = true;
+                })
+                .createAndAdd(() -> {
+                    var furnace = (AbstractFurnaceBlockEntity) context.getWorld().getBlockEntity(at);
+                    if (going[0] && !furnace.getStack(2).isEmpty()
+                            && java.util.Set.of("IDLE", "UNLOADED").contains(f.runtime.nativeActivityStatus(Actor.console(), f.id).phase())) {
+                        var use = new PortalRunCampaign.Task("native_smelt", Map.of("x", String.valueOf(at.getX()),
+                                "y", String.valueOf(at.getY()), "z", String.valueOf(at.getZ()), "action", "extract"), "Take smelted iron");
+                        campaign.atWorkstation(f.player(), at, use).ifPresent(task -> {
+                            asked.add(task.skill() + " " + task.args());
+                            f.runtime.nativeTaskForFixtures(f.source, f.id, task.skill(), task.args());
+                        });
+                    }
+                    check.accept(f, asked);
+                    f.runtime.stop();
+                })
+                .createAndAdd(() -> context.assertTrue(f.runtime.shutdownComplete(), "Cleanup"))
+                .completeIfSuccessful();
+    }
+
     private void furnace(TestContext context, boolean walled, String name) {
         run(context, walled, name, false,
                 (world, at) -> {
