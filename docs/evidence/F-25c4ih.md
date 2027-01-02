@@ -36,4 +36,4 @@ None of the eight players' own last lines before it tells of a hand-over being c
 | With the offer left behind | **red:** "stands: a hand-over under way", 0.0 blocks off in 1,800 ticks |
 | The class's other cases | pass |
 
-The hook sets the state directly. That a game can come to it is the read above, not this case.
+The hook sets the state directly. That a game can come to it is the read above, not this case. The red's own line is in its console ("Still standing: no step of its plan done after 1800 ticks"); its result file names a later error of the same case's retry.
