@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/training-archive.yml'
       - 'tools/eval/archive.py'
+      - 'tools/eval/hand_overs.py'
   workflow_run:
     workflows: ["E-40 probe"]
     types: [completed]
@@ -15,6 +16,10 @@ on:
     inputs:
       relabel:
         description: Rewrite archived catalogs to the current row schema (bundles are not touched)
+        type: boolean
+        default: false
+      hand_overs:
+        description: Add checked hand-overs to catalogs archived without them (bundles are not touched)
         type: boolean
         default: false
 permissions:
@@ -53,5 +58,5 @@ jobs:
           HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO || 'Mathew-K/Kindred-MC-experience' }}
           HF_HUB_DISABLE_TELEMETRY: '1'
           HF_HUB_DISABLE_PROGRESS_BARS: '1'
-          RELABEL: ${{ inputs.relabel && '--relabel' || '' }}
-        run: python tools/eval/archive.py $RELABEL
+          PASS: ${{ inputs.relabel && '--relabel' || inputs.hand_overs && '--check-hand-overs' || '' }}
+        run: python tools/eval/archive.py $PASS
