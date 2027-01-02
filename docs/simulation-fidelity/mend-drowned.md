@@ -2,7 +2,25 @@
 
 2027-01-02 · Simulation · cause 8 of [wrong-deaths.md](wrong-deaths.md)
 
-**The predictions were committed before the change was written or run.**
+**Kept, because it matches the game; the score moved as well.** Deaths, 28 December labels: 0.758 to **0.777**. Two of the three scenes named as mended were, and the one named as lost was not. The predictions were committed (`43bc56fa0`) before the change was written or run, and stand as written.
+
+## Result
+
+| | Before | After |
+| --- | --- | --- |
+| Deaths, 28 December: failures caught | 24 of 31 | **25 of 31** |
+| Passes called pass | 129 of 174 | **130 of 174** |
+| Balanced accuracy | 0.758 | **0.777** |
+| One native run in its place | 0.921 to 0.975 | the same |
+| Deaths, 22 December: failures, passes, balanced | 29 of 35, 114 of 161, 0.768 | 30 of 35, 115 of 161, 0.786 |
+| Stuck spells, 28 December | 0.546 | no change |
+| Rust and Java | 417 of 417 | 417 of 417 |
+
+- **Mended, as named:** `factions-110-d5057a4-110-kindred-254029`, `factions-110-d5057a4-110-echo-227579`. No right call was lost.
+- **Named, not mended:** `e40a15-dbf4e5c-303-sol-72940`. The drowned swims up as it should, and the simulated player kills it. The native one dies to a thrown trident. The simulator's drowned has none: that is the next rule missing here.
+- **Named as lost, and it held:** `e40a13-fe2ba3b-505-sol-18180`. Both drowned come, and the player lives with half a health left.
+
+Development scenes, not fresh ones.
 
 ## The game's rule
 

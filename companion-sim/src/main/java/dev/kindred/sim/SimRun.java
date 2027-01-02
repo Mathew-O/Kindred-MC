@@ -2524,6 +2524,8 @@ public final class SimRun {
         mobs(ticks);
     }
 
+    double nearestForTest() { return mobs.stream().mapToDouble(this::distance).min().orElse(Double.MAX_VALUE); }
+
     boolean hasMobForTest(String kind, int mx, int mz) {
         return mobs.stream().anyMatch(mob -> mob.kind.equals(kind) && (int) Math.floor(mob.x) == mx && (int) Math.floor(mob.z) == mz);
     }
@@ -2546,9 +2548,13 @@ public final class SimRun {
             // As vanilla's: a mob goes after a player it sees within its follow range (a zombie's/drowned's 35 blocks, the
             // others' 16) and keeps after it while it stays in range; until then it stays where it is.
             double range = mob.kind.equals("zombie") || mob.kind.equals("drowned") ? 35 : 16;
-            if (d > range) mob.after = false;
+            // A drowned leaves a player be by day who isn't touching water (DrownedEntity.canDrownedAttackTarget).
+            boolean spares = mob.kind.equals("drowned") && daylight(world.tick, weather) > 0 && !wet();
+            if (d > range || spares) mob.after = false;
             else if (!mob.after && sees(mob)) mob.after = true;
-            if (mob.after && (d > 1.5 && !mob.kind.equals("skeleton") || mob.kind.equals("skeleton") && d > 10)) walk(mob, d, speed);
+            if (mob.after && mob.kind.equals("drowned") && inWater) {
+                if (d > 1.5) swim(mob);
+            } else if (mob.after && (d > 1.5 && !mob.kind.equals("skeleton") || mob.kind.equals("skeleton") && d > 10)) walk(mob, d, speed);
             // After no one, it wanders, as vanilla's do: a few blocks one way at an easy pace, a pause, another way.
             if (!mob.after) wander(mob);
             d = distance(mob);
@@ -2557,7 +2563,7 @@ public final class SimRun {
             switch (mob.kind) {
                 case "zombie", "drowned", "spider" -> {
                     boolean peaceful = mob.kind.equals("spider") && !world.night() && world.skyLit(mx, my, mz);
-                    if (d <= 1.8 && seen && mob.cooldown <= 0 && !peaceful) {
+                    if (d <= 1.8 && seen && mob.cooldown <= 0 && !peaceful && !spares) {
                         if (!shielded(mob)) {
                             String mobLabel = switch (mob.kind) {
                                 case "drowned" -> "Drowned";
@@ -2605,6 +2611,35 @@ public final class SimRun {
         if (!moveTo(mob, nx, nz) && !moveTo(mob, nx, mob.z)) moveTo(mob, mob.x, nz);
         int fx = (int) Math.floor(mob.x), fy = (int) Math.floor(mob.y), fz = (int) Math.floor(mob.z);
         if (fy - 1 > SimWorld.MIN_Y && (world.at(fx, fy - 1, fz).open() || world.at(fx, fy - 1, fz) == Block.WATER)) mob.y = fy - 1;
+    }
+
+    /** Whether the player touches water, its feet or its head in it. */
+    private boolean wet() { return world.at(x, y, z) == Block.WATER || world.at(x, y + 1, z) == Block.WATER; }
+
+    /**
+     * Five ticks of a drowned swimming at the player through the water, as measured natively (docs/simulation-fidelity/mend-drowned.md): 0.047 blocks a
+     * tick along; up or down as much while it is further off than it is deep, 0.135 once it is not. It doesn't leave the water by this: at its edge it
+     * walks, as a zombie does.
+     */
+    private void swim(Mob mob) {
+        double dx = x + 0.5 - mob.x, dz = z + 0.5 - mob.z, dy = y - mob.y, along = Math.hypot(dx, dz);
+        double go = Math.min(along, 5 * 0.047), rise = Math.clamp(dy, -5 * (along > Math.abs(dy) ? 0.047 : 0.135), 5 * (along > Math.abs(dy) ? 0.047 : 0.135));
+        double nx = along < 1e-3 ? mob.x : mob.x + dx / along * go, nz = along < 1e-3 ? mob.z : mob.z + dz / along * go;
+        if (swims(nx, mob.y + rise, nz)) {
+            mob.x = nx;
+            mob.y += rise;
+            mob.z = nz;
+        } else if (swims(mob.x, mob.y + rise, mob.z)) mob.y += rise;
+        else if (swims(nx, mob.y, nz)) {
+            mob.x = nx;
+            mob.z = nz;
+        } else walk(mob, Math.max(1e-3, distance(mob)), 0.5);
+    }
+
+    /** Water at a drowned's feet there, and room for it. */
+    private boolean swims(double mx, double my, double mz) {
+        int cx = (int) Math.floor(mx), cy = (int) Math.floor(my), cz = (int) Math.floor(mz);
+        return world.inside(cx, cy, cz) && world.at(cx, cy, cz) == Block.WATER && fits(cx, cy, cz, true);
     }
 
     private void wander(Mob mob) {

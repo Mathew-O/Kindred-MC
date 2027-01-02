@@ -144,4 +144,31 @@ class SimRunTest {
         }
         return -1;
     }
+
+    /** A drowned swims up at a player in the water by day or night, and by day leaves one on dry ground be (measured natively: mend-drowned.md). */
+    @Test
+    void aDrownedSwimsAtAPlayerInTheWaterAndSparesADryOneByDay() {
+        long day = reachedAfter(3000, true), night = reachedAfter(18_000, true);
+        assertTrue(day >= 200 && day <= 400, "by day, in the water, 14 blocks off and 8 down: " + day);
+        assertTrue(night >= 200 && night <= 400, "by night: " + night);
+        assertEquals(-1, reachedAfter(3000, false), "by day, on dry ground");
+    }
+
+    /** The tick at which a drowned on a tank's floor, 14 off and 8 down, is within two blocks of the player, or -1 within six hundred. */
+    private static long reachedAfter(long time, boolean wet) {
+        var world = SimWorld.staged(1);
+        world.tick = time;
+        for (int x = 30; x <= 60; x++) for (int z = 35; z <= 45; z++) for (int h = 50; h <= 61; h++) {
+            boolean wall = x == 30 || x == 60 || z == 35 || z == 45 || h == 50;
+            world.set(x, h, z, wall ? SimWorld.Block.STONE : SimWorld.Block.WATER);
+        }
+        if (!wet) for (int x = 31; x <= 42; x++) for (int z = 36; z <= 44; z++) world.set(x, 61, z, SimWorld.Block.STONE);
+        var run = new SimRun(new SimRun.Config("tank", 1, 2000, SimRun.Start.FRESH, "Kindred"), Priors.standard(), world, new int[] {40, wet ? 60 : 62, 40}, java.util.Map.of());
+        run.mob("drowned", 54.5, 52, 40.5, 20);
+        for (long gone = 5; gone <= 600; gone += 5) {
+            run.mobsForTest(5);
+            if (run.nearestForTest() <= 2) return gone;
+        }
+        return -1;
+    }
 }
