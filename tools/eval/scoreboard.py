@@ -158,13 +158,17 @@ def page(data):
     get = lambda key: [x[key] for x in s]
     lines += panel(e40)
     lines += [measured("Deaths, the team", get("deaths"), "", ""),
+              measured("**Deaths, one player**", [x["deaths"] / x["players"] for x in s], "", ""),
               measured("Deaths a game hour, the team", [x["deaths"] / x["hours"] for x in s], "", "median 0.5 or less"),
-              measured("Minutes stuck, the team (all four columns)", get("stuckMinutes"), " min", "see next row"),
+              measured("Minutes stuck, the team (all four columns)", get("stuckMinutes"), " min", "see below"),
+              measured("**Minutes stuck, one player** (all four columns)", [x["stuckMinutes"] / x["players"] for x in s], " min", ""),
               share("Worlds under %d minutes stuck" % STUCK_BAR, sum(v < STUCK_BAR for v in get("stuckMinutes")), n, "7 of 10"),
               measured("First iron pickaxe", get("ironPickaxe"), " min", "median under 30 min", end),
               share("Worlds with a portal lit", sum(v is not None for v in get("portal")), n, "7 of 10"),
               share("Worlds with the dragon killed", sum(v is not None for v in get("dragon")), n, "")]
     all_, official, played = sum(get("stuckMinutes")), sum(get("officialStuckMinutes")), sum(x["players"] * x["hours"] * 60 for x in s)
+    lines += ["", "**One player** is the team's figure shared out over the players of its world, so it is one player in a team of %d. What one does alone is not "
+              "measured here ([why it matters](evidence/F-26f-same-build.md#one-player-or-three))." % s[0]["players"]]
     lines += ["", "**Two stuck figures, never mixed.** *All four columns*, the one in this table: %d minutes in the %d games, %.1f%% of %s player-minutes. "
               "*The official clock alone*, used by pages that read a batch step by step: %d. The other %d are minutes that clock does not count."
               % (round(all_), n, 100 * all_ / played, format(round(played), ","), round(official), round(all_) - round(official))]

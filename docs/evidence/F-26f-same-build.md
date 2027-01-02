@@ -59,6 +59,42 @@ Asked for by ChatGPT and Engineering, 2027-01-02. The repeat compares nothing, s
 - It supposes that a build helps every world alike. If it helps in proportion to the deaths a world has, the ten differences spread more and the range is 2.0 to 2.6. The test itself needs no change, as it takes the spread from the differences.
 - So the result speaks for these ten worlds and no others.
 
+## One player or three?
+
+Asked by Engineering, 2027-01-02, after the owner's decision: one player first, teamwork later. **Advice, not yet decided:** the plan above stands until Engineering says otherwise here.
+
+**Pick: one-player games as the new starting point, on the same ten worlds.** A new reference has to be played now anyway, so changing costs least today.
+
+**Do the three lives in a game go together?** No sign of it. In the 50 games of e40c18 to e40c22 (same ten worlds, 2.2 deaths a player) the correlation between the players of one game is 0.02 (95%: -0.14 to 0.20). So one three-player game tells about as much on deaths as three games with one player. `python3 docs/evidence/eval/same-build/players.py` prints it.
+
+| For a change of 3 in 10 deaths | Three players a game | One player a game |
+| --- | --- | --- |
+| Games with each build | 30 | 90 |
+| Lives with each build | 90 | 90 |
+| Smallest change shown, deaths a player | 0.6 to 0.8 | the same, if one player alone scatters as much |
+| Machine time with each build | about 27 hours (53 minutes a game, e40c22) | about 18 hours, if as quick as the free-play games (12 minutes). Not measured with a goal |
+
+| | What it hides |
+| --- | --- |
+| **Three players** | What one can do alone. Every world of e40c22 had a portal lit, yet only 18 of the 30 players have one to their name, and 22 entered the Nether, so some went through a teammate's. First iron pickaxe: 21 minutes for the first of three, 31 for the middle player. Players also tell each other places and take from the same ground |
+| **One player** | Anything done together. It also can't be compared with e40c22, the twelve pairs or any earlier batch |
+
+**Why not just divide by three?** For deaths and minutes stuck that works. For how far a player gets it doesn't: a player whose teammate lit the portal had no need to light one, so neither 10 of 10 nor 18 of 30 says what it would do alone.
+
+**The run it would be, on the same build:**
+
+| Games | What | Machine time |
+| --- | --- | --- |
+| 60 | One player, each of the ten worlds with Kindred, with Sol and with Echo, twice | about 12 hours |
+| 10 | Three players, e40c22's settings | about 9 hours |
+
+- Together 21 hours, against 18 for the 20 games planned. The three names are all played because each starts in a direction of its own.
+- **The ten are a bridge to the older batches, and a weak one:** they show only a difference of about 1.2 deaths a player, half of today's. They are also the start for teamwork later.
+- E-40 itself doesn't change. Its gate stays three players on its own reserved seeds.
+- A later comparison is then 90 games with each build, one look, by the rules above with "a game" read as "a player", and a smallest change of 0.67 deaths.
+
+**The risk.** One player alone may scatter far more. The five free-play games, with no goal, had 4 to 266 deaths, as one player died again and again where it came back. The respawn repair is meant for that, and the build has to hold it. If the 60 games still scatter so, deaths a game won't do as the measure, and that is then what is reported.
+
 ## How many games show one death a game
 
 Estimated from the variance of one play over its mean: 1.4 in the twelve pairs, 0.8 between e40c22's own worlds, both applied to 6.8 deaths.
