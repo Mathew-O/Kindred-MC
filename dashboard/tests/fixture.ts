@@ -11,7 +11,11 @@ export const team = {
   ...kept,
   batches: kept.batches.filter((b: Batch) => b.name.startsWith("e40c")),
 };
-export const solo = kept;
+export const solo = {
+  ...kept,
+  batches: kept.batches.filter((b: Batch) => !b.name.startsWith("e40c")),
+};
+export const all = kept;
 
 export const serve = (page: Page, json: unknown) =>
   page.route("**/data.json*", (r) =>
