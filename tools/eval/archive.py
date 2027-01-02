@@ -347,7 +347,7 @@ def main():
                 try:
                     sources.append((artifact_source(artifact), artifact))
                 except ValueError:
-                    stats["failed"] += 1
+                    stats["expiredMissing" if artifact.get("expired") else "failed"] += 1
                     print(f"Missing digest for artifact {artifact['id']}", flush=True)
         for source, artifact in sources:
             base = remote_base(source)
@@ -375,9 +375,19 @@ def main():
             finally:
                 if artifact:
                     raw.unlink(missing_ok=True)
-            if len(batch) >= 12:
+            if len(batch) >= 12 or sum(z.stat().st_size + j.stat().st_size for _, z, j in batch) >= 256 * 1024**2:
                 flush()
         flush()
+    hub.refresh()
+    stats["hubBytes"] = hub.bytes
+    # The prior independently recovered Library snapshot, if present, is a
+    # backup only; do not count its episodes again in the per-artifact inventory.
+    snapshot = hub.entries.get("Kindred-Evidence.zip")
+    stats["historicalSnapshotVerified"] = bool(
+        snapshot and snapshot.size == 390572901
+        and getattr(getattr(snapshot, "lfs", None), "sha256", None)
+        == "e9227b5a1b8074791543771d7daa464f4080c8101e3290de241b5745e5a9a365"
+    )
     print(json.dumps(stats, indent=2), flush=True)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
